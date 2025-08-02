@@ -1,7 +1,7 @@
 <script setup>
 import Navigation from "./components/navigation/Navigation.vue";
-import Hero from "./components/sections/Hero.vue";
-import Projects from "./components/sections/Projects.vue";
+import Hero from "./components/sections/hero/Hero.vue";
+import Projects from "./components/sections/projects/Projects.vue";
 </script>
 
 <template>
