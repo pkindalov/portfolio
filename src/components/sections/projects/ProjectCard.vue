@@ -20,9 +20,7 @@ defineProps({
         }}</span>
       </div>
       <h3 class="project-title">{{ title }}</h3>
-      <div class="project-description">
-        {{ description }}
-      </div>
+      <div class="project-description" v-html="description"></div>
     </div>
   </div>
 </template>
