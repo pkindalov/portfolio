@@ -2,7 +2,9 @@
 import { reactive } from "vue";
 import FormField from "./FormField.vue";
 import emailjs from "emailjs-com";
+import { useToast } from "vue-toastification";
 
+const toast = useToast();
 const serviceID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
 const templateID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
 const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
@@ -22,12 +24,12 @@ function submit() {
       publicKey
     )
     .then(() => {
-      alert("✅ Message sent!");
+      toast.success("📬 Message sent successfully!");
       Object.keys(form).forEach((k) => (form[k] = ""));
     })
     .catch((err) => {
       console.error(err);
-      alert("❌ Failed to send: " + err.text);
+      toast.error("❌ Failed to send: " + err.text);
     });
 }
 </script>

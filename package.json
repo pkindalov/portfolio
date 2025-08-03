@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "emailjs-com": "^3.2.0",
-    "vue": "^3.5.17"
+    "vue": "^3.5.17",
+    "vue-toastification": "^2.0.0-rc.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",
