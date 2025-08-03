@@ -124,52 +124,6 @@ section {
   transform: translateY(-2px);
 }
 
-/* About Section */
-.about-content {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 3rem;
-}
-
-.about-image {
-  text-align: center;
-}
-
-.about-image img {
-  border-radius: var(--border-radius);
-  max-height: 400px;
-  object-fit: cover;
-}
-
-.about-text p {
-  margin-bottom: 1.5rem;
-  color: var(--text-light);
-}
-
-.about-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
-  margin: 2.5rem 0;
-}
-
-.stat {
-  text-align: center;
-}
-
-.stat-number {
-  display: block;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--primary-color);
-  margin-bottom: 0.5rem;
-}
-
-.stat-label {
-  color: var(--text-light);
-  font-size: 0.95rem;
-}
-
 /* Contact Section */
 .contact {
   background-color: var(--card-bg);
