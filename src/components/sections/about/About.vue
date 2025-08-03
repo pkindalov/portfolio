@@ -1,6 +1,7 @@
 <script setup>
 import profileImg from "@/assets/images/me.jpeg";
 import Stat from "@/components/sections/about/Stat.vue";
+import aboutStats from "@/data/aboutStats.js";
 </script>
 <template>
   <section id="about" class="about">
@@ -32,9 +33,12 @@ import Stat from "@/components/sections/about/Stat.vue";
           </p>
 
           <div class="about-stats">
-            <Stat stat-number="4+" stat-label="Years Experience" />
-            <Stat stat-number="Full-Stack" stat-label="Web Development" />
-            <Stat stat-number="Problem" stat-label="Solver" />
+            <Stat
+              v-for="stat in aboutStats"
+              :key="stat.id"
+              :stat-number="stat.number"
+              :stat-label="stat.label"
+            />
           </div>
 
           <button class="primary-button">Download Resume</button>
@@ -44,7 +48,6 @@ import Stat from "@/components/sections/about/Stat.vue";
   </section>
 </template>
 <style scoped>
-/* About Section */
 .about-content {
   display: grid;
   grid-template-columns: 1fr;
@@ -72,23 +75,6 @@ import Stat from "@/components/sections/about/Stat.vue";
   gap: 1.5rem;
   margin: 2.5rem 0;
 }
-
-/* .stat {
-  text-align: center;
-}
-
-.stat-number {
-  display: block;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--primary-color);
-  margin-bottom: 0.5rem;
-}
-
-.stat-label {
-  color: var(--text-light);
-  font-size: 0.95rem;
-} */
 
 @media (min-width: 768px) {
   .about-content {
