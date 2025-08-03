@@ -1,5 +1,6 @@
 <script setup>
 import profileImg from "@/assets/images/me.jpeg";
+import Stat from "@/components/sections/about/Stat.vue";
 </script>
 <template>
   <section id="about" class="about">
@@ -31,20 +32,9 @@ import profileImg from "@/assets/images/me.jpeg";
           </p>
 
           <div class="about-stats">
-            <div class="stat">
-              <span class="stat-number">4+</span>
-              <span class="stat-label">Years Experience</span>
-            </div>
-
-            <div class="stat">
-              <span class="stat-number">Full-Stack</span>
-              <span class="stat-label">Web Development</span>
-            </div>
-
-            <div class="stat">
-              <span class="stat-number">Problem</span>
-              <span class="stat-label">Solver</span>
-            </div>
+            <Stat stat-number="4+" stat-label="Years Experience" />
+            <Stat stat-number="Full-Stack" stat-label="Web Development" />
+            <Stat stat-number="Problem" stat-label="Solver" />
           </div>
 
           <button class="primary-button">Download Resume</button>
@@ -83,7 +73,7 @@ import profileImg from "@/assets/images/me.jpeg";
   margin: 2.5rem 0;
 }
 
-.stat {
+/* .stat {
   text-align: center;
 }
 
@@ -98,7 +88,7 @@ import profileImg from "@/assets/images/me.jpeg";
 .stat-label {
   color: var(--text-light);
   font-size: 0.95rem;
-}
+} */
 
 @media (min-width: 768px) {
   .about-content {
