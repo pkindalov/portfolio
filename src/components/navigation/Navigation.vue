@@ -1,43 +1,161 @@
 <template>
-  <header class="navbar">
+  <header :class="['navbar', { scrolled }]">
     <div class="container">
-      <a href="#home" class="logo">
+      <!-- Logo always brings you to Home -->
+      <router-link to="/" class="logo" @click="closeMobileMenu">
         <div class="logo-wrapper">
           <span class="logo-bracket">&lt;</span>
           <span class="logo-p">P</span><span class="logo-name">Kindalov</span>
           <span class="logo-bracket">/&gt;</span>
         </div>
-      </a>
+      </router-link>
 
+      <!-- Desktop nav -->
       <nav class="nav-links">
-        <a href="#home" class="nav-link active">Home</a>
-        <a href="#projects" class="nav-link">Projects</a>
-        <a href="#skills" class="nav-link">Skills</a>
-        <a href="#about" class="nav-link">About</a>
-        <a href="#contact" class="nav-link">Contact</a>
+        <router-link
+          to="/"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/') }"
+          >Home</router-link
+        >
+        <router-link
+          to="/projects"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/projects') }"
+          >Projects</router-link
+        >
+        <a
+          href="#skills"
+          class="nav-link"
+          :class="{ active: activeSection === 'skills' }"
+          @click="scrollTo('#skills')"
+          >Skills</a
+        >
+        <a
+          href="#about"
+          class="nav-link"
+          :class="{ active: activeSection === 'about' }"
+          @click="scrollTo('#about')"
+          >About</a
+        >
+        <a
+          href="#contact"
+          class="nav-link"
+          :class="{ active: activeSection === 'contact' }"
+          @click="scrollTo('#contact')"
+          >Contact</a
+        >
       </nav>
 
-      <button class="cta-button">Get in Touch</button>
-
-      <button class="mobile-menu-button" aria-label="Menu">
-        <span></span>
-        <span></span>
-        <span></span>
+      <!-- CTA -->
+      <button class="cta-button" @click="$router.push('/contact')">
+        Get in Touch
       </button>
 
-      <!-- Mobile Menu Container -->
-      <div class="mobile-menu">
-        <a href="#home" class="mobile-nav-link">Home</a>
-        <a href="#projects" class="mobile-nav-link">Projects</a>
-        <a href="#skills" class="mobile-nav-link">Skills</a>
-        <a href="#about" class="mobile-nav-link">About</a>
-        <a href="#contact" class="mobile-nav-link">Contact</a>
+      <!-- Mobile Menu Button -->
+      <button
+        class="mobile-menu-button"
+        :class="{ active: menuOpen }"
+        @click="toggleMobileMenu"
+        aria-label="Toggle menu"
+      >
+        <span></span><span></span><span></span>
+      </button>
+
+      <!-- Mobile Menu -->
+      <div :class="['mobile-menu', { active: menuOpen }]">
+        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu"
+          >Home</router-link
+        >
+        <router-link
+          to="/projects"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Projects</router-link
+        >
+        <a
+          href="#skills"
+          class="mobile-nav-link"
+          @click.prevent="scrollTo('#skills')"
+          >Skills</a
+        >
+        <a
+          href="#about"
+          class="mobile-nav-link"
+          @click.prevent="scrollTo('#about')"
+          >About</a
+        >
+        <a
+          href="#contact"
+          class="mobile-nav-link"
+          @click.prevent="scrollTo('#contact')"
+          >Contact</a
+        >
       </div>
     </div>
   </header>
 </template>
 
-<script setup></script>
+<script setup>
+import { ref, onMounted, onUnmounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+const route = useRoute();
+const router = useRouter();
+
+// Mobile menu state
+const menuOpen = ref(false);
+function toggleMobileMenu() {
+  menuOpen.value = !menuOpen.value;
+}
+function closeMobileMenu() {
+  menuOpen.value = false;
+}
+
+// Track scroll → add .scrolled and highlight in-page sections
+const scrolled = ref(false);
+const activeSection = ref("");
+
+function handleScroll() {
+  scrolled.value = window.scrollY > 50;
+
+  // only track sections when on Home
+  if (route.path === "/") {
+    const offset = window.scrollY + 200;
+    document.querySelectorAll("section[id]").forEach((sec) => {
+      const top = sec.offsetTop;
+      const bottom = top + sec.offsetHeight;
+      activeSection.value =
+        offset >= top && offset < bottom ? sec.id : activeSection.value;
+    });
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("scroll", handleScroll);
+  handleScroll();
+});
+onUnmounted(() => {
+  window.removeEventListener("scroll", handleScroll);
+});
+
+// Active route helper
+function isActiveRoute(path) {
+  return route.path === path;
+}
+
+// Smooth scroll helper
+function scrollTo(selector) {
+  closeMobileMenu();
+  const el = document.querySelector(selector);
+  if (el) {
+    window.scrollTo({
+      top: el.offsetTop - 80,
+      behavior: "smooth",
+    });
+  }
+}
+</script>
 
 <style scoped>
 /* Navbar */
