@@ -1,5 +1,6 @@
 <script setup>
 defineProps({
+  id: Number,
   img: String,
   alt: String,
   title: String,
@@ -9,7 +10,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="project-card">
+  <router-link :to="`/projects/${id}`" class="project-card">
     <div class="project-image">
       <img :src="img" :alt="alt" />
     </div>
@@ -22,7 +23,7 @@ defineProps({
       <h3 class="project-title">{{ title }}</h3>
       <div class="project-description" v-html="description"></div>
     </div>
-  </div>
+  </router-link>
 </template>
 
 <style scoped>

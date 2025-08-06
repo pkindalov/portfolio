@@ -6,6 +6,7 @@ import ProjectsView from "@/views/ProjectsView.vue";
 import SkillsView from "@/views/SkillsView.vue";
 import AboutView from "@/views/AboutView.vue";
 import ContactView from "@/views/ContactView.vue";
+import ProjectDetailView from "@/views/ProjectDetailView.vue";
 
 const routes = [
   {
@@ -32,6 +33,12 @@ const routes = [
     path: "/contact",
     name: "Contact",
     component: ContactView,
+  },
+  {
+    path: "/projects/:id",
+    name: "project-details",
+    component: ProjectDetailView,
+    props: true,
   }
 ];
 

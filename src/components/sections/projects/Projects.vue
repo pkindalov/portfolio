@@ -16,6 +16,7 @@ import projectData from "@/data/projectData";
           :title="project.title"
           :tags="project.tags"
           :description="project.description"
+          :id="project.id"
         />
       </div>
       <div class="center-button">
