@@ -25,28 +25,24 @@
           >Projects</router-link
         >
 
-        <router-link to="/skills" class="nav-link" :class="{active: isActiveRoute('/skills')}">Skills</router-link>
-        <router-link to="/about" class="nav-link" :class="{ active: isActiveRoute('/about') }">About</router-link>
-        <router-link to="/contact" class="nav-link" :class="{ active: isActiveRoute('/contact') }">Contact</router-link>
-<!--        <a-->
-<!--          href="/skills"-->
-<!--          class="nav-link"-->
-<!--          :class="{ active: isActiveRoute('/skills') }"-->
-<!--          >Skills</a-->
-<!--        >-->
-<!--        <a-->
-<!--          href="/about"-->
-<!--          class="nav-link"-->
-<!--          :class="{ active: isActiveRoute('/about') }"-->
-<!--          >About</a-->
-<!--        >-->
-<!--        <a-->
-<!--          href="#contact"-->
-<!--          class="nav-link"-->
-<!--          :class="{ active: activeSection === 'contact' }"-->
-<!--          @click="scrollTo('#contact')"-->
-<!--          >Contact</a-->
-<!--        >-->
+        <router-link
+          to="/skills"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/skills') }"
+          >Skills</router-link
+        >
+        <router-link
+          to="/about"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/about') }"
+          >About</router-link
+        >
+        <router-link
+          to="/contact"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/contact') }"
+          >Contact</router-link
+        >
       </nav>
 
       <!-- CTA -->
@@ -75,23 +71,26 @@
           @click="closeMobileMenu"
           >Projects</router-link
         >
-        <a
-          href="#skills"
+        <router-link
+          to="/skills"
           class="mobile-nav-link"
-          @click.prevent="scrollTo('#skills')"
-          >Skills</a
+          :class="{ active: isActiveRoute('/skills') }"
+          @click="closeMobileMenu"
+          >Skills</router-link
         >
-        <a
-          href="#about"
+        <router-link
+          to="/about"
           class="mobile-nav-link"
-          @click.prevent="scrollTo('#about')"
-          >About</a
+          :class="{ active: isActiveRoute('/about') }"
+          @click="closeMobileMenu"
+          >About</router-link
         >
-        <a
-          href="#contact"
+        <router-link
+          to="/contact"
           class="mobile-nav-link"
-          @click.prevent="scrollTo('#contact')"
-          >Contact</a
+          :class="{ active: isActiveRoute('/contact') }"
+          @click="closeMobileMenu"
+          >Contact</router-link
         >
       </div>
     </div>
@@ -356,7 +355,9 @@ function scrollTo(selector) {
   z-index: 990;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s ease;
 }
 
 .menu-overlay.active {
