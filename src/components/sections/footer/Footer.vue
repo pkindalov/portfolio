@@ -3,8 +3,7 @@
   <footer class="footer">
     <div class="container">
       <p>&copy; 2025 Panayot Kindalov. All rights reserved.</p>
-
-      <a href="#home" class="back-to-top">
+      <router-link :to="{path: '/', hash: '#home'}" class="back-to-top">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -18,7 +17,7 @@
         >
           <polyline points="18 15 12 9 6 15"></polyline>
         </svg>
-      </a>
+      </router-link>
     </div>
   </footer>
 </template>

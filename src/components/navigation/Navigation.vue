@@ -24,27 +24,29 @@
           :class="{ active: isActiveRoute('/projects') }"
           >Projects</router-link
         >
-        <a
-          href="#skills"
-          class="nav-link"
-          :class="{ active: activeSection === 'skills' }"
-          @click="scrollTo('#skills')"
-          >Skills</a
-        >
-        <a
-          href="#about"
-          class="nav-link"
-          :class="{ active: activeSection === 'about' }"
-          @click="scrollTo('#about')"
-          >About</a
-        >
-        <a
-          href="#contact"
-          class="nav-link"
-          :class="{ active: activeSection === 'contact' }"
-          @click="scrollTo('#contact')"
-          >Contact</a
-        >
+
+        <router-link to="/skills" class="nav-link" :class="{active: isActiveRoute('/skills')}">Skills</router-link>
+        <router-link to="/about" class="nav-link" :class="{ active: isActiveRoute('/about') }">About</router-link>
+        <router-link to="/contact" class="nav-link" :class="{ active: isActiveRoute('/contact') }">Contact</router-link>
+<!--        <a-->
+<!--          href="/skills"-->
+<!--          class="nav-link"-->
+<!--          :class="{ active: isActiveRoute('/skills') }"-->
+<!--          >Skills</a-->
+<!--        >-->
+<!--        <a-->
+<!--          href="/about"-->
+<!--          class="nav-link"-->
+<!--          :class="{ active: isActiveRoute('/about') }"-->
+<!--          >About</a-->
+<!--        >-->
+<!--        <a-->
+<!--          href="#contact"-->
+<!--          class="nav-link"-->
+<!--          :class="{ active: activeSection === 'contact' }"-->
+<!--          @click="scrollTo('#contact')"-->
+<!--          >Contact</a-->
+<!--        >-->
       </nav>
 
       <!-- CTA -->
