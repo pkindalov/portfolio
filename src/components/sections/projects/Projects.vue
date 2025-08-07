@@ -1,15 +1,41 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
+import { computed, ref } from "vue";
+
+// Pagination state
+const currentPage = ref(1);
+const projectsPerPage = ref(3);
+
+// Compute total pages
+const totalPages = computed(() =>
+  Math.ceil(projectData.length / projectsPerPage.value),
+);
+
+// Slice the data for the current page
+const paginatedProjects = computed(() => {
+  const start = (currentPage.value - 1) * projectsPerPage.value;
+  return projectData.slice(start, start + projectsPerPage.value);
+});
+
+// Navigation methods
+const nextPage = function () {
+  if (currentPage.value < totalPages.value) currentPage.value++;
+};
+
+const prevPage = function () {
+  if (currentPage.value > 1) currentPage.value--;
+};
 </script>
 
 <template>
   <section id="projects" class="projects">
     <div class="container">
       <h2 class="section-title">Featured Projects</h2>
+
       <div class="projects-grid">
         <ProjectCard
-          v-for="project in projectData"
+          v-for="project in paginatedProjects"
           :key="project.id"
           :img="project.img"
           :alt="project.alt"
@@ -19,8 +45,14 @@ import projectData from "@/data/projectData";
           :id="project.id"
         />
       </div>
-      <div class="center-button">
-        <button class="outline-button">View All Projects</button>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-controls">
+        <button @click="prevPage" :disabled="currentPage === 1">Prev</button>
+        <span>Page {{ currentPage }} of {{ totalPages }}</span>
+        <button @click="nextPage" :disabled="currentPage === totalPages">
+          Next
+        </button>
       </div>
     </div>
   </section>
@@ -35,7 +67,7 @@ import projectData from "@/data/projectData";
   display: grid;
   grid-template-columns: 1fr;
   gap: 2.5rem;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 
 .center-button {
@@ -52,5 +84,33 @@ import projectData from "@/data/projectData";
   .projects-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+/* Pagination Styles */
+.pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.pagination-controls button {
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.pagination-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-controls span {
+  font-size: 0.95rem;
+  color: var(--text-light);
 }
 </style>
