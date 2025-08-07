@@ -1,10 +1,31 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+const route = useRoute();
+const router = useRouter();
 
 // Pagination state
-const currentPage = ref(1);
+// const currentPage = ref(1);
+// Initialize currentPage from URL query, defaulting to 1
+const currentPage = ref(parseInt(route.query.page) || 1);
+// Whenever the query changes, keep currentPage in sync
+watch(
+  () => route.query.page,
+  (newPage) => {
+    const n = parseInt(newPage);
+    currentPage.value = isNaN(n) ? 1 : n;
+  },
+);
+
+const goToPage = function (page) {
+  // clamp the page between 1 and totalPages.value
+  const p = Math.min(Math.max(page, 1), totalPages.value);
+  router.push({ query: { ...route.query, page: p } });
+};
+
 const projectsPerPage = ref(3);
 
 // Compute total pages
@@ -20,11 +41,13 @@ const paginatedProjects = computed(() => {
 
 // Navigation methods
 const nextPage = function () {
-  if (currentPage.value < totalPages.value) currentPage.value++;
+  goToPage(currentPage.value + 1);
+  // if (currentPage.value < totalPages.value) currentPage.value++;
 };
 
 const prevPage = function () {
-  if (currentPage.value > 1) currentPage.value--;
+  goToPage(currentPage.value - 1)
+  // if (currentPage.value > 1) currentPage.value--;
 };
 </script>
 

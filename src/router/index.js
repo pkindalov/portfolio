@@ -39,7 +39,13 @@ const routes = [
     name: "project-details",
     component: ProjectDetailView,
     props: true,
-  }
+  },
+  {
+    path: "/projects/page/:page(\\d+)",
+    name: "ProjectsPage",
+    component: ProjectsView,
+    props: true, // so `page` shows up as a prop
+  },
 ];
 
 export default createRouter({
@@ -49,7 +55,7 @@ export default createRouter({
     if (to.hash) {
       return {
         el: to.hash,
-        behavior: 'smooth',
+        behavior: "smooth",
       };
     }
     return { top: 0 };
