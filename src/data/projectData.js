@@ -3,6 +3,12 @@ import projectImg from "@/assets/images/projects_default.jpg";
 export default [
   {
     id: 1,
+    slug: 'project1',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
     img: projectImg,
     alt: "E-commerce Website",
     title: "Log Management System",
@@ -13,6 +19,12 @@ export default [
   {
     id: 2,
     img: projectImg,
+    slug: 'project2',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
     alt: "Insurance Business System",
     title: "Maintenance of Insurance Business System",
     tags: ["HTML", "CSS", "JavaScript", "PHP", "MySQL", "Bootstrap", "Froala"],
@@ -22,10 +34,72 @@ export default [
   {
     id: 3,
     img: projectImg,
+    slug: 'project3',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
     alt: "Portfolio Template",
     title: "User Switching Module",
     tags: ["HTML", "CSS", "JavaScript", "jQuery", "PHP"],
     description:
       "Developed a user switching module that allows administrators to assume the identity of other users within the project temporarily. This functionality is designed to facilitate the verification and testing of various features and permissions by enabling admins to experience the system from the perspective of different user roles.",
+  },
+  {
+    id: 4,
+    img: projectImg,
+    slug: 'project4',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
+    alt: "TEST 4",
+    title: "TEST 4",
+    tags: ["HTML", "CSS", "JavaScript", "jQuery", "PHP"],
+    description: "TEST 4",
+  },
+  {
+    id: 5,
+    img: projectImg,
+    slug: 'project5',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
+    alt: "Insurance Business System",
+    title: "TEST 5",
+    tags: ["HTML", "CSS", "JavaScript", "PHP", "MySQL", "Bootstrap", "Froala"],
+    description: "TEST 5",
+  },
+  {
+    id: 6,
+    img: projectImg,
+    slug: 'project6',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
+    alt: "TEST 6",
+    title: "TEST 6",
+    tags: ["HTML", "CSS", "JavaScript", "jQuery", "PHP"],
+    description: "TEST 6",
+  },
+  {
+    id: 7,
+    img: projectImg,
+    slug: 'project7',
+    images: [
+      "/projects/project1/img1.png",
+      "/projects/project1/img2.png",
+      "/projects/project1/img3.png"
+    ],
+    alt: "TEST 7",
+    title: "TEST 7",
+    tags: ["HTML", "CSS", "JavaScript", "jQuery", "PHP"],
+    description: "TEST 7",
   },
 ];
