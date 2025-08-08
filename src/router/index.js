@@ -38,7 +38,7 @@ const routes = [
     path: "/projects/:id",
     name: "project-details",
     component: ProjectDetailView,
-    props: true,
+    // props: true,
   },
   {
     path: "/projects/page/:page(\\d+)",

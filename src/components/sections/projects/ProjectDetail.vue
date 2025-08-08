@@ -10,6 +10,7 @@
             :src="project.images[currentImageIndex]"
             :alt="project.alt"
             class="project-image"
+            @click="openModal"
         />
       </div>
 
@@ -38,6 +39,16 @@
     </router-link>
   </section>
   <p v-else>Project not found.</p>
+
+  <!-- Modal -->
+  <div v-if="isModalOpen" class="modal" @click.self="closeModal">
+    <span class="close" @click="closeModal">&times;</span>
+    <img
+        class="modal-content"
+        :src="project.images[currentImageIndex]"
+        :alt="project.alt"
+    />
+  </div>
 </template>
 
 <script setup>
@@ -50,6 +61,7 @@ const projectId = parseInt(route.params.id);
 const project = computed(() => projects.find(p => p.id === projectId));
 
 const currentImageIndex = ref(0);
+const isModalOpen = ref(false);
 
 function nextImage() {
   if (!project.value) return;
@@ -67,6 +79,15 @@ function prevImage() {
 function handleKeydown(e) {
   if (e.key === "ArrowRight") nextImage();
   if (e.key === "ArrowLeft") prevImage();
+  if (e.key === "Escape" && isModalOpen.value) closeModal();
+}
+
+function openModal() {
+  isModalOpen.value = true;
+}
+
+function closeModal() {
+  isModalOpen.value = false;
 }
 
 onMounted(() => {
@@ -101,7 +122,7 @@ onBeforeUnmount(() => {
 .image-container {
   width: 100%;
   max-width: 700px;
-  height: 400px; /* Fixed height */
+  height: 400px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -111,9 +132,15 @@ onBeforeUnmount(() => {
 
 .project-image {
   width: 100%;
-  height: 400px; /* fixed height */
-  object-fit: cover; /* crops nicely */
+  height: 400px;
+  object-fit: cover;
   border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.project-image:hover {
+  transform: scale(1.02);
 }
 
 .nav-button {
@@ -181,7 +208,6 @@ onBeforeUnmount(() => {
   color: #333;
 }
 
-/* ✨ Stylish back button */
 .back-button {
   display: inline-block;
   padding: 0.6rem 1.2rem;
@@ -199,5 +225,35 @@ onBeforeUnmount(() => {
   color: #111;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+/* Modal styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 8px;
+}
+
+.close {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  color: white;
+  font-size: 2rem;
+  font-weight: bold;
+  cursor: pointer;
 }
 </style>
