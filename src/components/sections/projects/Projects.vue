@@ -10,20 +10,23 @@ const router = useRouter();
 // Pagination state
 // const currentPage = ref(1);
 // Initialize currentPage from URL query, defaulting to 1
-const currentPage = ref(parseInt(route.query.page) || 1);
+
+const rawPage = route.query.page;
+const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
+const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
 // Whenever the query changes, keep currentPage in sync
 watch(
   () => route.query.page,
   (newPage) => {
-    const n = parseInt(newPage);
+    const pg = Array.isArray(newPage) ? newPage[0] : newPage;
+    const n = parseInt(pg);
     currentPage.value = isNaN(n) ? 1 : n;
   },
 );
 
 const goToPage = function (page) {
-  // clamp the page between 1 and totalPages.value
-  const p = Math.min(Math.max(page, 1), totalPages.value);
-  router.push({ query: { ...route.query, page: p } });
+  const actualPageNum = Math.min(Math.max(page, 1), totalPages.value);
+  router.replace({ query: { ...route.query, page: actualPageNum } });
 };
 
 const projectsPerPage = ref(3);
@@ -46,7 +49,7 @@ const nextPage = function () {
 };
 
 const prevPage = function () {
-  goToPage(currentPage.value - 1)
+  goToPage(currentPage.value - 1);
   // if (currentPage.value > 1) currentPage.value--;
 };
 </script>
