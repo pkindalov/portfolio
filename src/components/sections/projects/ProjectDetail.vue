@@ -1,33 +1,8 @@
 <template>
   <section class="project-detail" v-if="project">
     <h1 class="project-title">{{ project.title }}</h1>
-
-    <div class="carousel">
-      <button class="nav-button left" @click="prevImage">‹</button>
-
-      <div class="image-container">
-        <img
-          :src="project.images[currentImageIndex]"
-          :alt="project.alt"
-          class="project-image"
-          @click="openModal"
-        />
-      </div>
-
-      <button class="nav-button right" @click="nextImage">›</button>
-    </div>
-
-    <div class="dots">
-      <span
-        v-for="(_, index) in project.images"
-        :key="index"
-        :class="{ active: index === currentImageIndex }"
-        @click="currentImageIndex = index"
-      ></span>
-    </div>
-
+    <Carousel :data="project" />
     <p class="description">{{ project.description }}</p>
-
     <div class="tags">
       <span v-for="(tag, index) in project.tags" :key="index" class="tag">
         {{ tag }}
@@ -39,64 +14,17 @@
     </router-link>
   </section>
   <p v-else>Project not found.</p>
-
-  <!-- Modal -->
-  <div v-if="isModalOpen" class="modal" @click.self="closeModal">
-    <span class="close" @click="closeModal">&times;</span>
-    <img
-      class="modal-content"
-      :src="project.images[currentImageIndex]"
-      :alt="project.alt"
-    />
-  </div>
 </template>
 
 <script setup>
 import { useRoute } from "vue-router";
 import { computed, ref, onMounted, onBeforeUnmount } from "vue";
 import projects from "@/data/projectData";
+import Carousel from "@/components/ui/Carousel.vue";
 
 const route = useRoute();
 const projectId = parseInt(route.params.id);
 const project = computed(() => projects.find((p) => p.id === projectId));
-
-const currentImageIndex = ref(0);
-const isModalOpen = ref(false);
-
-function nextImage() {
-  if (!project.value) return;
-  currentImageIndex.value =
-    (currentImageIndex.value + 1) % project.value.images.length;
-}
-
-function prevImage() {
-  if (!project.value) return;
-  currentImageIndex.value =
-    (currentImageIndex.value - 1 + project.value.images.length) %
-    project.value.images.length;
-}
-
-function handleKeydown(e) {
-  if (e.key === "ArrowRight") nextImage();
-  if (e.key === "ArrowLeft") prevImage();
-  if (e.key === "Escape" && isModalOpen.value) closeModal();
-}
-
-function openModal() {
-  isModalOpen.value = true;
-}
-
-function closeModal() {
-  isModalOpen.value = false;
-}
-
-onMounted(() => {
-  window.addEventListener("keydown", handleKeydown);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", handleKeydown);
-});
 </script>
 
 <style scoped>
