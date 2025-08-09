@@ -1,91 +1,150 @@
 <script setup>
-const props = defineProps({
-  data: {
-    type: Object,
-    required: true
-  }
-})
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 
-import { onBeforeUnmount, onMounted, ref } from "vue";
+const props = defineProps({
+  project: {
+    type: Object,
+    required: true,
+  },
+});
+
+const images = computed(() =>
+  Array.isArray(props.project?.images) ? props.project.images : [],
+);
+const imagesCount = computed(() => images.value.length);
+const altText = computed(
+  () => props.project?.alt || props.project?.title || "",
+);
 
 const currentImageIndex = ref(0);
 const isModalOpen = ref(false);
+const isFocused = ref(false);
+const isHovered = ref(false);
+
+const currentImageSrc = computed(() => {
+  if (imagesCount.value > 0) return images.value[currentImageIndex.value];
+  return props.project?.img || "";
+});
 
 function nextImage() {
-  if (!props.data.images) return;
-  currentImageIndex.value = (currentImageIndex.value + 1) % props.data.images.length;
+  if (imagesCount.value === 0) return;
+  currentImageIndex.value = (currentImageIndex.value + 1) % imagesCount.value;
 }
-
 function prevImage() {
-  if (!props.data.images) return;
+  if (imagesCount.value === 0) return;
   currentImageIndex.value =
-    (currentImageIndex.value - 1 + props.data.images.length) % props.data.images.length;
+    (currentImageIndex.value - 1 + imagesCount.value) % imagesCount.value;
 }
-
-function handleKeydown(e) {
-  if (e.key === "ArrowRight") nextImage();
-  if (e.key === "ArrowLeft") prevImage();
-  if (e.key === "Escape" && isModalOpen.value) closeModal();
+function goTo(index) {
+  if (imagesCount.value === 0) return;
+  if (index < 0 || index >= imagesCount.value) return;
+  currentImageIndex.value = index;
 }
 
 function openModal() {
+  if (imagesCount.value === 0) return;
   isModalOpen.value = true;
 }
-
 function closeModal() {
   isModalOpen.value = false;
+}
+
+function handleKeydown(e) {
+  if (!(isModalOpen.value || isFocused.value || isHovered.value)) return;
+
+  if (e.key === "ArrowRight") nextImage();
+  else if (e.key === "ArrowLeft") prevImage();
+  else if (e.key === "Escape" && isModalOpen.value) closeModal();
 }
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
 });
-
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeydown);
 });
 </script>
 
 <template>
-  <div class="carousel">
-    <button class="nav-button left" @click="prevImage">‹</button>
+  <div class="carousel-wrapper">
+    <div
+      class="carousel"
+      tabindex="0"
+      @focus="isFocused = true"
+      @blur="isFocused = false"
+      @mouseenter="isHovered = true"
+      @mouseleave="isHovered = false"
+    >
+      <button
+        class="nav-button left"
+        @click="prevImage"
+        aria-label="Previous image"
+        :disabled="imagesCount === 0"
+      >
+        ‹
+      </button>
 
-    <div class="image-container">
-      <img
-        :src="props.data.images[currentImageIndex]"
-        :alt="props.data.alt"
-        class="project-image"
-        @click="openModal"
-      />
+      <div class="image-container" v-if="imagesCount > 0">
+        <img
+          :src="currentImageSrc"
+          :alt="altText"
+          class="project-image"
+          @click="openModal"
+        />
+      </div>
+
+      <div class="image-container" v-else>
+        <img :src="props.project?.img" :alt="altText" class="project-image" />
+      </div>
+
+      <button
+        class="nav-button right"
+        @click="nextImage"
+        aria-label="Next image"
+        :disabled="imagesCount === 0"
+      >
+        ›
+      </button>
     </div>
 
-    <button class="nav-button right" @click="nextImage">›</button>
-  </div>
+    <div class="dots" v-if="imagesCount > 1">
+      <button
+        v-for="(img, index) in images"
+        :key="index"
+        class="dot-button"
+        :class="{ active: index === currentImageIndex }"
+        @click="goTo(index)"
+        :aria-label="`Go to image ${index + 1}`"
+      ></button>
+    </div>
 
-  <div class="dots">
-    <span
-      v-for="(_, index) in props.data.images"
-      :key="index"
-      :class="{ active: index === currentImageIndex }"
-      @click="currentImageIndex = index"
-    ></span>
-  </div>
-
-  <div v-if="isModalOpen" class="modal" @click.self="closeModal">
-    <span class="close" @click="closeModal">&times;</span>
-    <img
-      class="modal-content"
-      :src="props.data.images[currentImageIndex]"
-      :alt="props.data.alt"
-    />
+    <div
+      v-if="isModalOpen"
+      class="modal"
+      @click.self="closeModal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Image preview"
+    >
+      <button class="modal-close" @click="closeModal" aria-label="Close">
+        ×
+      </button>
+      <img class="modal-content" :src="currentImageSrc" :alt="altText" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.carousel-wrapper {
+  width: 100%;
+}
+
 .carousel {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  outline: none;
 }
 
 .image-container {
@@ -116,17 +175,19 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.85);
   border: none;
   font-size: 2rem;
   cursor: pointer;
   padding: 0.4rem 0.8rem;
   border-radius: 50%;
-  transition: background 0.2s;
+  transition: background 0.15s;
+  z-index: 10;
 }
 
-.nav-button:hover {
-  background: rgba(255, 255, 255, 1);
+.nav-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .left {
@@ -144,15 +205,17 @@ onBeforeUnmount(() => {
   margin: 0.8rem 0;
 }
 
-.dots span {
+.dot-button {
   width: 10px;
   height: 10px;
   background: #ddd;
   border-radius: 50%;
+  border: none;
+  padding: 0;
   cursor: pointer;
 }
 
-.dots span.active {
+.dot-button.active {
   background: #555;
 }
 
@@ -173,9 +236,10 @@ onBeforeUnmount(() => {
   max-width: 90%;
   max-height: 90%;
   border-radius: 8px;
+  object-fit: contain;
 }
 
-.close {
+.modal-close {
   position: absolute;
   top: 20px;
   right: 30px;
@@ -183,5 +247,7 @@ onBeforeUnmount(() => {
   font-size: 2rem;
   font-weight: bold;
   cursor: pointer;
+  background: transparent;
+  border: none;
 }
 </style>
