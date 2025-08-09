@@ -6,15 +6,10 @@ import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
 const router = useRouter();
-
-// Pagination state
-// const currentPage = ref(1);
-// Initialize currentPage from URL query, defaulting to 1
-
 const rawPage = route.query.page;
 const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
 const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
-// Whenever the query changes, keep currentPage in sync
+
 watch(
   () => route.query.page,
   (newPage) => {
@@ -31,26 +26,21 @@ const goToPage = function (page) {
 
 const projectsPerPage = ref(3);
 
-// Compute total pages
 const totalPages = computed(() =>
   Math.ceil(projectData.length / projectsPerPage.value),
 );
 
-// Slice the data for the current page
 const paginatedProjects = computed(() => {
   const start = (currentPage.value - 1) * projectsPerPage.value;
   return projectData.slice(start, start + projectsPerPage.value);
 });
 
-// Navigation methods
 const nextPage = function () {
   goToPage(currentPage.value + 1);
-  // if (currentPage.value < totalPages.value) currentPage.value++;
 };
 
 const prevPage = function () {
   goToPage(currentPage.value - 1);
-  // if (currentPage.value > 1) currentPage.value--;
 };
 </script>
 
@@ -58,7 +48,6 @@ const prevPage = function () {
   <section id="projects" class="projects">
     <div class="container">
       <h2 class="section-title">Featured Projects</h2>
-
       <div class="projects-grid">
         <ProjectCard
           v-for="project in paginatedProjects"
@@ -71,8 +60,6 @@ const prevPage = function () {
           :id="project.id"
         />
       </div>
-
-      <!-- Pagination Controls -->
       <div class="pagination-controls">
         <button @click="prevPage" :disabled="currentPage === 1">Prev</button>
         <span>Page {{ currentPage }} of {{ totalPages }}</span>
@@ -96,10 +83,6 @@ const prevPage = function () {
   margin-bottom: 2rem;
 }
 
-.center-button {
-  text-align: center;
-}
-
 @media (min-width: 768px) {
   .projects-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -112,7 +95,6 @@ const prevPage = function () {
   }
 }
 
-/* Pagination Styles */
 .pagination-controls {
   display: flex;
   justify-content: center;

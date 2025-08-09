@@ -7,10 +7,10 @@
 
       <div class="image-container">
         <img
-            :src="project.images[currentImageIndex]"
-            :alt="project.alt"
-            class="project-image"
-            @click="openModal"
+          :src="project.images[currentImageIndex]"
+          :alt="project.alt"
+          class="project-image"
+          @click="openModal"
         />
       </div>
 
@@ -19,10 +19,10 @@
 
     <div class="dots">
       <span
-          v-for="(img, index) in project.images"
-          :key="index"
-          :class="{ active: index === currentImageIndex }"
-          @click="currentImageIndex = index"
+        v-for="(_, index) in project.images"
+        :key="index"
+        :class="{ active: index === currentImageIndex }"
+        @click="currentImageIndex = index"
       ></span>
     </div>
 
@@ -44,9 +44,9 @@
   <div v-if="isModalOpen" class="modal" @click.self="closeModal">
     <span class="close" @click="closeModal">&times;</span>
     <img
-        class="modal-content"
-        :src="project.images[currentImageIndex]"
-        :alt="project.alt"
+      class="modal-content"
+      :src="project.images[currentImageIndex]"
+      :alt="project.alt"
     />
   </div>
 </template>
@@ -58,7 +58,7 @@ import projects from "@/data/projectData";
 
 const route = useRoute();
 const projectId = parseInt(route.params.id);
-const project = computed(() => projects.find(p => p.id === projectId));
+const project = computed(() => projects.find((p) => p.id === projectId));
 
 const currentImageIndex = ref(0);
 const isModalOpen = ref(false);
@@ -66,14 +66,14 @@ const isModalOpen = ref(false);
 function nextImage() {
   if (!project.value) return;
   currentImageIndex.value =
-      (currentImageIndex.value + 1) % project.value.images.length;
+    (currentImageIndex.value + 1) % project.value.images.length;
 }
 
 function prevImage() {
   if (!project.value) return;
   currentImageIndex.value =
-      (currentImageIndex.value - 1 + project.value.images.length) %
-      project.value.images.length;
+    (currentImageIndex.value - 1 + project.value.images.length) %
+    project.value.images.length;
 }
 
 function handleKeydown(e) {
@@ -227,7 +227,6 @@ onBeforeUnmount(() => {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
-/* Modal styles */
 .modal {
   position: fixed;
   top: 0;
