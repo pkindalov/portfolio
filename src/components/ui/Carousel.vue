@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
 
 .image-container {
   width: 100%;
-  max-width: 700px;
+  max-width: 100%;
   height: 400px;
   display: flex;
   align-items: center;

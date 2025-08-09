@@ -48,6 +48,7 @@ const project = computed(() => projects.find((p) => p.id === projectId));
 .description {
   font-size: 1.1rem;
   line-height: 1.6;
+  margin-top: 2rem;
   margin-bottom: 1.5rem;
 }
 
