@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
 
     <div class="dots" v-if="imagesCount > 1">
       <button
-        v-for="(img, index) in images"
+        v-for="(_, index) in images"
         :key="index"
         class="dot-button"
         :class="{ active: index === currentImageIndex }"
