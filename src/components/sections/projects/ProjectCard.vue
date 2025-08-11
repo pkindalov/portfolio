@@ -1,4 +1,6 @@
 <script setup>
+import Tag from "@/components/ui/Tag.vue";
+
 defineProps({
   id: Number,
   img: String,
@@ -16,9 +18,7 @@ defineProps({
     </div>
     <div class="project-content">
       <div class="project-tags">
-        <span class="tag" v-for="(tag, index) in tags" :key="index">{{
-          tag
-        }}</span>
+        <Tag v-for="(tag, index) in tags" :key="index">{{ tag }}</Tag>
       </div>
       <h3 class="project-title">{{ title }}</h3>
       <div class="project-description" v-html="description"></div>
@@ -65,14 +65,6 @@ defineProps({
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 1rem;
-}
-
-.tag {
-  background-color: rgba(14, 165, 233, 0.1);
-  color: var(--primary-color);
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.8rem;
 }
 
 .project-title {

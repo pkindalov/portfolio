@@ -7,9 +7,7 @@
     <p class="description">{{ project.description }}</p>
 
     <div class="tags">
-      <span v-for="(tag, index) in project.tags" :key="index" class="tag">
-        {{ tag }}
-      </span>
+      <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>
     </div>
 
     <router-link to="/projects" class="back-button">
@@ -26,6 +24,7 @@ import { computed } from "vue";
 
 import projects from "@/data/projectData";
 import Carousel from "@/components/ui/Carousel.vue";
+import Tag from "@/components/ui/Tag.vue";
 
 const route = useRoute();
 const projectId = parseInt(route.params.id);
@@ -57,14 +56,6 @@ const project = computed(() => projects.find((p) => p.id === projectId));
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 2rem;
-}
-
-.tag {
-  background: #f0f0f0;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  color: #333;
 }
 
 .back-button {
