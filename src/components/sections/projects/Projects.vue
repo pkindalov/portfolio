@@ -13,9 +13,9 @@ const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
 watch(
   () => route.query.page,
   (newPage) => {
-    const pg = Array.isArray(newPage) ? newPage[0] : newPage;
-    const n = parseInt(pg);
-    currentPage.value = isNaN(n) ? 1 : n;
+    const page = Array.isArray(newPage) ? newPage[0] : newPage;
+    const pageNumber = parseInt(page);
+    currentPage.value = isNaN(pageNumber) ? 1 : pageNumber;
   },
 );
 

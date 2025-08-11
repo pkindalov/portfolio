@@ -1,3 +1,5 @@
+<script setup></script>
+
 <template>
   <section id="home" class="hero">
     <div class="container">
@@ -52,8 +54,6 @@
     </div>
   </section>
 </template>
-
-<script setup></script>
 
 <style scoped>
 /* Hero Section */

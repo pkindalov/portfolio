@@ -1,3 +1,63 @@
+<script setup>
+import { ref, onMounted, onUnmounted } from "vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+
+// Mobile menu state
+const menuOpen = ref(false);
+function toggleMobileMenu() {
+  menuOpen.value = !menuOpen.value;
+}
+function closeMobileMenu() {
+  menuOpen.value = false;
+}
+
+// Track scroll → add .scrolled and highlight in-page sections
+const scrolled = ref(false);
+const activeSection = ref("");
+
+function handleScroll() {
+  scrolled.value = window.scrollY > 50;
+
+  // only track sections when on Home
+  if (route.path === "/") {
+    const offset = window.scrollY + 200;
+    document.querySelectorAll("section[id]").forEach((sec) => {
+      const top = sec.offsetTop;
+      const bottom = top + sec.offsetHeight;
+      activeSection.value =
+        offset >= top && offset < bottom ? sec.id : activeSection.value;
+    });
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("scroll", handleScroll);
+  handleScroll();
+});
+onUnmounted(() => {
+  window.removeEventListener("scroll", handleScroll);
+});
+
+// Active route helper
+function isActiveRoute(path) {
+  return route.path === path;
+}
+
+// Smooth scroll helper
+function scrollTo(selector) {
+  closeMobileMenu();
+  const el = document.querySelector(selector);
+  if (el) {
+    window.scrollTo({
+      top: el.offsetTop - 80,
+      behavior: "smooth",
+    });
+  }
+}
+</script>
+
 <template>
   <header :class="['navbar', { scrolled }]">
     <div class="container">
@@ -96,67 +156,6 @@
     </div>
   </header>
 </template>
-
-<script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-
-const route = useRoute();
-const router = useRouter();
-
-// Mobile menu state
-const menuOpen = ref(false);
-function toggleMobileMenu() {
-  menuOpen.value = !menuOpen.value;
-}
-function closeMobileMenu() {
-  menuOpen.value = false;
-}
-
-// Track scroll → add .scrolled and highlight in-page sections
-const scrolled = ref(false);
-const activeSection = ref("");
-
-function handleScroll() {
-  scrolled.value = window.scrollY > 50;
-
-  // only track sections when on Home
-  if (route.path === "/") {
-    const offset = window.scrollY + 200;
-    document.querySelectorAll("section[id]").forEach((sec) => {
-      const top = sec.offsetTop;
-      const bottom = top + sec.offsetHeight;
-      activeSection.value =
-        offset >= top && offset < bottom ? sec.id : activeSection.value;
-    });
-  }
-}
-
-onMounted(() => {
-  window.addEventListener("scroll", handleScroll);
-  handleScroll();
-});
-onUnmounted(() => {
-  window.removeEventListener("scroll", handleScroll);
-});
-
-// Active route helper
-function isActiveRoute(path) {
-  return route.path === path;
-}
-
-// Smooth scroll helper
-function scrollTo(selector) {
-  closeMobileMenu();
-  const el = document.querySelector(selector);
-  if (el) {
-    window.scrollTo({
-      top: el.offsetTop - 80,
-      behavior: "smooth",
-    });
-  }
-}
-</script>
 
 <style scoped>
 /* Navbar */

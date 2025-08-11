@@ -1,12 +1,9 @@
 <script setup>
-
 import About from "@/components/sections/about/About.vue";
 </script>
 
 <template>
-<About />
+  <About />
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

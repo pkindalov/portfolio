@@ -76,9 +76,6 @@ function submit() {
   cursor: pointer;
   transition: var(--transition);
 }
-/* .primary-button:hover {
-  background-color: var(--primary-color-hover);
-} */
 
 .form-group input,
 .form-group textarea {

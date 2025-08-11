@@ -1,6 +1,4 @@
 import { createRouter, createWebHistory } from "vue-router";
-
-//TODO: import views here
 import HomeView from "@/views/HomeView.vue";
 import ProjectsView from "@/views/ProjectsView.vue";
 import SkillsView from "@/views/SkillsView.vue";

@@ -1,3 +1,16 @@
+<script setup>
+import { useRoute } from "vue-router";
+import { computed } from "vue";
+
+import projects from "@/data/projectData";
+import Carousel from "@/components/ui/Carousel.vue";
+import Tag from "@/components/ui/Tag.vue";
+
+const route = useRoute();
+const projectId = parseInt(route.params.id);
+const project = computed(() => projects.find((p) => p.id === projectId));
+</script>
+
 <template>
   <section class="project-detail" v-if="project">
     <h1 class="project-title">{{ project.title }}</h1>
@@ -17,19 +30,6 @@
 
   <p v-else>Project not found.</p>
 </template>
-
-<script setup>
-import { useRoute } from "vue-router";
-import { computed } from "vue";
-
-import projects from "@/data/projectData";
-import Carousel from "@/components/ui/Carousel.vue";
-import Tag from "@/components/ui/Tag.vue";
-
-const route = useRoute();
-const projectId = parseInt(route.params.id);
-const project = computed(() => projects.find((p) => p.id === projectId));
-</script>
 
 <style scoped>
 .project-detail {

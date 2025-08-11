@@ -1,12 +1,9 @@
 <script setup>
-
 import Contact from "@/components/sections/contact/Contact.vue";
 </script>
 
 <template>
-<Contact />
+  <Contact />
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>
