@@ -13,54 +13,61 @@ const form = reactive({ name: "", email: "", subject: "", message: "" });
 const errors = reactive({ name: "", email: "", subject: "", message: "" });
 const isSubmitting = ref(false);
 
-function validate() {
+const validateField = function (field) {
+  switch (field) {
+    case "name":
+      if (!form.name.trim()) {
+        errors.name = "Name is required.";
+      } else if (form.name.length < 2) {
+        errors.name = "Name must be at least 2 characters.";
+      } else {
+        errors.name = "";
+      }
+      break;
+
+    case "email":
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!form.email.trim()) {
+        errors.email = "Email is required.";
+      } else if (!emailRegex.test(form.email)) {
+        errors.email = "Enter a valid email address.";
+      } else {
+        errors.email = "";
+      }
+      break;
+
+    case "subject":
+      if (!form.subject.trim()) {
+        errors.subject = "Subject is required.";
+      } else if (form.subject.length < 3) {
+        errors.subject = "Subject must be at least 3 characters.";
+      } else {
+        errors.subject = "";
+      }
+      break;
+
+    case "message":
+      if (!form.message.trim()) {
+        errors.message = "Message is required.";
+      } else if (form.message.length < 10) {
+        errors.message = "Message must be at least 10 characters.";
+      } else {
+        errors.message = "";
+      }
+      break;
+  }
+};
+
+const validate = function () {
   let isValid = true;
-
-  if (!form.name.trim()) {
-    errors.name = "Name is required.";
-    isValid = false;
-  } else if (form.name.length < 2) {
-    errors.name = "Name must be at least 2 characters.";
-    isValid = false;
-  } else {
-    errors.name = "";
-  }
-
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!form.email.trim()) {
-    errors.email = "Email is required.";
-    isValid = false;
-  } else if (!emailRegex.test(form.email)) {
-    errors.email = "Enter a valid email address.";
-    isValid = false;
-  } else {
-    errors.email = "";
-  }
-
-  if (!form.subject.trim()) {
-    errors.subject = "Subject is required.";
-    isValid = false;
-  } else if (form.subject.length < 3) {
-    errors.subject = "Subject must be at least 3 characters.";
-    isValid = false;
-  } else {
-    errors.subject = "";
-  }
-
-  if (!form.message.trim()) {
-    errors.message = "Message is required.";
-    isValid = false;
-  } else if (form.message.length < 10) {
-    errors.message = "Message must be at least 10 characters.";
-    isValid = false;
-  } else {
-    errors.message = "";
-  }
-
+  Object.keys(form).forEach((field) => {
+    validateField(field);
+    if (errors[field]) isValid = false;
+  });
   return isValid;
-}
+};
 
-function submit() {
+const submit = function () {
   if (!validate()) {
     toast.error("Please fix the errors before submitting.");
     return;
@@ -69,17 +76,7 @@ function submit() {
   isSubmitting.value = true;
 
   emailjs
-    .send(
-      serviceID,
-      templateID,
-      {
-        name: form.name,
-        email: form.email,
-        subject: form.subject,
-        message: form.message,
-      },
-      publicKey,
-    )
+    .send(serviceID, templateID, { ...form }, publicKey)
     .then(() => {
       toast.success("📬 Message sent successfully!");
       Object.keys(form).forEach((k) => (form[k] = ""));
@@ -91,7 +88,7 @@ function submit() {
     .finally(() => {
       isSubmitting.value = false;
     });
-}
+};
 </script>
 
 <template>
@@ -102,6 +99,7 @@ function submit() {
         v-model="form.name"
         type="text"
         :class="{ 'error-input': errors.name }"
+        @blur="validateField('name')"
       />
       <small v-if="errors.name" class="error">{{ errors.name }}</small>
     </FormField>
@@ -112,6 +110,7 @@ function submit() {
         v-model="form.email"
         type="email"
         :class="{ 'error-input': errors.email }"
+        @blur="validateField('email')"
       />
       <small v-if="errors.email" class="error">{{ errors.email }}</small>
     </FormField>
@@ -122,6 +121,7 @@ function submit() {
         v-model="form.subject"
         type="text"
         :class="{ 'error-input': errors.subject }"
+        @blur="validateField('subject')"
       />
       <small v-if="errors.subject" class="error">{{ errors.subject }}</small>
     </FormField>
@@ -132,6 +132,7 @@ function submit() {
         v-model="form.message"
         rows="5"
         :class="{ 'error-input': errors.message }"
+        @blur="validateField('message')"
       ></textarea>
       <small v-if="errors.message" class="error">{{ errors.message }}</small>
     </FormField>
