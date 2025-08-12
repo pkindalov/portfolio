@@ -13,61 +13,44 @@ const form = reactive({ name: "", email: "", subject: "", message: "" });
 const errors = reactive({ name: "", email: "", subject: "", message: "" });
 const isSubmitting = ref(false);
 
-const validateField = function (field) {
-  switch (field) {
-    case "name":
-      if (!form.name.trim()) {
-        errors.name = "Name is required.";
-      } else if (form.name.length < 2) {
-        errors.name = "Name must be at least 2 characters.";
-      } else {
-        errors.name = "";
-      }
-      break;
-
-    case "email":
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!form.email.trim()) {
-        errors.email = "Email is required.";
-      } else if (!emailRegex.test(form.email)) {
-        errors.email = "Enter a valid email address.";
-      } else {
-        errors.email = "";
-      }
-      break;
-
-    case "subject":
-      if (!form.subject.trim()) {
-        errors.subject = "Subject is required.";
-      } else if (form.subject.length < 3) {
-        errors.subject = "Subject must be at least 3 characters.";
-      } else {
-        errors.subject = "";
-      }
-      break;
-
-    case "message":
-      if (!form.message.trim()) {
-        errors.message = "Message is required.";
-      } else if (form.message.length < 10) {
-        errors.message = "Message must be at least 10 characters.";
-      } else {
-        errors.message = "";
-      }
-      break;
-  }
+const rules = {
+  name: (value) => {
+    if (!value.trim()) return "Name is required.";
+    if (value.length < 2) return "Name must be at least 2 characters.";
+    return "";
+  },
+  email: (value) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!value.trim()) return "Email is required.";
+    if (!emailRegex.test(value)) return "Enter a valid email address.";
+    return "";
+  },
+  subject: (value) => {
+    if (!value.trim()) return "Subject is required.";
+    if (value.length < 3) return "Subject must be at least 3 characters.";
+    return "";
+  },
+  message: (value) => {
+    if (!value.trim()) return "Message is required.";
+    if (value.length < 10) return "Message must be at least 10 characters.";
+    return "";
+  },
 };
 
-const validate = function () {
+function validateField(field) {
+  errors[field] = rules[field](form[field]);
+}
+
+function validate() {
   let isValid = true;
   Object.keys(form).forEach((field) => {
     validateField(field);
     if (errors[field]) isValid = false;
   });
   return isValid;
-};
+}
 
-const submit = function () {
+function submit() {
   if (!validate()) {
     toast.error("Please fix the errors before submitting.");
     return;
@@ -88,7 +71,7 @@ const submit = function () {
     .finally(() => {
       isSubmitting.value = false;
     });
-};
+}
 </script>
 
 <template>
