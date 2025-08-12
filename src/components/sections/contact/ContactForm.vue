@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref, computed } from "vue";
 import FormField from "./FormField.vue";
 import emailjs from "emailjs-com";
 import { useToast } from "vue-toastification";
@@ -37,20 +37,26 @@ const rules = {
   },
 };
 
-function validateField(field) {
+const validateField = function (field) {
   errors[field] = rules[field](form[field]);
-}
+};
 
-function validate() {
+const validate = function () {
   let isValid = true;
   Object.keys(form).forEach((field) => {
     validateField(field);
     if (errors[field]) isValid = false;
   });
   return isValid;
-}
+};
 
-function submit() {
+const isFormValid = computed(() => {
+  return Object.keys(form).every((field) => {
+    return rules[field](form[field]) === "";
+  });
+});
+
+const submit = function () {
   if (!validate()) {
     toast.error("Please fix the errors before submitting.");
     return;
@@ -71,7 +77,7 @@ function submit() {
     .finally(() => {
       isSubmitting.value = false;
     });
-}
+};
 </script>
 
 <template>
@@ -120,7 +126,11 @@ function submit() {
       <small v-if="errors.message" class="error">{{ errors.message }}</small>
     </FormField>
 
-    <button type="submit" class="primary-button" :disabled="isSubmitting">
+    <button
+      type="submit"
+      class="primary-button"
+      :disabled="isSubmitting || !isFormValid"
+    >
       {{ isSubmitting ? "Sending..." : "Send Message" }}
     </button>
   </form>
