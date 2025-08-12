@@ -5,6 +5,7 @@ import SkillsView from "@/views/SkillsView.vue";
 import AboutView from "@/views/AboutView.vue";
 import ContactView from "@/views/ContactView.vue";
 import ProjectDetailView from "@/views/ProjectDetailView.vue";
+import AdminLoginView from "@/views/AdminLoginView.vue";
 
 const routes = [
   {
@@ -44,6 +45,11 @@ const routes = [
     component: ProjectsView,
     props: true, // so `page` shows up as a prop
   },
+  {
+    path: "/admin/login",
+    name: "AdminLogin",
+    component: AdminLoginView,
+  }
 ];
 
 export default createRouter({
