@@ -1,26 +1,26 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { supabase } from "@/supabase.js"; // adjust path if different
 
 const route = useRoute();
+const router = useRouter();
 
-// Mobile menu state
 const menuOpen = ref(false);
 function toggleMobileMenu() {
   menuOpen.value = !menuOpen.value;
 }
 function closeMobileMenu() {
   menuOpen.value = false;
+  adminDropdownOpen.value = false;
 }
 
-// Track scroll → add .scrolled and highlight in-page sections
 const scrolled = ref(false);
 const activeSection = ref("");
 
 function handleScroll() {
   scrolled.value = window.scrollY > 50;
 
-  // only track sections when on Home
   if (route.path === "/") {
     const offset = window.scrollY + 200;
     document.querySelectorAll("section[id]").forEach((sec) => {
@@ -40,12 +40,10 @@ onUnmounted(() => {
   window.removeEventListener("scroll", handleScroll);
 });
 
-// Active route helper
 function isActiveRoute(path) {
   return route.path === path;
 }
 
-// Smooth scroll helper
 function scrollTo(selector) {
   closeMobileMenu();
   const el = document.querySelector(selector);
@@ -56,12 +54,97 @@ function scrollTo(selector) {
     });
   }
 }
+
+const adminDropdownOpen = ref(false);
+function toggleAdminDropdown(evt) {
+  if (evt && evt.stopPropagation) evt.stopPropagation();
+  adminDropdownOpen.value = !adminDropdownOpen.value;
+}
+function closeAdminDropdown() {
+  adminDropdownOpen.value = false;
+}
+
+const adminDropdownRef = ref(null);
+
+function handleDocumentClick(e) {
+  // if dropdown is open and click target is outside the wrapper -> close
+  if (
+    adminDropdownOpen.value &&
+    adminDropdownRef.value &&
+    !adminDropdownRef.value.contains(e.target)
+  ) {
+    closeAdminDropdown();
+  }
+}
+
+const user = ref(null);
+
+// Admin determination: simple approach for now (replace with DB lookup for production)
+const ADMIN_EMAILS = ["panayotkindalov@gmail.com"]; // <-- replace or move to config/env
+
+function setUserFromSession(session) {
+  if (!session?.user) {
+    user.value = null;
+    return;
+  }
+  const u = session.user;
+  const isAdmin = ADMIN_EMAILS.includes(u.email);
+  user.value = {
+    id: u.id,
+    email: u.email,
+    raw: u,
+    role: isAdmin ? "admin" : "user",
+  };
+}
+
+let authSubscription = null;
+
+onMounted(async () => {
+  try {
+    const { data } = await supabase.auth.getSession();
+    setUserFromSession(data.session);
+  } catch (err) {
+    console.error("Error getting Supabase session:", err);
+    user.value = null;
+  }
+
+  const { data: subscription } = supabase.auth.onAuthStateChange(
+    (event, session) => {
+      setUserFromSession(session);
+    },
+  );
+  authSubscription = subscription;
+
+  // global document click to close the dropdown if clicked outside
+  document.addEventListener("click", handleDocumentClick);
+});
+
+onUnmounted(() => {
+  if (authSubscription && typeof authSubscription.unsubscribe === "function") {
+    authSubscription.unsubscribe();
+  }
+  document.removeEventListener("click", handleDocumentClick);
+});
+
+// Example function for exit admin - logs out from supabase and resets state
+async function exitAdmin() {
+  try {
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error("Error signing out:", err);
+  } finally {
+    user.value = null;
+    closeAdminDropdown();
+    closeMobileMenu();
+    // redirect to home (or login page) after sign-out
+    await router.push("/");
+  }
+}
 </script>
 
 <template>
   <header :class="['navbar', { scrolled }]">
     <div class="container">
-      <!-- Logo always brings you to Home -->
       <router-link to="/" class="logo" @click="closeMobileMenu">
         <div class="logo-wrapper">
           <span class="logo-bracket">&lt;</span>
@@ -84,7 +167,6 @@ function scrollTo(selector) {
           :class="{ active: isActiveRoute('/projects') }"
           >Projects</router-link
         >
-
         <router-link
           to="/skills"
           class="nav-link"
@@ -103,14 +185,103 @@ function scrollTo(selector) {
           :class="{ active: isActiveRoute('/contact') }"
           >Contact</router-link
         >
+
+        <div
+          v-if="user && user.role === 'admin'"
+          ref="adminDropdownRef"
+          class="nav-link admin-dropdown"
+          :class="{ active: adminDropdownOpen }"
+          @click.stop="toggleAdminDropdown"
+          style="position: relative; cursor: pointer"
+        >
+          Admin ▼
+          <div
+            v-show="adminDropdownOpen"
+            class="dropdown-menu"
+            @click.stop
+            style="
+              position: absolute;
+              top: 100%;
+              left: 0;
+              background: white;
+              border: 1px solid #ddd;
+              box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+              min-width: 150px;
+              z-index: 2000;
+            "
+          >
+            <router-link
+              to="/admin/dashboard"
+              class="dropdown-item"
+              @click="
+                closeMobileMenu();
+                closeAdminDropdown();
+              "
+              style="
+                display: block;
+                padding: 0.5rem 1rem;
+                color: #333;
+                text-decoration: none;
+              "
+              >Dashboard</router-link
+            >
+
+            <router-link
+              to="/admin/users"
+              class="dropdown-item"
+              @click="
+                closeMobileMenu();
+                closeAdminDropdown();
+              "
+              style="
+                display: block;
+                padding: 0.5rem 1rem;
+                color: #333;
+                text-decoration: none;
+              "
+              >Manage Users</router-link
+            >
+
+            <router-link
+              to="/admin/settings"
+              class="dropdown-item"
+              @click="
+                closeMobileMenu();
+                closeAdminDropdown();
+              "
+              style="
+                display: block;
+                padding: 0.5rem 1rem;
+                color: #333;
+                text-decoration: none;
+              "
+              >Settings</router-link
+            >
+
+            <hr style="margin: 0.5rem 0" />
+
+            <button
+              @click="exitAdmin"
+              style="
+                width: 100%;
+                padding: 0.5rem 1rem;
+                border: none;
+                background: #f44336;
+                color: white;
+                cursor: pointer;
+                font-weight: 600;
+              "
+            >
+              Exit Admin
+            </button>
+          </div>
+        </div>
       </nav>
 
-      <!-- CTA -->
       <button class="cta-button" @click="$router.push('/contact')">
         Get in Touch
       </button>
 
-      <!-- Mobile Menu Button -->
       <button
         class="mobile-menu-button"
         :class="{ active: menuOpen }"
@@ -120,7 +291,6 @@ function scrollTo(selector) {
         <span></span><span></span><span></span>
       </button>
 
-      <!-- Mobile Menu -->
       <div :class="['mobile-menu', { active: menuOpen }]">
         <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu"
           >Home</router-link
@@ -151,6 +321,14 @@ function scrollTo(selector) {
           :class="{ active: isActiveRoute('/contact') }"
           @click="closeMobileMenu"
           >Contact</router-link
+        >
+
+        <router-link
+          v-if="user && user.role === 'admin'"
+          to="/admin/dashboard"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Admin Dashboard</router-link
         >
       </div>
     </div>
@@ -362,6 +540,25 @@ function scrollTo(selector) {
 .menu-overlay.active {
   opacity: 1;
   visibility: visible;
+}
+
+.admin-dropdown {
+  user-select: none;
+  /* Make it look like other nav links */
+  color: var(--text-light);
+  font-weight: 500;
+  margin-left: 1rem;
+  position: relative;
+}
+.admin-dropdown:hover,
+.admin-dropdown.active {
+  color: var(--text-dark);
+}
+
+/* Dropdown item hover */
+.dropdown-menu .dropdown-item:hover {
+  background-color: var(--primary-color);
+  color: white !important;
 }
 
 @media (min-width: 768px) {

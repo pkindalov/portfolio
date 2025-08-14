@@ -1,20 +1,28 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref } from 'vue'
+import  {supabase} from "@/supabase.js";
+import router from "@/router/index.js";
 
 const form = reactive({
-  email: "",
-  password: "",
-});
-const error = ref("");
+  email: '',
+  password: '',
+})
+const error = ref('')
 
-function login() {
-  // For now, a simple check for hardcoded admin credentials
-  if (form.email === "admin@example.com" && form.password === "admin123") {
-    error.value = "";
-    alert("Logged in as admin! (Now you can connect real auth later)");
-    // TODO: redirect or set logged-in state
+async function login() {
+  error.value = '' // reset error
+
+  const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
+    email: form.email,
+    password: form.password,
+  })
+
+  if (supabaseError) {
+    error.value = supabaseError.message || 'Failed to login'
   } else {
-    error.value = "Invalid credentials";
+    error.value = ''
+    router.push('/');
+    // TODO: Redirect or set logged-in state, e.g. router.push or emit event
   }
 }
 </script>
