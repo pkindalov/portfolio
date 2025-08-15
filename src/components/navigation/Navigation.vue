@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { supabase } from "@/supabase.js"; // adjust path if different
+import { supabase } from "@/supabase.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -63,11 +63,9 @@ function toggleAdminDropdown(evt) {
 function closeAdminDropdown() {
   adminDropdownOpen.value = false;
 }
-
 const adminDropdownRef = ref(null);
 
 function handleDocumentClick(e) {
-  // if dropdown is open and click target is outside the wrapper -> close
   if (
     adminDropdownOpen.value &&
     adminDropdownRef.value &&
@@ -77,34 +75,60 @@ function handleDocumentClick(e) {
   }
 }
 
-const user = ref(null);
+const user = ref(null); // null = not signed in; otherwise {id, email, full_name?, role: 'admin'|'user', raw}
+let authSubscription = null;
 
-// Admin determination: simple approach for now (replace with DB lookup for production)
-const ADMIN_EMAILS = ["panayotkindalov@gmail.com"]; // <-- replace or move to config/env
+async function fetchProfile(userId) {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, is_admin")
+    .eq("id", userId)
+    .single();
 
-function setUserFromSession(session) {
+  if (error) {
+    console.warn("fetchProfile error", error);
+    return null;
+  }
+  return data;
+}
+
+async function setUserFromSession(session) {
   if (!session?.user) {
     user.value = null;
     return;
   }
   const u = session.user;
-  const isAdmin = ADMIN_EMAILS.includes(u.email);
+
   user.value = {
     id: u.id,
     email: u.email,
+    role: "user",
+    loadingProfile: true,
     raw: u,
-    role: isAdmin ? "admin" : "user",
   };
-}
 
-let authSubscription = null;
+  const profile = await fetchProfile(u.id);
+  if (profile) {
+    user.value = {
+      id: u.id,
+      email: u.email,
+      full_name: profile.full_name || null,
+      role: profile.is_admin ? "admin" : "user",
+      raw: u,
+    };
+  } else {
+    // fallback if profile is missing or fetch blocked
+    user.value = { id: u.id, email: u.email, role: "user", raw: u };
+  }
+}
 
 onMounted(async () => {
   try {
     const { data } = await supabase.auth.getSession();
-    setUserFromSession(data.session);
+    await setUserFromSession(data.session);
   } catch (err) {
-    console.error("Error getting Supabase session:", err);
+    console.error("getSession error", err);
     user.value = null;
   }
 
@@ -114,8 +138,6 @@ onMounted(async () => {
     },
   );
   authSubscription = subscription;
-
-  // global document click to close the dropdown if clicked outside
   document.addEventListener("click", handleDocumentClick);
 });
 
@@ -126,17 +148,15 @@ onUnmounted(() => {
   document.removeEventListener("click", handleDocumentClick);
 });
 
-// Example function for exit admin - logs out from supabase and resets state
 async function exitAdmin() {
   try {
     await supabase.auth.signOut();
   } catch (err) {
-    console.error("Error signing out:", err);
+    console.error("signOut error", err);
   } finally {
     user.value = null;
     closeAdminDropdown();
     closeMobileMenu();
-    // redirect to home (or login page) after sign-out
     await router.push("/");
   }
 }
@@ -186,6 +206,7 @@ async function exitAdmin() {
           >Contact</router-link
         >
 
+        <!-- Admin dropdown only if user.role === 'admin' -->
         <div
           v-if="user && user.role === 'admin'"
           ref="adminDropdownRef"
@@ -323,6 +344,7 @@ async function exitAdmin() {
           >Contact</router-link
         >
 
+        <!-- Admin link in mobile menu -->
         <router-link
           v-if="user && user.role === 'admin'"
           to="/admin/dashboard"
