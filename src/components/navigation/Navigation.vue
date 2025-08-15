@@ -17,10 +17,8 @@ function closeMobileMenu() {
 
 const scrolled = ref(false);
 const activeSection = ref("");
-
 function handleScroll() {
   scrolled.value = window.scrollY > 50;
-
   if (route.path === "/") {
     const offset = window.scrollY + 200;
     document.querySelectorAll("section[id]").forEach((sec) => {
@@ -31,7 +29,6 @@ function handleScroll() {
     });
   }
 }
-
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);
   handleScroll();
@@ -43,16 +40,10 @@ onUnmounted(() => {
 function isActiveRoute(path) {
   return route.path === path;
 }
-
 function scrollTo(selector) {
   closeMobileMenu();
   const el = document.querySelector(selector);
-  if (el) {
-    window.scrollTo({
-      top: el.offsetTop - 80,
-      behavior: "smooth",
-    });
-  }
+  if (el) window.scrollTo({ top: el.offsetTop - 80, behavior: "smooth" });
 }
 
 const adminDropdownOpen = ref(false);
@@ -64,7 +55,6 @@ function closeAdminDropdown() {
   adminDropdownOpen.value = false;
 }
 const adminDropdownRef = ref(null);
-
 function handleDocumentClick(e) {
   if (
     adminDropdownOpen.value &&
@@ -75,7 +65,7 @@ function handleDocumentClick(e) {
   }
 }
 
-const user = ref(null); // null = not signed in; otherwise {id, email, full_name?, role: 'admin'|'user', raw}
+const user = ref(null); // null when not signed-in; otherwise { id, email, role: 'admin'|'user', ... }
 let authSubscription = null;
 
 async function fetchProfile(userId) {
@@ -85,7 +75,6 @@ async function fetchProfile(userId) {
     .select("id, full_name, is_admin")
     .eq("id", userId)
     .single();
-
   if (error) {
     console.warn("fetchProfile error", error);
     return null;
@@ -99,7 +88,6 @@ async function setUserFromSession(session) {
     return;
   }
   const u = session.user;
-
   user.value = {
     id: u.id,
     email: u.email,
@@ -107,7 +95,6 @@ async function setUserFromSession(session) {
     loadingProfile: true,
     raw: u,
   };
-
   const profile = await fetchProfile(u.id);
   if (profile) {
     user.value = {
@@ -118,7 +105,6 @@ async function setUserFromSession(session) {
       raw: u,
     };
   } else {
-    // fallback if profile is missing or fetch blocked
     user.value = { id: u.id, email: u.email, role: "user", raw: u };
   }
 }
@@ -126,7 +112,7 @@ async function setUserFromSession(session) {
 onMounted(async () => {
   try {
     const { data } = await supabase.auth.getSession();
-    await setUserFromSession(data.session);
+    await setUserFromSession(data?.session);
   } catch (err) {
     console.error("getSession error", err);
     user.value = null;
@@ -157,7 +143,7 @@ async function exitAdmin() {
     user.value = null;
     closeAdminDropdown();
     closeMobileMenu();
-    await router.push("/");
+    router.push("/");
   }
 }
 </script>
@@ -173,7 +159,6 @@ async function exitAdmin() {
         </div>
       </router-link>
 
-      <!-- Desktop nav -->
       <nav class="nav-links">
         <router-link
           to="/"
@@ -206,7 +191,6 @@ async function exitAdmin() {
           >Contact</router-link
         >
 
-        <!-- Admin dropdown only if user.role === 'admin' -->
         <div
           v-if="user && user.role === 'admin'"
           ref="adminDropdownRef"
@@ -246,41 +230,22 @@ async function exitAdmin() {
               "
               >Dashboard</router-link
             >
-
-            <router-link
-              to="/admin/users"
-              class="dropdown-item"
-              @click="
-                closeMobileMenu();
-                closeAdminDropdown();
-              "
-              style="
-                display: block;
-                padding: 0.5rem 1rem;
-                color: #333;
-                text-decoration: none;
-              "
-              >Manage Users</router-link
-            >
-
-            <router-link
-              to="/admin/settings"
-              class="dropdown-item"
-              @click="
-                closeMobileMenu();
-                closeAdminDropdown();
-              "
-              style="
-                display: block;
-                padding: 0.5rem 1rem;
-                color: #333;
-                text-decoration: none;
-              "
-              >Settings</router-link
-            >
-
+<!--            <router-link-->
+<!--              to="/admin/users"-->
+<!--              class="dropdown-item"-->
+<!--              @click="-->
+<!--                closeMobileMenu();-->
+<!--                closeAdminDropdown();-->
+<!--              "-->
+<!--              style="-->
+<!--                display: block;-->
+<!--                padding: 0.5rem 1rem;-->
+<!--                color: #333;-->
+<!--                text-decoration: none;-->
+<!--              "-->
+<!--              >Manage Users</router-link-->
+<!--            >-->
             <hr style="margin: 0.5rem 0" />
-
             <button
               @click="exitAdmin"
               style="
@@ -343,8 +308,6 @@ async function exitAdmin() {
           @click="closeMobileMenu"
           >Contact</router-link
         >
-
-        <!-- Admin link in mobile menu -->
         <router-link
           v-if="user && user.role === 'admin'"
           to="/admin/dashboard"
