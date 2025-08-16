@@ -8,6 +8,7 @@ const toast = useToast();
 const router = useRouter();
 const BUCKET = "project-images";
 
+/* form */
 const title = ref("");
 const slug = ref("");
 const description = ref("");
@@ -15,13 +16,14 @@ const tagsInput = ref("");
 const coverFile = ref(null);
 const imageFiles = ref([]);
 
+/* UI */
 const busy = ref(false);
 const errorMsg = ref("");
 const successMsg = ref("");
-
 const coverPreview = ref(null);
 const imagesPreviews = ref([]);
 
+/* validation */
 const errors = reactive({
   title: "",
   slug: "",
@@ -48,16 +50,12 @@ const rules = {
   },
   description: (v) => {
     if (!v || !v.trim()) return "Description is required.";
-    if (v.trim().length < 10)
-      return "Description must be at least 10 characters.";
+    if (v.trim().length < 10) return "Description must be at least 10 characters.";
     return "";
   },
   tagsInput: (v) => {
     if (!v) return "";
-    const tags = v
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const tags = v.split(",").map((t) => t.trim()).filter(Boolean);
     if (tags.length > 10) return "Maximum 10 tags allowed.";
     return "";
   },
@@ -71,8 +69,7 @@ const rules = {
     if (!files || files.length === 0) return "";
     if (files.length > 8) return "Maximum 8 images allowed.";
     for (const f of files) {
-      if (!ACCEPTED_TYPES.includes(f.type))
-        return "All images must be PNG/JPEG/WEBP.";
+      if (!ACCEPTED_TYPES.includes(f.type)) return "All images must be PNG/JPEG/WEBP.";
       if (f.size > MAX_FILE_SIZE) return "Each image must be smaller than 5MB.";
     }
     return "";
@@ -85,12 +82,7 @@ function validateField(field) {
   } else if (field === "imageFiles") {
     errors.imageFiles = rules.imageFiles(imageFiles.value);
   } else {
-    const value = {
-      title: title.value,
-      slug: slug.value,
-      description: description.value,
-      tagsInput: tagsInput.value,
-    }[field];
+    const value = { title: title.value, slug: slug.value, description: description.value, tagsInput: tagsInput.value }[field];
     errors[field] = rules[field](value);
   }
 }
@@ -106,15 +98,28 @@ function validateAll() {
 
 const isFormValid = computed(() => {
   return (
-    rules.title(title.value) === "" &&
-    rules.slug(slug.value) === "" &&
-    rules.description(description.value) === "" &&
-    rules.tagsInput(tagsInput.value) === "" &&
-    rules.coverFile(coverFile.value) === "" &&
-    rules.imageFiles(imageFiles.value) === ""
+      rules.title(title.value) === "" &&
+      rules.slug(slug.value) === "" &&
+      rules.description(description.value) === "" &&
+      rules.tagsInput(tagsInput.value) === "" &&
+      rules.coverFile(coverFile.value) === "" &&
+      rules.imageFiles(imageFiles.value) === ""
   );
 });
 
+/* ========== Live slug preview ========== */
+// computedSlug is used to display what slug will be if slug field is empty.
+// It doesn't overwrite the slug input unless the user chooses to.
+const computedSlug = computed(() => {
+  const explicit = slug.value && slug.value.trim();
+  if (explicit) return slug.value.trim().toLowerCase();
+  // auto-generate from title
+  return title.value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
+});
+// convenience: show whether slug is auto or manual
+const isSlugManual = computed(() => !!(slug.value && slug.value.trim()));
+
+/* ========== File handlers & previews ========== */
 function onCoverChange(e) {
   coverFile.value = e.target.files?.[0] ?? null;
   validateField("coverFile");
@@ -149,41 +154,59 @@ async function generateImagesPreviews() {
   }
 }
 
+/* ========== Upload progress state ========== */
+/*
+  - shows percentage = completedUnits / totalUnits * 100
+  (This avoids fragile low-level XHR hacks; it's predictable and UI-friendly.)
+*/
+const totalUnits = ref(0);
+const completedUnits = ref(0);
+const uploadPercent = computed(() => {
+  if (totalUnits.value === 0) return 0;
+  return Math.round((completedUnits.value / totalUnits.value) * 100);
+});
+
+
 async function uploadFileToStorage(file, remotePath) {
   // remotePath must be INSIDE the bucket: e.g. projects/<slug>/cover_123.png
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(remotePath, file, { upsert: true });
+  const { error } = await supabase.storage.from(BUCKET).upload(remotePath, file, { upsert: true });
   if (error) throw error;
-  const { data: publicData } = supabase.storage
-    .from(BUCKET)
-    .getPublicUrl(remotePath);
+  const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(remotePath);
   const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-  if (!publicUrl)
-    throw new Error("Failed to get public URL for uploaded file.");
+  if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
   return publicUrl;
 }
 
 async function uploadFiles(files, projectSlug, prefix = "img") {
   if (!files || files.length === 0) return [];
-  const uploadPromises = files.map((file) => {
+  // wrap each upload so we can update completedUnits on each finish
+  const promises = files.map((file) => {
     const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
     const path = `projects/${projectSlug}/${prefix}_${safeName}`;
-    return uploadFileToStorage(file, path);
+    // NOTE: we don't try to get byte-level progress; we count per-file completion
+    return uploadFileToStorage(file, path)
+        .then((url) => {
+          completedUnits.value += 1;
+          return url;
+        })
+        .catch((err) => {
+          // increment completed units even on failure so progress doesn't hang
+          completedUnits.value += 1;
+          throw err;
+        });
   });
-  return Promise.all(uploadPromises);
+  return Promise.all(promises);
 }
 
+/* ========== slug helper ========== */
 function computeSlug() {
   if (slug.value && slug.value.trim()) return slug.value.trim().toLowerCase();
-  return title.value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9\-]/g, "");
+  return title.value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
 }
 
+/* ========== Submit flow (with progress) ========== */
 async function handleCreate() {
+  // validate
   if (!validateAll()) {
     toast.error("Please fix the errors before creating the project.");
     return;
@@ -193,24 +216,37 @@ async function handleCreate() {
   errorMsg.value = "";
   successMsg.value = "";
 
+  // prepare counts for progress
+  const coverUnit = coverFile.value ? 1 : 0;
+  const imagesUnit = imageFiles.value ? imageFiles.value.length : 0;
+  totalUnits.value = coverUnit + imagesUnit;
+  completedUnits.value = 0;
+
   try {
     const projectSlug = computeSlug();
     if (!projectSlug) throw new Error("Invalid project slug.");
 
-    const tags = tagsInput.value
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const tags = tagsInput.value.split(",").map((t) => t.trim()).filter(Boolean);
 
+    // upload cover (if any)
     let coverUrl = "";
     if (coverFile.value) {
       const safeName = `cover_${Date.now()}_${coverFile.value.name.replace(/\s+/g, "_")}`;
       const coverPath = `projects/${projectSlug}/${safeName}`;
-      coverUrl = await uploadFileToStorage(coverFile.value, coverPath);
+      try {
+        coverUrl = await uploadFileToStorage(coverFile.value, coverPath);
+        completedUnits.value += 1;
+      } catch (err) {
+        toast.error("Cover upload failed: " + (err?.message ?? "unknown"));
+        completedUnits.value = Math.min(completedUnits.value + 0, totalUnits.value); // no-op safe
+        throw err;
+      }
     }
 
+    // upload other images (parallel) — uploadFiles will increment completedUnits per file
     const imagesUrls = await uploadFiles(imageFiles.value, projectSlug, "img");
 
+    // insert DB row
     const payload = {
       slug: projectSlug,
       title: title.value,
@@ -221,15 +257,13 @@ async function handleCreate() {
       tags: tags,
     };
 
-    const { data, error } = await supabase
-      .from("projects")
-      .insert(payload)
-      .select()
-      .single();
+    const { data, error } = await supabase.from("projects").insert(payload).select().single();
     if (error) throw error;
 
     successMsg.value = "Project created successfully";
     toast.success("✅ Project created");
+
+    // reset
     title.value = "";
     slug.value = "";
     description.value = "";
@@ -240,6 +274,7 @@ async function handleCreate() {
     imagesPreviews.value = [];
     Object.keys(errors).forEach((k) => (errors[k] = ""));
 
+    // small delay for toast then navigate
     setTimeout(() => router.push("/projects"), 700);
   } catch (err) {
     console.error("Create project error", err);
@@ -248,6 +283,13 @@ async function handleCreate() {
     toast.error("❌ " + msg);
   } finally {
     busy.value = false;
+    // ensure progress reaches 100 if totalUnits === 0
+    if (totalUnits.value === 0) {
+      completedUnits.value = 0;
+    } else {
+      // cap completedUnits to totalUnits
+      completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
+    }
   }
 }
 </script>
@@ -261,12 +303,12 @@ async function handleCreate() {
     <div class="form-group">
       <label for="title">Title</label>
       <input
-        id="title"
-        v-model="title"
-        type="text"
-        placeholder="Project title"
-        :class="{ 'error-input': errors.title }"
-        @blur="validateField('title')"
+          id="title"
+          v-model="title"
+          type="text"
+          placeholder="Project title"
+          :class="{ 'error-input': errors.title }"
+          @blur="validateField('title')"
       />
       <small v-if="errors.title" class="error">{{ errors.title }}</small>
     </div>
@@ -274,52 +316,52 @@ async function handleCreate() {
     <div class="form-group">
       <label for="slug">Slug (optional)</label>
       <input
-        id="slug"
-        v-model="slug"
-        type="text"
-        placeholder="project-slug (auto from title if empty)"
-        :class="{ 'error-input': errors.slug }"
-        @blur="validateField('slug')"
+          id="slug"
+          v-model="slug"
+          type="text"
+          placeholder="project-slug (auto from title if empty)"
+          :class="{ 'error-input': errors.slug }"
+          @blur="validateField('slug')"
       />
-      <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
-      <small class="muted">Slug will be auto-generated if empty.</small>
+      <div style="display:flex; gap:0.5rem; align-items:center; margin-top:4px;">
+        <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
+        <small v-else class="muted">
+          Preview: <strong style="margin-left:6px">{{ computedSlug }}</strong>
+          <span v-if="!isSlugManual" class="muted" style="margin-left:6px">— auto</span>
+          <span v-else class="muted" style="margin-left:6px">— manual</span>
+        </small>
+      </div>
     </div>
 
     <div class="form-group">
       <label for="description">Description</label>
       <textarea
-        id="description"
-        v-model="description"
-        rows="5"
-        placeholder="Short description"
-        :class="{ 'error-input': errors.description }"
-        @blur="validateField('description')"
+          id="description"
+          v-model="description"
+          rows="5"
+          placeholder="Short description"
+          :class="{ 'error-input': errors.description }"
+          @blur="validateField('description')"
       ></textarea>
-      <small v-if="errors.description" class="error">{{
-        errors.description
-      }}</small>
+      <small v-if="errors.description" class="error">{{ errors.description }}</small>
     </div>
 
     <div class="form-group">
       <label for="tags">Tags (comma separated)</label>
       <input
-        id="tags"
-        v-model="tagsInput"
-        placeholder="HTML, CSS, Vue"
-        :class="{ 'error-input': errors.tagsInput }"
-        @blur="validateField('tagsInput')"
+          id="tags"
+          v-model="tagsInput"
+          placeholder="HTML, CSS, Vue"
+          :class="{ 'error-input': errors.tagsInput }"
+          @blur="validateField('tagsInput')"
       />
-      <small v-if="errors.tagsInput" class="error">{{
-        errors.tagsInput
-      }}</small>
+      <small v-if="errors.tagsInput" class="error">{{ errors.tagsInput }}</small>
     </div>
 
     <div class="form-group">
       <label for="cover">Cover image</label>
       <input id="cover" type="file" accept="image/*" @change="onCoverChange" />
-      <small v-if="errors.coverFile" class="error">{{
-        errors.coverFile
-      }}</small>
+      <small v-if="errors.coverFile" class="error">{{ errors.coverFile }}</small>
 
       <div v-if="coverPreview" class="preview-block">
         <strong>Preview:</strong>
@@ -331,16 +373,8 @@ async function handleCreate() {
 
     <div class="form-group">
       <label for="images">Other images</label>
-      <input
-        id="images"
-        type="file"
-        accept="image/*"
-        multiple
-        @change="onImagesChange"
-      />
-      <small v-if="errors.imageFiles" class="error">{{
-        errors.imageFiles
-      }}</small>
+      <input id="images" type="file" accept="image/*" multiple @change="onImagesChange" />
+      <small v-if="errors.imageFiles" class="error">{{ errors.imageFiles }}</small>
 
       <div v-if="imagesPreviews && imagesPreviews.length" class="preview-list">
         <div v-for="(src, i) in imagesPreviews" :key="i" class="preview-item">
@@ -349,21 +383,24 @@ async function handleCreate() {
       </div>
     </div>
 
+    <!-- Progress bar -->
+    <div v-if="totalUnits > 0" class="progress-wrap" aria-hidden="false">
+      <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
+      <div class="progress-bar">
+        <div class="progress-fill" :style="{ width: uploadPercent + '%' }"></div>
+      </div>
+      <div class="progress-sub muted" style="margin-top:6px">
+        {{ completedUnits }}/{{ totalUnits }} files uploaded
+      </div>
+    </div>
+
     <div class="actions-row">
-      <button
-        class="primary-button"
-        @click="handleCreate"
-        :disabled="busy || !isFormValid"
-      >
+      <button class="primary-button" @click="handleCreate" :disabled="busy || !isFormValid">
         <span v-if="!busy">Create Project</span>
         <span v-else>Creating…</span>
       </button>
 
-      <button
-        class="outline-button"
-        @click="$router.push('/admin/dashboard')"
-        :disabled="busy"
-      >
+      <button class="outline-button" @click="$router.push('/admin/dashboard')" :disabled="busy">
         Cancel
       </button>
 
@@ -451,6 +488,31 @@ async function handleCreate() {
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-color);
+}
+
+/* Progress */
+.progress-wrap {
+  margin: 1rem 0;
+}
+.progress-label {
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background: var(--border-color);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+  width: 0%;
+  transition: width 300ms ease;
+}
+.progress-sub {
+  font-size: 0.85rem;
 }
 
 /* Actions */
