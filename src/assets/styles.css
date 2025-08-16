@@ -124,6 +124,14 @@ section {
   transform: translateY(-2px);
 }
 
+/* Admin / page offset to account for fixed navbar + comfortable spacing */
+.admin-section {
+  /* if you already use `section { padding: 5rem 0 }`, these keep admin pages consistent
+     while giving a slightly smaller top padding so content isn't hidden under the navbar. */
+  padding-top: 6rem;
+  padding-bottom: 4rem;
+}
+
 /* Responsive Styles */
 @media (min-width: 768px) {
   .section-title {
@@ -140,5 +148,10 @@ section {
 
   .contact-content {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-section {
+    padding-top: 5rem;
+    padding-bottom: 3rem;
   }
 }

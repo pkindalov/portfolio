@@ -8,6 +8,7 @@ import AboutView from "@/views/AboutView.vue";
 import ContactView from "@/views/ContactView.vue";
 import ProjectDetailView from "@/views/ProjectDetailView.vue";
 import AdminLoginView from "@/views/AdminLoginView.vue";
+import CreateProjectView from "@/views/CreateProjectView.vue";
 
 // import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
 
@@ -18,10 +19,25 @@ const routes = [
   { path: "/about", name: "About", component: AboutView },
   { path: "/contact", name: "Contact", component: ContactView },
 
-  { path: "/projects/:id", name: "project-details", component: ProjectDetailView },
-  { path: "/projects/page/:page(\\d+)", name: "ProjectsPage", component: ProjectsView, props: true },
+  {
+    path: "/projects/:id",
+    name: "project-details",
+    component: ProjectDetailView,
+  },
+  {
+    path: "/projects/page/:page(\\d+)",
+    name: "ProjectsPage",
+    component: ProjectsView,
+    props: true,
+  },
 
   { path: "/admin/login", name: "AdminLogin", component: AdminLoginView },
+  {
+    path: "/admin/create-project",
+    name: "AdminCreateProject",
+    component: CreateProjectView,
+    beforeEnter: requireAdmin,
+  },
 
   // { path: "/admin/dashboard", name: "AdminDashboard", component: AdminDashboardView, beforeEnter: requireAdmin },
 ];
@@ -41,9 +57,14 @@ async function requireAdmin(to, from, next) {
   try {
     const { data } = await supabase.auth.getSession();
     const session = data?.session;
-    if (!session?.user) return next({ name: "Home", query: { redirect: to.fullPath } });
+    if (!session?.user)
+      return next({ name: "Home", query: { redirect: to.fullPath } });
 
-    const { data: profile, error } = await supabase.from("profiles").select("is_admin").eq("id", session.user.id).single();
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", session.user.id)
+      .single();
     if (error || !profile?.is_admin) return next({ name: "Home" });
     return next();
   } catch (err) {
