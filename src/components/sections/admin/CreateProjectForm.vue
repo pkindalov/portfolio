@@ -1,41 +1,132 @@
 <script setup>
-import { ref } from "vue";
+import { reactive, ref, computed } from "vue";
 import { useRouter } from "vue-router";
+import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
 
+const toast = useToast();
 const router = useRouter();
 const BUCKET = "project-images";
 
 const title = ref("");
 const slug = ref("");
 const description = ref("");
-const tagsInput = ref(""); // comma separated
-const coverFile = ref(null); // File | null
-const imageFiles = ref([]); // array of Files
+const tagsInput = ref("");
+const coverFile = ref(null);
+const imageFiles = ref([]);
+
 const busy = ref(false);
 const errorMsg = ref("");
 const successMsg = ref("");
 
-function computeSlug() {
-  if (slug.value && slug.value.trim()) return slug.value.trim().toLowerCase();
-  return title.value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9\-]/g, "");
+const coverPreview = ref(null);
+const imagesPreviews = ref([]);
+
+const errors = reactive({
+  title: "",
+  slug: "",
+  description: "",
+  tagsInput: "",
+  coverFile: "",
+  imageFiles: "",
+});
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB per file
+const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+
+const rules = {
+  title: (v) => {
+    if (!v || !v.trim()) return "Title is required.";
+    if (v.trim().length < 3) return "Title must be at least 3 characters.";
+    return "";
+  },
+  slug: (v) => {
+    if (!v) return "";
+    if (!/^[a-z0-9\-]+$/.test(v))
+      return "Slug must contain only lowercase letters, numbers and hyphens.";
+    return "";
+  },
+  description: (v) => {
+    if (!v || !v.trim()) return "Description is required.";
+    if (v.trim().length < 10)
+      return "Description must be at least 10 characters.";
+    return "";
+  },
+  tagsInput: (v) => {
+    if (!v) return "";
+    const tags = v
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (tags.length > 10) return "Maximum 10 tags allowed.";
+    return "";
+  },
+  coverFile: (f) => {
+    if (!f) return "";
+    if (!ACCEPTED_TYPES.includes(f.type)) return "Cover must be PNG/JPEG/WEBP.";
+    if (f.size > MAX_FILE_SIZE) return "Cover must be smaller than 5MB.";
+    return "";
+  },
+  imageFiles: (files) => {
+    if (!files || files.length === 0) return "";
+    if (files.length > 8) return "Maximum 8 images allowed.";
+    for (const f of files) {
+      if (!ACCEPTED_TYPES.includes(f.type))
+        return "All images must be PNG/JPEG/WEBP.";
+      if (f.size > MAX_FILE_SIZE) return "Each image must be smaller than 5MB.";
+    }
+    return "";
+  },
+};
+
+function validateField(field) {
+  if (field === "coverFile") {
+    errors.coverFile = rules.coverFile(coverFile.value);
+  } else if (field === "imageFiles") {
+    errors.imageFiles = rules.imageFiles(imageFiles.value);
+  } else {
+    const value = {
+      title: title.value,
+      slug: slug.value,
+      description: description.value,
+      tagsInput: tagsInput.value,
+    }[field];
+    errors[field] = rules[field](value);
+  }
 }
+
+function validateAll() {
+  let ok = true;
+  Object.keys(errors).forEach((k) => {
+    validateField(k);
+    if (errors[k]) ok = false;
+  });
+  return ok;
+}
+
+const isFormValid = computed(() => {
+  return (
+    rules.title(title.value) === "" &&
+    rules.slug(slug.value) === "" &&
+    rules.description(description.value) === "" &&
+    rules.tagsInput(tagsInput.value) === "" &&
+    rules.coverFile(coverFile.value) === "" &&
+    rules.imageFiles(imageFiles.value) === ""
+  );
+});
 
 function onCoverChange(e) {
   coverFile.value = e.target.files?.[0] ?? null;
+  validateField("coverFile");
   generateCoverPreview();
 }
 
 function onImagesChange(e) {
   imageFiles.value = e.target.files ? Array.from(e.target.files) : [];
+  validateField("imageFiles");
   generateImagesPreviews();
 }
 
-const coverPreview = ref(null);
 async function generateCoverPreview() {
   coverPreview.value = null;
   if (!coverFile.value) return;
@@ -44,7 +135,6 @@ async function generateCoverPreview() {
   reader.readAsDataURL(coverFile.value);
 }
 
-const imagesPreviews = ref([]);
 async function generateImagesPreviews() {
   imagesPreviews.value = [];
   for (const f of imageFiles.value) {
@@ -60,14 +150,11 @@ async function generateImagesPreviews() {
 }
 
 async function uploadFileToStorage(file, remotePath) {
-  // IMPORTANT: remotePath is a path INSIDE the bucket (do NOT include the bucket name)
-  // Example: projects/<slug>/cover_123_filename.jpg
+  // remotePath must be INSIDE the bucket: e.g. projects/<slug>/cover_123.png
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(remotePath, file, { upsert: true });
   if (error) throw error;
-
-  // get public url
   const { data: publicData } = supabase.storage
     .from(BUCKET)
     .getPublicUrl(remotePath);
@@ -87,24 +174,34 @@ async function uploadFiles(files, projectSlug, prefix = "img") {
   return Promise.all(uploadPromises);
 }
 
+function computeSlug() {
+  if (slug.value && slug.value.trim()) return slug.value.trim().toLowerCase();
+  return title.value
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9\-]/g, "");
+}
+
 async function handleCreate() {
+  if (!validateAll()) {
+    toast.error("Please fix the errors before creating the project.");
+    return;
+  }
+
+  busy.value = true;
   errorMsg.value = "";
   successMsg.value = "";
-  busy.value = true;
 
   try {
-    if (!title.value.trim()) throw new Error("Title is required");
-
     const projectSlug = computeSlug();
-    if (!projectSlug) throw new Error("Invalid project slug");
+    if (!projectSlug) throw new Error("Invalid project slug.");
 
-    // prepare tags array
     const tags = tagsInput.value
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
 
-    // 1) upload cover first (if provided)
     let coverUrl = "";
     if (coverFile.value) {
       const safeName = `cover_${Date.now()}_${coverFile.value.name.replace(/\s+/g, "_")}`;
@@ -124,7 +221,7 @@ async function handleCreate() {
       tags: tags,
     };
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("projects")
       .insert(payload)
       .select()
@@ -132,10 +229,23 @@ async function handleCreate() {
     if (error) throw error;
 
     successMsg.value = "Project created successfully";
+    toast.success("✅ Project created");
+    title.value = "";
+    slug.value = "";
+    description.value = "";
+    tagsInput.value = "";
+    coverFile.value = null;
+    imageFiles.value = [];
+    coverPreview.value = null;
+    imagesPreviews.value = [];
+    Object.keys(errors).forEach((k) => (errors[k] = ""));
+
     setTimeout(() => router.push("/projects"), 700);
   } catch (err) {
     console.error("Create project error", err);
-    errorMsg.value = err?.message || "Failed to create project";
+    const msg = err?.message || "Failed to create project";
+    errorMsg.value = msg;
+    toast.error("❌ " + msg);
   } finally {
     busy.value = false;
   }
@@ -149,37 +259,68 @@ async function handleCreate() {
     </div>
 
     <div class="form-group">
-      <label>Title</label>
-      <input v-model="title" type="text" placeholder="Project title" />
+      <label for="title">Title</label>
+      <input
+        id="title"
+        v-model="title"
+        type="text"
+        placeholder="Project title"
+        :class="{ 'error-input': errors.title }"
+        @blur="validateField('title')"
+      />
+      <small v-if="errors.title" class="error">{{ errors.title }}</small>
     </div>
 
     <div class="form-group">
-      <label>Slug (optional)</label>
+      <label for="slug">Slug (optional)</label>
       <input
+        id="slug"
         v-model="slug"
         type="text"
         placeholder="project-slug (auto from title if empty)"
+        :class="{ 'error-input': errors.slug }"
+        @blur="validateField('slug')"
       />
+      <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
       <small class="muted">Slug will be auto-generated if empty.</small>
     </div>
 
     <div class="form-group">
-      <label>Description</label>
+      <label for="description">Description</label>
       <textarea
+        id="description"
         v-model="description"
         rows="5"
         placeholder="Short description"
+        :class="{ 'error-input': errors.description }"
+        @blur="validateField('description')"
       ></textarea>
+      <small v-if="errors.description" class="error">{{
+        errors.description
+      }}</small>
     </div>
 
     <div class="form-group">
-      <label>Tags (comma separated)</label>
-      <input v-model="tagsInput" placeholder="HTML, CSS, Vue" />
+      <label for="tags">Tags (comma separated)</label>
+      <input
+        id="tags"
+        v-model="tagsInput"
+        placeholder="HTML, CSS, Vue"
+        :class="{ 'error-input': errors.tagsInput }"
+        @blur="validateField('tagsInput')"
+      />
+      <small v-if="errors.tagsInput" class="error">{{
+        errors.tagsInput
+      }}</small>
     </div>
 
     <div class="form-group">
-      <label>Cover image</label>
-      <input type="file" accept="image/*" @change="onCoverChange" />
+      <label for="cover">Cover image</label>
+      <input id="cover" type="file" accept="image/*" @change="onCoverChange" />
+      <small v-if="errors.coverFile" class="error">{{
+        errors.coverFile
+      }}</small>
+
       <div v-if="coverPreview" class="preview-block">
         <strong>Preview:</strong>
         <div class="preview-wrapper">
@@ -189,8 +330,18 @@ async function handleCreate() {
     </div>
 
     <div class="form-group">
-      <label>Other images</label>
-      <input type="file" accept="image/*" multiple @change="onImagesChange" />
+      <label for="images">Other images</label>
+      <input
+        id="images"
+        type="file"
+        accept="image/*"
+        multiple
+        @change="onImagesChange"
+      />
+      <small v-if="errors.imageFiles" class="error">{{
+        errors.imageFiles
+      }}</small>
+
       <div v-if="imagesPreviews && imagesPreviews.length" class="preview-list">
         <div v-for="(src, i) in imagesPreviews" :key="i" class="preview-item">
           <img :src="src" class="thumb" />
@@ -199,7 +350,11 @@ async function handleCreate() {
     </div>
 
     <div class="actions-row">
-      <button class="primary-button" @click="handleCreate" :disabled="busy">
+      <button
+        class="primary-button"
+        @click="handleCreate"
+        :disabled="busy || !isFormValid"
+      >
         <span v-if="!busy">Create Project</span>
         <span v-else>Creating…</span>
       </button>
@@ -313,5 +468,12 @@ async function handleCreate() {
 }
 .success {
   color: green;
+}
+.error-input {
+  border-color: #c0392b;
+}
+.primary-button[disabled] {
+  background-color: #ccc;
+  cursor: not-allowed;
 }
 </style>
