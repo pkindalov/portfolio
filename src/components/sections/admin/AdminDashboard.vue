@@ -172,30 +172,18 @@ onMounted(fetchProjects);
 <template>
   <div class="admin-wrap">
     <div class="admin-card">
-      <div
-        class="admin-header"
-        style="
-          display: flex;
-          gap: 1rem;
-          align-items: center;
-          justify-content: space-between;
-        "
-      >
-        <div style="display: flex; gap: 1rem; align-items: center">
+      <div class="admin-header header-flex">
+        <div class="title-wrap">
           <h3 class="section-title no-margin">Admin Dashboard</h3>
         </div>
 
-        <div style="display: flex; gap: 0.75rem; align-items: center">
+        <div class="search-wrap">
           <input
             v-model="filter"
             placeholder="Search by title, slug, tags..."
-            style="
-              padding: 0.5rem 0.75rem;
-              border: 1px solid var(--border-color);
-              border-radius: 6px;
-            "
+            class="search-input"
           />
-          <button class="primary-button" @click="goCreate">
+          <button class="primary-button create-btn" @click="goCreate">
             + Create project
           </button>
         </div>
@@ -218,9 +206,7 @@ onMounted(fetchProjects);
           <div class="card-body">
             <div class="meta">
               <strong class="title">{{ p.title || "(untitled)" }}</strong>
-              <small class="muted mono" style="margin-left: 6px">{{
-                p.slug
-              }}</small>
+              <small class="muted mono slug-inline">{{ p.slug }}</small>
             </div>
 
             <div class="tags">
@@ -260,14 +246,7 @@ onMounted(fetchProjects);
           >? This will remove the DB row and attempt to delete uploaded files
           (cover + images). This action cannot be undone.
         </p>
-        <div
-          style="
-            display: flex;
-            gap: 0.5rem;
-            justify-content: flex-end;
-            margin-top: 1rem;
-          "
-        >
+        <div class="modal-actions">
           <button class="outline-button" @click="cancelDelete">Cancel</button>
           <button class="primary-button" @click="confirmDelete">
             Yes, delete
@@ -280,24 +259,62 @@ onMounted(fetchProjects);
 
 <style scoped>
 .admin-wrap {
-  max-width: 63%;
+  max-width: 900px;
   margin: 2rem auto;
   padding-top: 5.2rem;
   padding-left: 1rem;
   padding-right: 1rem;
 }
+
 .admin-card {
   background: var(--card-bg);
   padding: 1.25rem;
   border-radius: var(--border-radius);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
-  height: 40rem;
+  margin-bottom: 2rem;
 }
+
+/* header layout */
 .admin-header {
   margin-bottom: 1rem;
 }
+.header-flex {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.title-wrap {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
 
+/* search area */
+.search-wrap {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.search-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  background: transparent;
+  transition: var(--transition);
+}
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.04);
+}
+.create-btn {
+  white-space: nowrap;
+}
+
+/* grid & cards */
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -360,6 +377,9 @@ onMounted(fetchProjects);
 .title {
   font-size: 1.05rem;
 }
+.slug-inline {
+  margin-left: 6px;
+}
 .mono {
   font-family: var(--code-font);
   color: var(--text-light);
@@ -385,7 +405,7 @@ onMounted(fetchProjects);
   align-items: center;
 }
 
-/* modal styles: reuse from edit view */
+/* modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -403,6 +423,12 @@ onMounted(fetchProjects);
   border-radius: 12px;
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
+}
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
 }
 
 /* small helpers */
