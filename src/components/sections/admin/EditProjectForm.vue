@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, computed, onMounted } from "vue";
+import { reactive, ref, computed, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
@@ -11,29 +11,28 @@ const route = useRoute();
 const BUCKET = "project-images";
 const projectId = route.params.id;
 
-// form fields
+// form + existing
 const title = ref("");
 const slug = ref("");
 const description = ref("");
 const tagsInput = ref("");
-const coverFile = ref(null); // new cover file (File)
-const imageFiles = ref([]); // new additional files (File[])
+const coverFile = ref(null); // new cover file
+const imageFiles = ref([]); // newly added files
 
-/* existing (loaded) data */
-const existingCover = ref(null); // URL string or null
-const existingImages = ref([]); // array of URL strings
+const existingCover = ref(null); // URL
+const existingImages = ref([]); // array of URLs
 
-/* previews */
+// previews
 const coverPreview = ref(null);
-const imagesPreviews = ref([]); // previews for newly selected files
+const imagesPreviews = ref([]);
 
-/* UI */
+// UI state
 const loading = ref(false);
 const busy = ref(false);
 const errorMsg = ref("");
 const successMsg = ref("");
 
-// validation state (same as create)
+// validation (same as create)
 const errors = reactive({
   title: "",
   slug: "",
@@ -43,7 +42,7 @@ const errors = reactive({
   imageFiles: "",
 });
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
 const rules = {
@@ -106,7 +105,6 @@ function validateField(field) {
     errors[field] = rules[field](value);
   }
 }
-
 function validateAll() {
   let ok = true;
   Object.keys(errors).forEach((k) => {
@@ -115,7 +113,6 @@ function validateAll() {
   });
   return ok;
 }
-
 const isFormValid = computed(() => {
   return (
     rules.title(title.value) === "" &&
@@ -127,7 +124,7 @@ const isFormValid = computed(() => {
   );
 });
 
-/* ---------- slugify (with Cyrillic transliteration) ---------- */
+/* ---------------- slugify & transliteration ---------------- */
 const cyrillicMap = {
   а: "a",
   б: "b",
@@ -181,48 +178,62 @@ function slugify(input) {
   return s || Date.now().toString(36);
 }
 
-const computedSlug = computed(() => {
-  if (slug.value && slug.value.trim()) return slugify(slug.value);
-  return slugify(title.value);
+/* slug auto-sync: if user edits slug input we treat it as manual */
+const slugManual = ref(false);
+function onSlugInput(e) {
+  slugManual.value = !!(e.target.value && e.target.value.trim());
+  validateField("slug");
+}
+watch(slug, (val) => {
+  if (!val || !val.trim()) slugManual.value = false;
 });
-const isSlugManual = computed(() => !!(slug.value && slug.value.trim()));
+// **Important**: watch title — if slug isn't manual, update slug live
+watch(title, (newTitle) => {
+  if (!slugManual.value) {
+    slug.value = slugify(newTitle);
+    validateField("slug");
+  }
+});
+const computedSlug = computed(() => {
+  return slug.value && slug.value.trim()
+    ? slugify(slug.value)
+    : slugify(title.value);
+});
+const isSlugManual = computed(() => slugManual.value);
 
-/* ---------- previews & file handlers ---------- */
+/* ---------------- file previews handlers ---------------- */
 function onCoverChange(e) {
   coverFile.value = e.target.files?.[0] ?? null;
   validateField("coverFile");
   generateCoverPreview();
 }
-
 function onImagesChange(e) {
   imageFiles.value = e.target.files ? Array.from(e.target.files) : [];
   validateField("imageFiles");
   generateImagesPreviews();
 }
-
 async function generateCoverPreview() {
   coverPreview.value = null;
   if (!coverFile.value) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => (coverPreview.value = ev.target.result);
-  reader.readAsDataURL(coverFile.value);
+  const r = new FileReader();
+  r.onload = (ev) => (coverPreview.value = ev.target.result);
+  r.readAsDataURL(coverFile.value);
 }
-
 async function generateImagesPreviews() {
   imagesPreviews.value = [];
   for (const f of imageFiles.value) {
-    const reader = new FileReader();
+    const r = new FileReader();
     await new Promise((res) => {
-      reader.onload = (ev) => {
+      r.onload = (ev) => {
         imagesPreviews.value.push(ev.target.result);
         res();
       };
-      reader.readAsDataURL(f);
+      r.readAsDataURL(f);
     });
   }
 }
 
-/* ---------- progress counters (per-file units) ---------- */
+/* ---------------- progress counters ---------------- */
 const totalUnits = ref(0);
 const completedUnits = ref(0);
 const uploadPercent = computed(() => {
@@ -230,7 +241,7 @@ const uploadPercent = computed(() => {
   return Math.round((completedUnits.value / totalUnits.value) * 100);
 });
 
-/* ---------- storage helpers ---------- */
+/* ---------------- storage helpers ---------------- */
 async function uploadFileToStorage(file, remotePath) {
   const { error } = await supabase.storage
     .from(BUCKET)
@@ -244,7 +255,6 @@ async function uploadFileToStorage(file, remotePath) {
     throw new Error("Failed to get public URL for uploaded file.");
   return publicUrl;
 }
-
 async function uploadFiles(files, projectSlug, prefix = "img") {
   if (!files || files.length === 0) return [];
   const promises = files.map((file) => {
@@ -263,39 +273,58 @@ async function uploadFiles(files, projectSlug, prefix = "img") {
   return Promise.all(promises);
 }
 
-/* ---------- helper to attempt removing storage object by URL ----------
-   This tries to find "<bucket>/<path>" inside the public URL and remove it.
-   It is best-effort: if it fails, we still proceed with DB update.
-*/
-async function removeStorageObjectByUrl(url) {
+/* robust extraction of storage path from public URL */
+function extractStoragePath(url) {
   try {
-    if (!url) return;
-    // try to find "/project-images/" in URL and take the substring after it
-    const marker = `/${BUCKET}/`;
-    const idx = url.indexOf(marker);
-    if (idx === -1) {
-      // try alternate pattern (some public URLs include "/object/public/<bucket>/")
-      const alt = `/object/public/${BUCKET}/`;
-      const altIdx = url.indexOf(alt);
-      if (altIdx !== -1) {
-        const path = url.substring(altIdx + alt.length).split("?")[0];
-        await supabase.storage.from(BUCKET).remove([decodeURIComponent(path)]);
-      }
-      return;
+    if (!url) return null;
+    const u = new URL(url);
+    const parts = u.pathname.split("/").filter(Boolean); // no empty strings
+    // Common patterns:
+    // - /storage/v1/object/public/<bucket>/<path...>
+    // - /object/public/<bucket>/<path...>
+    // - or might contain /<bucket>/<path...>
+    // 1) find index of 'public' followed by bucket
+    const pubIdx = parts.indexOf("public");
+    if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
+      return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
     }
-    const path = decodeURIComponent(
-      url.substring(idx + marker.length).split("?")[0],
-    );
-    if (path) {
-      await supabase.storage.from(BUCKET).remove([path]);
+    // 2) find bucket directly
+    const bucketIdx = parts.indexOf(BUCKET);
+    if (bucketIdx !== -1) {
+      return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
     }
+    // 3) fallback: sometimes URLs encode the path after '/object' differently
+    const objIdx = parts.indexOf("object");
+    if (
+      objIdx !== -1 &&
+      parts[objIdx + 1] === "public" &&
+      parts[objIdx + 2] === BUCKET
+    ) {
+      return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
+    }
+    return null;
   } catch (err) {
-    console.warn("Failed to remove storage file for URL", url, err);
-    // ignore — deletion optional
+    console.warn("extractStoragePath error", err);
+    return null;
   }
 }
 
-/* ---------- fetch project ---------- */
+/* remove single storage object by public URL; returns boolean success */
+async function removeStorageObjectByUrl(url) {
+  const path = extractStoragePath(url);
+  if (!path) {
+    console.warn("Could not detect storage path from URL:", url);
+    return false;
+  }
+  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  if (error) {
+    console.warn("storage remove error", error);
+    return false;
+  }
+  return true;
+}
+
+/* ---------------- fetch project ---------------- */
 async function fetchProject() {
   if (!projectId) {
     toast.error("Missing project id");
@@ -309,7 +338,6 @@ async function fetchProject() {
       .eq("id", projectId)
       .single();
     if (error) throw error;
-    // populate fields
     title.value = data.title || "";
     slug.value = data.slug || "";
     description.value = data.description || "";
@@ -318,8 +346,9 @@ async function fetchProject() {
     existingImages.value = Array.isArray(data.images)
       ? data.images.slice()
       : [];
-    // set previews for existing cover (we don't need to fetch new preview)
     coverPreview.value = existingCover.value;
+    // if slug is non-empty assume user had it manually set earlier
+    slugManual.value = !!(slug.value && slug.value.trim());
   } catch (err) {
     console.error("fetchProject error", err);
     toast.error("Failed to load project: " + (err?.message ?? ""));
@@ -328,21 +357,74 @@ async function fetchProject() {
   }
 }
 
-/* ---------- image removal from existing images ---------- */
-const removedExistingImages = ref([]); // URLs the user removed
+/* ---------------- delete flow (images & cover) with modal ---------------- */
+const showConfirmDelete = ref(false);
+const deleting = reactive({ url: null, type: null }); // type: 'image' | 'cover'
 
-function removeExistingImage(url) {
-  // remove from array used for DB
-  existingImages.value = existingImages.value.filter((u) => u !== url);
-  removedExistingImages.value.push(url);
+function promptDeleteImage(url) {
+  deleting.url = url;
+  deleting.type = "image";
+  showConfirmDelete.value = true;
+}
+function promptDeleteCover(url) {
+  deleting.url = url;
+  deleting.type = "cover";
+  showConfirmDelete.value = true;
+}
+function cancelDelete() {
+  showConfirmDelete.value = false;
+  deleting.url = null;
+  deleting.type = null;
 }
 
-/* ---------- lifecycle ---------- */
-onMounted(() => {
-  fetchProject();
-});
+async function confirmDelete() {
+  // called when user confirms modal
+  const { url, type } = deleting;
+  if (!url || !type) {
+    cancelDelete();
+    return;
+  }
 
-/* ---------- update flow ---------- */
+  busy.value = true;
+  try {
+    // 1) attempt to remove storage object
+    const removed = await removeStorageObjectByUrl(url);
+    if (!removed) {
+      toast.error("Failed to delete file from storage — action cancelled.");
+      // do not update DB if storage removal failed (keeps UI consistent)
+      return;
+    }
+
+    // 2) update DB accordingly
+    if (type === "image") {
+      const newImages = existingImages.value.filter((u) => u !== url);
+      const { error } = await supabase
+        .from("projects")
+        .update({ images: newImages })
+        .eq("id", projectId);
+      if (error) throw error;
+      existingImages.value = newImages;
+      toast.success("Image removed from project and storage.");
+    } else if (type === "cover") {
+      const { error } = await supabase
+        .from("projects")
+        .update({ cover_image: null })
+        .eq("id", projectId);
+      if (error) throw error;
+      existingCover.value = null;
+      coverPreview.value = null;
+      toast.success("Cover removed from project and storage.");
+    }
+  } catch (err) {
+    console.error("confirmDelete error", err);
+    toast.error("Failed to remove file: " + (err?.message ?? ""));
+  } finally {
+    busy.value = false;
+    cancelDelete();
+  }
+}
+
+/* ---------------- update flow (upload new files + update DB) ---------------- */
 async function handleUpdate() {
   if (!validateAll()) {
     toast.error("Please fix the errors before updating the project.");
@@ -353,7 +435,6 @@ async function handleUpdate() {
   errorMsg.value = "";
   successMsg.value = "";
 
-  // set up progress units: cover (if new) + number of new images
   const coverUnit = coverFile.value ? 1 : 0;
   const imagesUnit = imageFiles.value ? imageFiles.value.length : 0;
   totalUnits.value = coverUnit + imagesUnit;
@@ -366,7 +447,6 @@ async function handleUpdate() {
         : slugify(title.value);
     if (!projectSlug) throw new Error("Invalid project slug.");
 
-    // tags
     const tags = tagsInput.value
       .split(",")
       .map((t) => t.trim())
@@ -381,18 +461,18 @@ async function handleUpdate() {
       completedUnits.value += 1;
     }
 
-    // 2) upload new additional images
+    // 2) upload new images
     const newImagesUrls = await uploadFiles(
       imageFiles.value,
       projectSlug,
       "img",
     );
 
-    // build final images array: existingImages (after removals) + newImagesUrls
+    // 3) final images array = existingImages + newImagesUrls
     const finalImages = (existingImages.value || []).slice();
     newImagesUrls.forEach((u) => finalImages.push(u));
 
-    // 3) update DB row
+    // 4) update DB row
     const payload = {
       slug: projectSlug,
       title: title.value,
@@ -402,7 +482,6 @@ async function handleUpdate() {
       images: finalImages,
       tags: tags,
     };
-
     const { data, error } = await supabase
       .from("projects")
       .update(payload)
@@ -411,16 +490,10 @@ async function handleUpdate() {
       .single();
     if (error) throw error;
 
-    // 4) attempt to delete removed existing images from storage (best-effort)
-    for (const url of removedExistingImages.value) {
-      // removeStorageObjectByUrl won't block UI if fails
-      removeStorageObjectByUrl(url);
-    }
-
     successMsg.value = "Project updated";
     toast.success("✅ Project updated");
 
-    // reset local state and navigate back
+    // navigate back after slight delay
     setTimeout(() => router.push("/admin/dashboard"), 700);
   } catch (err) {
     console.error("Update project error", err);
@@ -429,12 +502,15 @@ async function handleUpdate() {
     toast.error("❌ " + msg);
   } finally {
     busy.value = false;
-    // ensure progress caps
+    // cap completedUnits
     if (totalUnits.value === 0) completedUnits.value = 0;
     else
       completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
   }
 }
+
+/* lifecycle */
+onMounted(fetchProject);
 </script>
 
 <template>
@@ -464,27 +540,19 @@ async function handleUpdate() {
         <input
           id="slug"
           v-model="slug"
+          @input="onSlugInput"
           type="text"
           placeholder="project-slug (auto from title if empty)"
           :class="{ 'error-input': errors.slug }"
           @blur="validateField('slug')"
         />
-        <div
-          style="
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-            margin-top: 4px;
-          "
-        >
+        <div class="slug-row">
           <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
           <small v-else class="muted">
             Preview:
             <strong style="margin-left: 6px">{{ computedSlug }}</strong>
-            <span v-if="!isSlugManual" class="muted" style="margin-left: 6px"
-              >— auto</span
-            >
-            <span v-else class="muted" style="margin-left: 6px">— manual</span>
+            <span v-if="!isSlugManual" style="margin-left: 6px">— auto</span>
+            <span v-else style="margin-left: 6px">— manual</span>
           </small>
         </div>
       </div>
@@ -522,6 +590,15 @@ async function handleUpdate() {
         <label>Existing cover</label>
         <div class="preview-wrapper" style="width: 320px">
           <img :src="existingCover" class="cover-preview" />
+          <div style="margin-top: 8px">
+            <button
+              class="outline-button"
+              @click="promptDeleteCover(existingCover)"
+              :disabled="busy"
+            >
+              Remove cover
+            </button>
+          </div>
         </div>
       </div>
 
@@ -555,18 +632,20 @@ async function handleUpdate() {
         <div class="preview-list">
           <div v-for="(u, i) in existingImages" :key="u" class="preview-item">
             <img :src="u" class="thumb" />
-            <button
-              class="outline-button"
-              @click="removeExistingImage(u)"
-              style="margin-top: 6px"
-            >
-              Remove
-            </button>
+            <div style="display: flex; gap: 0.5rem; margin-top: 6px">
+              <button
+                class="outline-button"
+                @click="promptDeleteImage(u)"
+                :disabled="busy"
+              >
+                Remove
+              </button>
+            </div>
           </div>
         </div>
         <small class="muted"
-          >Removing an image will exclude it from the project (and attempts to
-          delete the storage object).</small
+          >Removing an image deletes it from storage and from the project
+          immediately.</small
         >
       </div>
 
@@ -594,7 +673,7 @@ async function handleUpdate() {
       </div>
 
       <!-- Progress -->
-      <div v-if="totalUnits > 0" class="progress-wrap" aria-hidden="false">
+      <div v-if="totalUnits > 0" class="progress-wrap">
         <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
         <div class="progress-bar">
           <div
@@ -628,6 +707,45 @@ async function handleUpdate() {
         <div class="msg">
           <span v-if="errorMsg" class="error">{{ errorMsg }}</span>
           <span v-if="successMsg" class="success">{{ successMsg }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm delete modal (images & cover) -->
+    <div
+      v-if="showConfirmDelete"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal">
+        <h4>Delete image?</h4>
+        <p>
+          Are you sure you want to permanently delete this
+          <strong>{{
+            deleting.type === "cover" ? "cover image" : "image"
+          }}</strong>
+          from the project and storage?
+        </p>
+
+        <div
+          style="
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+          "
+        >
+          <button class="outline-button" @click="cancelDelete" :disabled="busy">
+            Cancel
+          </button>
+          <button
+            class="primary-button"
+            @click="confirmDelete"
+            :disabled="busy"
+          >
+            Yes, delete
+          </button>
         </div>
       </div>
     </div>
@@ -759,5 +877,32 @@ async function handleUpdate() {
 .primary-button[disabled] {
   background-color: #ccc;
   cursor: not-allowed;
+}
+
+/* Modal styles (improved) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3000;
+}
+.modal {
+  width: 100%;
+  max-width: 520px;
+  background: white;
+  padding: 1.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+.slug-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 4px;
+  flex-wrap: wrap;
 }
 </style>
