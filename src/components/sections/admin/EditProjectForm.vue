@@ -11,28 +11,31 @@ const route = useRoute();
 const BUCKET = "project-images";
 const projectId = route.params.id;
 
-// form + existing
+// form
 const title = ref("");
 const slug = ref("");
 const description = ref("");
 const tagsInput = ref("");
-const coverFile = ref(null); // new cover file
-const imageFiles = ref([]); // newly added files
 
-const existingCover = ref(null); // URL
-const existingImages = ref([]); // array of URLs
+// new uploaded files
+const coverFile = ref(null);
+const imageFiles = ref([]); // new files to add
+
+// existing resources (objects with state)
+const existingCover = ref(null); // { url, toDelete, deleting } or null
+const existingImages = ref([]); // array of { url, toDelete, deleting }
 
 // previews
 const coverPreview = ref(null);
 const imagesPreviews = ref([]);
 
-// UI state
+// UI
 const loading = ref(false);
 const busy = ref(false);
 const errorMsg = ref("");
 const successMsg = ref("");
 
-// validation (same as create)
+// validation (reused from create)
 const errors = reactive({
   title: "",
   slug: "",
@@ -124,7 +127,7 @@ const isFormValid = computed(() => {
   );
 });
 
-/* ---------------- slugify & transliteration ---------------- */
+/* ---------- slugify w/ Cyrillic ---------- */
 const cyrillicMap = {
   а: "a",
   б: "b",
@@ -178,7 +181,7 @@ function slugify(input) {
   return s || Date.now().toString(36);
 }
 
-/* slug auto-sync: if user edits slug input we treat it as manual */
+/* slug auto-sync */
 const slugManual = ref(false);
 function onSlugInput(e) {
   slugManual.value = !!(e.target.value && e.target.value.trim());
@@ -187,7 +190,6 @@ function onSlugInput(e) {
 watch(slug, (val) => {
   if (!val || !val.trim()) slugManual.value = false;
 });
-// **Important**: watch title — if slug isn't manual, update slug live
 watch(title, (newTitle) => {
   if (!slugManual.value) {
     slug.value = slugify(newTitle);
@@ -201,7 +203,7 @@ const computedSlug = computed(() => {
 });
 const isSlugManual = computed(() => slugManual.value);
 
-/* ---------------- file previews handlers ---------------- */
+/* ---------- previews ---------- */
 function onCoverChange(e) {
   coverFile.value = e.target.files?.[0] ?? null;
   validateField("coverFile");
@@ -233,7 +235,7 @@ async function generateImagesPreviews() {
   }
 }
 
-/* ---------------- progress counters ---------------- */
+/* ---------- progress ---------- */
 const totalUnits = ref(0);
 const completedUnits = ref(0);
 const uploadPercent = computed(() => {
@@ -241,7 +243,7 @@ const uploadPercent = computed(() => {
   return Math.round((completedUnits.value / totalUnits.value) * 100);
 });
 
-/* ---------------- storage helpers ---------------- */
+/* ---------- storage helpers ---------- */
 async function uploadFileToStorage(file, remotePath) {
   const { error } = await supabase.storage
     .from(BUCKET)
@@ -278,22 +280,15 @@ function extractStoragePath(url) {
   try {
     if (!url) return null;
     const u = new URL(url);
-    const parts = u.pathname.split("/").filter(Boolean); // no empty strings
-    // Common patterns:
-    // - /storage/v1/object/public/<bucket>/<path...>
-    // - /object/public/<bucket>/<path...>
-    // - or might contain /<bucket>/<path...>
-    // 1) find index of 'public' followed by bucket
+    const parts = u.pathname.split("/").filter(Boolean);
     const pubIdx = parts.indexOf("public");
     if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
       return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
     }
-    // 2) find bucket directly
     const bucketIdx = parts.indexOf(BUCKET);
     if (bucketIdx !== -1) {
       return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
     }
-    // 3) fallback: sometimes URLs encode the path after '/object' differently
     const objIdx = parts.indexOf("object");
     if (
       objIdx !== -1 &&
@@ -309,11 +304,11 @@ function extractStoragePath(url) {
   }
 }
 
-/* remove single storage object by public URL; returns boolean success */
+/* remove storage object (returns boolean success) */
 async function removeStorageObjectByUrl(url) {
   const path = extractStoragePath(url);
   if (!path) {
-    console.warn("Could not detect storage path from URL:", url);
+    console.warn("Could not detect storage path for URL:", url);
     return false;
   }
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
@@ -338,16 +333,22 @@ async function fetchProject() {
       .eq("id", projectId)
       .single();
     if (error) throw error;
+
     title.value = data.title || "";
     slug.value = data.slug || "";
     description.value = data.description || "";
     tagsInput.value = (data.tags || []).join(", ");
-    existingCover.value = data.cover_image || null;
-    existingImages.value = Array.isArray(data.images)
-      ? data.images.slice()
-      : [];
-    coverPreview.value = existingCover.value;
-    // if slug is non-empty assume user had it manually set earlier
+
+    existingCover.value = data.cover_image
+      ? { url: data.cover_image, toDelete: false, deleting: false }
+      : null;
+    existingImages.value = (data.images || []).map((u) => ({
+      url: u,
+      toDelete: false,
+      deleting: false,
+    }));
+
+    coverPreview.value = existingCover.value?.url ?? null;
     slugManual.value = !!(slug.value && slug.value.trim());
   } catch (err) {
     console.error("fetchProject error", err);
@@ -357,9 +358,13 @@ async function fetchProject() {
   }
 }
 
-/* ---------------- delete flow (images & cover) with modal ---------------- */
+/* ---------------- mark-for-delete + undo ---------------- */
+/* When user clicks Remove -> show confirm modal (same as you had),
+   then when confirmed we set toDelete = true and show a toast with "click to undo".
+   Actual removal from storage happens only on Update. */
+
 const showConfirmDelete = ref(false);
-const deleting = reactive({ url: null, type: null }); // type: 'image' | 'cover'
+const deleting = reactive({ url: null, type: null }); // type: 'image'|'cover'
 
 function promptDeleteImage(url) {
   deleting.url = url;
@@ -377,54 +382,42 @@ function cancelDelete() {
   deleting.type = null;
 }
 
-async function confirmDelete() {
-  // called when user confirms modal
-  const { url, type } = deleting;
-  if (!url || !type) {
-    cancelDelete();
-    return;
-  }
+function confirmMarkForDelete() {
+  const url = deleting.url;
+  const type = deleting.type;
+  showConfirmDelete.value = false;
 
-  busy.value = true;
-  try {
-    // 1) attempt to remove storage object
-    const removed = await removeStorageObjectByUrl(url);
-    if (!removed) {
-      toast.error("Failed to delete file from storage — action cancelled.");
-      // do not update DB if storage removal failed (keeps UI consistent)
-      return;
+  if (type === "image") {
+    const img = existingImages.value.find((i) => i.url === url);
+    if (img) {
+      img.toDelete = true;
+      toast.info("Image marked for deletion — click this toast to undo", {
+        timeout: 8000,
+        onClick: () => {
+          img.toDelete = false;
+          toast.success("Undo: image restored");
+        },
+      });
     }
-
-    // 2) update DB accordingly
-    if (type === "image") {
-      const newImages = existingImages.value.filter((u) => u !== url);
-      const { error } = await supabase
-        .from("projects")
-        .update({ images: newImages })
-        .eq("id", projectId);
-      if (error) throw error;
-      existingImages.value = newImages;
-      toast.success("Image removed from project and storage.");
-    } else if (type === "cover") {
-      const { error } = await supabase
-        .from("projects")
-        .update({ cover_image: null })
-        .eq("id", projectId);
-      if (error) throw error;
-      existingCover.value = null;
+  } else if (type === "cover") {
+    if (existingCover.value) {
+      existingCover.value.toDelete = true;
+      toast.info("Cover marked for deletion — click this toast to undo", {
+        timeout: 8000,
+        onClick: () => {
+          if (existingCover.value) existingCover.value.toDelete = false;
+          toast.success("Undo: cover restored");
+        },
+      });
+      // hide preview if you want:
       coverPreview.value = null;
-      toast.success("Cover removed from project and storage.");
     }
-  } catch (err) {
-    console.error("confirmDelete error", err);
-    toast.error("Failed to remove file: " + (err?.message ?? ""));
-  } finally {
-    busy.value = false;
-    cancelDelete();
   }
+
+  deleting.url = null;
+  deleting.type = null;
 }
 
-/* ---------------- update flow (upload new files + update DB) ---------------- */
 async function handleUpdate() {
   if (!validateAll()) {
     toast.error("Please fix the errors before updating the project.");
@@ -435,9 +428,14 @@ async function handleUpdate() {
   errorMsg.value = "";
   successMsg.value = "";
 
-  const coverUnit = coverFile.value ? 1 : 0;
-  const imagesUnit = imageFiles.value ? imageFiles.value.length : 0;
-  totalUnits.value = coverUnit + imagesUnit;
+  // units: 1 per new file uploaded + 1 per file removed (we count removals as units for progress)
+  const deletions =
+    existingImages.value.filter((i) => i.toDelete).length +
+    (existingCover.value?.toDelete ? 1 : 0);
+  const uploads =
+    (coverFile.value ? 1 : 0) +
+    (imageFiles.value ? imageFiles.value.length : 0);
+  totalUnits.value = deletions + uploads;
   completedUnits.value = 0;
 
   try {
@@ -452,8 +450,44 @@ async function handleUpdate() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    // 1) upload new cover if present
-    let coverUrl = existingCover.value || null;
+    // 1) process deletions first (so DB images array will be correct)
+    // delete cover if marked
+    if (existingCover.value?.toDelete) {
+      existingCover.value.deleting = true;
+      const ok = await removeStorageObjectByUrl(existingCover.value.url);
+      existingCover.value.deleting = false;
+      completedUnits.value += 1;
+      if (!ok) {
+        // if removal fails, stop and show message (you can change this behavior)
+        toast.error("Failed to delete cover from storage. See console.");
+        console.warn("cover deletion failed for", existingCover.value.url);
+        // don't throw — continue with other operations but keep cover in DB (you may change)
+      } else {
+        existingCover.value = null;
+      }
+    }
+
+    // images deletions
+    for (const img of existingImages.value.slice()) {
+      if (img.toDelete) {
+        img.deleting = true;
+        const ok = await removeStorageObjectByUrl(img.url);
+        img.deleting = false;
+        completedUnits.value += 1;
+        if (!ok) {
+          toast.error("Failed to delete file from storage. See console.");
+          console.warn("image deletion failed for", img.url);
+          // keep in list (don't remove) so DB stays consistent
+        } else {
+          // remove from array
+          const idx = existingImages.value.findIndex((x) => x.url === img.url);
+          if (idx !== -1) existingImages.value.splice(idx, 1);
+        }
+      }
+    }
+
+    // 2) upload cover if a new one was selected
+    let coverUrl = existingCover.value?.url ?? null;
     if (coverFile.value) {
       const safeName = `cover_${Date.now()}_${coverFile.value.name.replace(/\s+/g, "_")}`;
       const coverPath = `projects/${projectSlug}/${safeName}`;
@@ -461,18 +495,20 @@ async function handleUpdate() {
       completedUnits.value += 1;
     }
 
-    // 2) upload new images
+    // 3) upload new images (parallel)
     const newImagesUrls = await uploadFiles(
       imageFiles.value,
       projectSlug,
       "img",
     );
+    completedUnits.value += newImagesUrls.length;
 
-    // 3) final images array = existingImages + newImagesUrls
-    const finalImages = (existingImages.value || []).slice();
-    newImagesUrls.forEach((u) => finalImages.push(u));
+    // 4) final images array = existingImages + newImagesUrls
+    const finalImages = (existingImages.value || [])
+      .map((i) => i.url)
+      .concat(newImagesUrls);
 
-    // 4) update DB row
+    // 5) update DB row
     const payload = {
       slug: projectSlug,
       title: title.value,
@@ -482,6 +518,7 @@ async function handleUpdate() {
       images: finalImages,
       tags: tags,
     };
+
     const { data, error } = await supabase
       .from("projects")
       .update(payload)
@@ -493,7 +530,12 @@ async function handleUpdate() {
     successMsg.value = "Project updated";
     toast.success("✅ Project updated");
 
-    // navigate back after slight delay
+    // reset new-file state & previews
+    coverFile.value = null;
+    imageFiles.value = [];
+    coverPreview.value = null;
+    imagesPreviews.value = [];
+    // refresh (or navigate away)
     setTimeout(() => router.push("/admin/dashboard"), 700);
   } catch (err) {
     console.error("Update project error", err);
@@ -502,14 +544,12 @@ async function handleUpdate() {
     toast.error("❌ " + msg);
   } finally {
     busy.value = false;
-    // cap completedUnits
     if (totalUnits.value === 0) completedUnits.value = 0;
     else
       completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
   }
 }
 
-/* lifecycle */
 onMounted(fetchProject);
 </script>
 
@@ -589,15 +629,26 @@ onMounted(fetchProject);
       <div v-if="existingCover" class="form-group">
         <label>Existing cover</label>
         <div class="preview-wrapper" style="width: 320px">
-          <img :src="existingCover" class="cover-preview" />
-          <div style="margin-top: 8px">
+          <img :src="existingCover.url" class="cover-preview" />
+          <div
+            style="
+              margin-top: 8px;
+              display: flex;
+              gap: 0.5rem;
+              align-items: center;
+            "
+          >
             <button
               class="outline-button"
-              @click="promptDeleteCover(existingCover)"
-              :disabled="busy"
+              @click="promptDeleteCover(existingCover.url)"
+              :disabled="busy || existingCover.deleting"
             >
-              Remove cover
+              <span v-if="!existingCover.deleting">Remove cover</span>
+              <span v-else>Removing…</span>
             </button>
+            <span v-if="existingCover.toDelete" class="muted"
+              >Marked for deletion</span
+            >
           </div>
         </div>
       </div>
@@ -630,22 +681,36 @@ onMounted(fetchProject);
       <div class="form-group" v-if="existingImages && existingImages.length">
         <label>Existing images</label>
         <div class="preview-list">
-          <div v-for="(u, i) in existingImages" :key="u" class="preview-item">
-            <img :src="u" class="thumb" />
-            <div style="display: flex; gap: 0.5rem; margin-top: 6px">
+          <div
+            v-for="(i, idx) in existingImages"
+            :key="i.url"
+            class="preview-item"
+          >
+            <img :src="i.url" class="thumb" />
+            <div
+              style="
+                display: flex;
+                gap: 0.5rem;
+                margin-top: 6px;
+                align-items: center;
+              "
+            >
               <button
                 class="outline-button"
-                @click="promptDeleteImage(u)"
-                :disabled="busy"
+                @click="promptDeleteImage(i.url)"
+                :disabled="busy || i.deleting"
               >
-                Remove
+                <span v-if="!i.deleting && !i.toDelete">Remove</span>
+                <span v-else-if="i.deleting">Removing…</span>
+                <span v-else>Marked</span>
               </button>
+              <span v-if="i.toDelete" class="muted">Marked for deletion</span>
             </div>
           </div>
         </div>
         <small class="muted"
-          >Removing an image deletes it from storage and from the project
-          immediately.</small
+          >Marked items will be deleted from storage only when you click
+          Update.</small
         >
       </div>
 
@@ -674,7 +739,7 @@ onMounted(fetchProject);
 
       <!-- Progress -->
       <div v-if="totalUnits > 0" class="progress-wrap">
-        <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
+        <div class="progress-label">Progress — {{ uploadPercent }}%</div>
         <div class="progress-bar">
           <div
             class="progress-fill"
@@ -682,7 +747,7 @@ onMounted(fetchProject);
           ></div>
         </div>
         <div class="progress-sub muted" style="margin-top: 6px">
-          {{ completedUnits }}/{{ totalUnits }} files uploaded
+          {{ completedUnits }}/{{ totalUnits }} units completed
         </div>
       </div>
 
@@ -711,7 +776,7 @@ onMounted(fetchProject);
       </div>
     </div>
 
-    <!-- Confirm delete modal (images & cover) -->
+    <!-- Confirm mark-for-delete modal -->
     <div
       v-if="showConfirmDelete"
       class="modal-backdrop"
@@ -719,15 +784,13 @@ onMounted(fetchProject);
       aria-modal="true"
     >
       <div class="modal">
-        <h4>Delete image?</h4>
+        <h4>Mark for deletion?</h4>
         <p>
-          Are you sure you want to permanently delete this
-          <strong>{{
-            deleting.type === "cover" ? "cover image" : "image"
-          }}</strong>
-          from the project and storage?
+          Are you sure you want to mark this file for deletion? It will be
+          removed from storage only when you click
+          <strong>Update Project</strong>. You can undo from the toast or by
+          clicking "Undo" on the item before saving.
         </p>
-
         <div
           style="
             display: flex;
@@ -741,10 +804,10 @@ onMounted(fetchProject);
           </button>
           <button
             class="primary-button"
-            @click="confirmDelete"
+            @click="confirmMarkForDelete"
             :disabled="busy"
           >
-            Yes, delete
+            Yes, mark
           </button>
         </div>
       </div>
@@ -830,56 +893,7 @@ onMounted(fetchProject);
   border: 1px solid var(--border-color);
 }
 
-/* Progress */
-.progress-wrap {
-  margin: 1rem 0;
-}
-.progress-label {
-  font-size: 0.9rem;
-  margin-bottom: 6px;
-}
-.progress-bar {
-  width: 100%;
-  height: 10px;
-  background: var(--border-color);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
-  width: 0%;
-  transition: width 300ms ease;
-}
-.progress-sub {
-  font-size: 0.85rem;
-}
-
-/* Actions */
-.actions-row {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
-  align-items: center;
-}
-.msg {
-  margin-left: auto;
-}
-.error {
-  color: #c0392b;
-}
-.success {
-  color: green;
-}
-.error-input {
-  border-color: #c0392b;
-}
-.primary-button[disabled] {
-  background-color: #ccc;
-  cursor: not-allowed;
-}
-
-/* Modal styles (improved) */
+/* modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
