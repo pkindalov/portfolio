@@ -9,6 +9,7 @@ import ContactView from "@/views/ContactView.vue";
 import ProjectDetailView from "@/views/ProjectDetailView.vue";
 import AdminLoginView from "@/views/AdminLoginView.vue";
 import CreateProjectView from "@/views/CreateProjectView.vue";
+import AdminEditProjectView from "@/views/AdminEditProjectView.vue";
 
 // import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
 
@@ -38,6 +39,12 @@ const routes = [
     component: CreateProjectView,
     beforeEnter: requireAdmin,
   },
+  {
+    path: "/admin/projects/:id/edit",
+    name: "AdminEditProject",
+    component: AdminEditProjectView,
+    props: true
+  }
 
   // { path: "/admin/dashboard", name: "AdminDashboard", component: AdminDashboardView, beforeEnter: requireAdmin },
 ];
