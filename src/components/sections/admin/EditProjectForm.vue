@@ -359,10 +359,6 @@ async function fetchProject() {
 }
 
 /* ---------------- mark-for-delete + undo ---------------- */
-/* When user clicks Remove -> show confirm modal (same as you had),
-   then when confirmed we set toDelete = true and show a toast with "click to undo".
-   Actual removal from storage happens only on Update. */
-
 const showConfirmDelete = ref(false);
 const deleting = reactive({ url: null, type: null }); // type: 'image'|'cover'
 
@@ -458,10 +454,8 @@ async function handleUpdate() {
       existingCover.value.deleting = false;
       completedUnits.value += 1;
       if (!ok) {
-        // if removal fails, stop and show message (you can change this behavior)
         toast.error("Failed to delete cover from storage. See console.");
         console.warn("cover deletion failed for", existingCover.value.url);
-        // don't throw — continue with other operations but keep cover in DB (you may change)
       } else {
         existingCover.value = null;
       }
@@ -477,9 +471,7 @@ async function handleUpdate() {
         if (!ok) {
           toast.error("Failed to delete file from storage. See console.");
           console.warn("image deletion failed for", img.url);
-          // keep in list (don't remove) so DB stays consistent
         } else {
-          // remove from array
           const idx = existingImages.value.findIndex((x) => x.url === img.url);
           if (idx !== -1) existingImages.value.splice(idx, 1);
         }
@@ -554,261 +546,258 @@ onMounted(fetchProject);
 </script>
 
 <template>
-  <div class="admin-card admin-wrap">
-    <div class="admin-header">
-      <h3 class="section-title no-margin">Edit Project</h3>
-    </div>
-
-    <div v-if="loading" class="muted">Loading project…</div>
-
-    <div v-else>
-      <div class="form-group">
-        <label for="title">Title</label>
-        <input
-          id="title"
-          v-model="title"
-          type="text"
-          placeholder="Project title"
-          :class="{ 'error-input': errors.title }"
-          @blur="validateField('title')"
-        />
-        <small v-if="errors.title" class="error">{{ errors.title }}</small>
+  <div class="admin-wrap">
+    <div class="admin-card">
+      <div class="admin-header">
+        <h3 class="section-title no-margin">Edit Project</h3>
       </div>
 
-      <div class="form-group">
-        <label for="slug">Slug (optional)</label>
-        <input
-          id="slug"
-          v-model="slug"
-          @input="onSlugInput"
-          type="text"
-          placeholder="project-slug (auto from title if empty)"
-          :class="{ 'error-input': errors.slug }"
-          @blur="validateField('slug')"
-        />
-        <div class="slug-row">
-          <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
-          <small v-else class="muted">
-            Preview:
-            <strong style="margin-left: 6px">{{ computedSlug }}</strong>
-            <span v-if="!isSlugManual" style="margin-left: 6px">— auto</span>
-            <span v-else style="margin-left: 6px">— manual</span>
-          </small>
-        </div>
-      </div>
+      <div v-if="loading" class="muted">Loading project…</div>
 
-      <div class="form-group">
-        <label for="description">Description</label>
-        <textarea
-          id="description"
-          v-model="description"
-          rows="5"
-          :class="{ 'error-input': errors.description }"
-          @blur="validateField('description')"
-        ></textarea>
-        <small v-if="errors.description" class="error">{{
-          errors.description
-        }}</small>
-      </div>
-
-      <div class="form-group">
-        <label for="tags">Tags (comma separated)</label>
-        <input
-          id="tags"
-          v-model="tagsInput"
-          placeholder="HTML, CSS, Vue"
-          :class="{ 'error-input': errors.tagsInput }"
-          @blur="validateField('tagsInput')"
-        />
-        <small v-if="errors.tagsInput" class="error">{{
-          errors.tagsInput
-        }}</small>
-      </div>
-
-      <!-- Existing cover -->
-      <div v-if="existingCover" class="form-group">
-        <label>Existing cover</label>
-        <div class="preview-wrapper" style="width: 320px">
-          <img :src="existingCover.url" class="cover-preview" />
-          <div
-            style="
-              margin-top: 8px;
-              display: flex;
-              gap: 0.5rem;
-              align-items: center;
-            "
-          >
-            <button
-              class="outline-button"
-              @click="promptDeleteCover(existingCover.url)"
-              :disabled="busy || existingCover.deleting"
-            >
-              <span v-if="!existingCover.deleting">Remove cover</span>
-              <span v-else>Removing…</span>
-            </button>
-            <span v-if="existingCover.toDelete" class="muted"
-              >Marked for deletion</span
-            >
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="cover">Replace cover (optional)</label>
-        <input
-          id="cover"
-          type="file"
-          accept="image/*"
-          @change="onCoverChange"
-        />
-        <small v-if="errors.coverFile" class="error">{{
-          errors.coverFile
-        }}</small>
-
-        <div v-if="coverPreview" class="preview-block">
-          <strong>New cover preview:</strong>
-          <div class="preview-wrapper">
-            <img
-              :src="coverPreview"
-              alt="cover preview"
-              class="cover-preview"
+      <div v-else>
+        <!-- grid layout for nicer form spacing -->
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="title">Title</label>
+            <input
+              id="title"
+              v-model="title"
+              type="text"
+              placeholder="Project title"
+              :class="{ 'error-input': errors.title }"
+              @blur="validateField('title')"
             />
+            <small v-if="errors.title" class="error">{{ errors.title }}</small>
           </div>
-        </div>
-      </div>
 
-      <!-- Existing images -->
-      <div class="form-group" v-if="existingImages && existingImages.length">
-        <label>Existing images</label>
-        <div class="preview-list">
-          <div
-            v-for="(i, idx) in existingImages"
-            :key="i.url"
-            class="preview-item"
-          >
-            <img :src="i.url" class="thumb" />
+          <div class="form-field">
+            <label for="slug">Slug (optional)</label>
+            <input
+              id="slug"
+              v-model="slug"
+              @input="onSlugInput"
+              type="text"
+              placeholder="project-slug (auto from title if empty)"
+              :class="{ 'error-input': errors.slug }"
+              @blur="validateField('slug')"
+            />
+            <div class="slug-row">
+              <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
+              <small v-else class="muted">
+                Preview:
+                <strong class="mono">{{ computedSlug }}</strong>
+                <span v-if="!isSlugManual" class="muted-small">— auto</span>
+                <span v-else class="muted-small">— manual</span>
+              </small>
+            </div>
+          </div>
+
+          <div class="form-field full">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              v-model="description"
+              rows="5"
+              :class="{ 'error-input': errors.description }"
+              @blur="validateField('description')"
+            ></textarea>
+            <small v-if="errors.description" class="error">{{
+              errors.description
+            }}</small>
+          </div>
+
+          <div class="form-field">
+            <label for="tags">Tags (comma separated)</label>
+            <input
+              id="tags"
+              v-model="tagsInput"
+              placeholder="HTML, CSS, Vue"
+              :class="{ 'error-input': errors.tagsInput }"
+              @blur="validateField('tagsInput')"
+            />
+            <small v-if="errors.tagsInput" class="error">{{
+              errors.tagsInput
+            }}</small>
+          </div>
+
+          <div class="form-field">
+            <label>Existing cover</label>
+            <div v-if="existingCover" class="preview-wrapper preview-large">
+              <img :src="existingCover.url" class="cover-preview" />
+              <div class="preview-actions">
+                <button
+                  class="outline-button"
+                  @click="promptDeleteCover(existingCover.url)"
+                  :disabled="busy || existingCover.deleting"
+                >
+                  <span v-if="!existingCover.deleting">Remove cover</span>
+                  <span v-else>Removing…</span>
+                </button>
+                <span v-if="existingCover.toDelete" class="muted"
+                  >Marked for deletion</span
+                >
+              </div>
+            </div>
+            <div v-else class="muted">No cover set</div>
+          </div>
+
+          <div class="form-field full">
+            <label for="cover">Replace cover (optional)</label>
+            <input
+              id="cover"
+              type="file"
+              accept="image/*"
+              @change="onCoverChange"
+            />
+            <small v-if="errors.coverFile" class="error">{{
+              errors.coverFile
+            }}</small>
+
+            <div v-if="coverPreview" class="preview-block">
+              <strong>New cover preview:</strong>
+              <div class="preview-wrapper preview-large">
+                <img
+                  :src="coverPreview"
+                  alt="cover preview"
+                  class="cover-preview"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-field full">
+            <label>Existing images</label>
             <div
-              style="
-                display: flex;
-                gap: 0.5rem;
-                margin-top: 6px;
-                align-items: center;
-              "
+              v-if="existingImages && existingImages.length"
+              class="preview-list"
             >
-              <button
-                class="outline-button"
-                @click="promptDeleteImage(i.url)"
-                :disabled="busy || i.deleting"
+              <div
+                v-for="(i, idx) in existingImages"
+                :key="i.url"
+                class="preview-item"
               >
-                <span v-if="!i.deleting && !i.toDelete">Remove</span>
-                <span v-else-if="i.deleting">Removing…</span>
-                <span v-else>Marked</span>
-              </button>
-              <span v-if="i.toDelete" class="muted">Marked for deletion</span>
+                <img :src="i.url" class="thumb" />
+                <div class="preview-actions">
+                  <button
+                    class="outline-button"
+                    @click="promptDeleteImage(i.url)"
+                    :disabled="busy || i.deleting"
+                  >
+                    <span v-if="!i.deleting && !i.toDelete">Remove</span>
+                    <span v-else-if="i.deleting">Removing…</span>
+                    <span v-else>Marked</span>
+                  </button>
+                  <span v-if="i.toDelete" class="muted"
+                    >Marked for deletion</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div v-else class="muted">No images</div>
+            <small class="muted"
+              >Marked items will be deleted from storage only when you click
+              Update.</small
+            >
+          </div>
+
+          <div class="form-field full">
+            <label for="images">Add images</label>
+            <input
+              id="images"
+              type="file"
+              accept="image/*"
+              multiple
+              @change="onImagesChange"
+            />
+            <small v-if="errors.imageFiles" class="error">{{
+              errors.imageFiles
+            }}</small>
+
+            <div
+              v-if="imagesPreviews && imagesPreviews.length"
+              class="preview-list"
+            >
+              <div
+                v-for="(src, i) in imagesPreviews"
+                :key="i"
+                class="preview-item"
+              >
+                <img :src="src" class="thumb" />
+              </div>
             </div>
           </div>
         </div>
-        <small class="muted"
-          >Marked items will be deleted from storage only when you click
-          Update.</small
-        >
-      </div>
 
-      <div class="form-group">
-        <label for="images">Add images</label>
-        <input
-          id="images"
-          type="file"
-          accept="image/*"
-          multiple
-          @change="onImagesChange"
-        />
-        <small v-if="errors.imageFiles" class="error">{{
-          errors.imageFiles
-        }}</small>
+        <!-- Progress -->
+        <div v-if="totalUnits > 0" class="progress-wrap">
+          <div class="progress-label">Progress — {{ uploadPercent }}%</div>
+          <div class="progress-bar">
+            <div
+              class="progress-fill"
+              :style="{ width: uploadPercent + '%' }"
+            ></div>
+          </div>
+          <div class="progress-sub muted">
+            {{ completedUnits }}/{{ totalUnits }} units completed
+          </div>
+        </div>
 
-        <div
-          v-if="imagesPreviews && imagesPreviews.length"
-          class="preview-list"
-        >
-          <div v-for="(src, i) in imagesPreviews" :key="i" class="preview-item">
-            <img :src="src" class="thumb" />
+        <div class="actions-row">
+          <button
+            class="primary-button"
+            @click="handleUpdate"
+            :disabled="busy || !isFormValid"
+          >
+            <span v-if="!busy">Update Project</span>
+            <span v-else>Updating…</span>
+          </button>
+
+          <button
+            class="outline-button"
+            @click="$router.push('/admin/dashboard')"
+            :disabled="busy"
+          >
+            Cancel
+          </button>
+
+          <div class="msg">
+            <span v-if="errorMsg" class="error">{{ errorMsg }}</span>
+            <span v-if="successMsg" class="success">{{ successMsg }}</span>
           </div>
         </div>
       </div>
 
-      <!-- Progress -->
-      <div v-if="totalUnits > 0" class="progress-wrap">
-        <div class="progress-label">Progress — {{ uploadPercent }}%</div>
-        <div class="progress-bar">
-          <div
-            class="progress-fill"
-            :style="{ width: uploadPercent + '%' }"
-          ></div>
-        </div>
-        <div class="progress-sub muted" style="margin-top: 6px">
-          {{ completedUnits }}/{{ totalUnits }} units completed
-        </div>
-      </div>
-
-      <div class="actions-row">
-        <button
-          class="primary-button"
-          @click="handleUpdate"
-          :disabled="busy || !isFormValid"
-        >
-          <span v-if="!busy">Update Project</span>
-          <span v-else>Updating…</span>
-        </button>
-
-        <button
-          class="outline-button"
-          @click="$router.push('/admin/dashboard')"
-          :disabled="busy"
-        >
-          Cancel
-        </button>
-
-        <div class="msg">
-          <span v-if="errorMsg" class="error">{{ errorMsg }}</span>
-          <span v-if="successMsg" class="success">{{ successMsg }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Confirm mark-for-delete modal -->
-    <div
-      v-if="showConfirmDelete"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div class="modal">
-        <h4>Mark for deletion?</h4>
-        <p>
-          Are you sure you want to mark this file for deletion? It will be
-          removed from storage only when you click
-          <strong>Update Project</strong>. You can undo from the toast or by
-          clicking "Undo" on the item before saving.
-        </p>
-        <div
-          style="
-            display: flex;
-            gap: 0.5rem;
-            justify-content: flex-end;
-            margin-top: 1rem;
-          "
-        >
-          <button class="outline-button" @click="cancelDelete" :disabled="busy">
-            Cancel
-          </button>
-          <button
-            class="primary-button"
-            @click="confirmMarkForDelete"
-            :disabled="busy"
-          >
-            Yes, mark
-          </button>
+      <!-- Confirm mark-for-delete modal -->
+      <div
+        v-if="showConfirmDelete"
+        class="modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="modal">
+          <h4>Mark for deletion?</h4>
+          <p>
+            Are you sure you want to mark this file for deletion? It will be
+            removed from storage only when you click
+            <strong>Update Project</strong>. You can undo from the toast or by
+            clicking "Undo" on the item before saving.
+          </p>
+          <div class="modal-actions">
+            <button
+              class="outline-button"
+              @click="cancelDelete"
+              :disabled="busy"
+            >
+              Cancel
+            </button>
+            <button
+              class="primary-button"
+              @click="confirmMarkForDelete"
+              :disabled="busy"
+            >
+              Yes, mark
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -816,49 +805,84 @@ onMounted(fetchProject);
 </template>
 
 <style scoped>
+/* Layout offset so card doesn't hide under fixed navbar */
 .admin-wrap {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 0 auto;
+  padding-top: 5.2rem; /* adjust to match your navbar height */
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
-.no-margin {
-  margin: 0;
-}
-.admin-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
+
 .admin-card {
   background: var(--card-bg);
-  padding: 1.5rem;
+  padding: 1.75rem;
   border-radius: var(--border-radius);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
+  margin-bottom: 2rem;
 }
-.form-group {
+
+.admin-header {
+  margin-bottom: 1.25rem;
+}
+
+/* Form grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem 1.25rem;
+}
+.form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
 }
-.form-group input,
-.form-group textarea {
-  padding: 0.75rem 1rem;
+.form-field.full {
+  grid-column: 1 / -1;
+}
+
+/* two-column on wider screens */
+@media (min-width: 900px) {
+  .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-field.full {
+    grid-column: 1 / -1;
+  }
+}
+
+.form-field label {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.form-field input,
+.form-field textarea {
+  padding: 0.85rem 1rem;
   border: 1px solid var(--border-color);
   border-radius: calc(var(--border-radius) / 1.6);
   transition: var(--transition);
-  font-size: 0.95rem;
+  font-size: 1rem;
   background: transparent;
 }
-.form-group input:focus,
-.form-group textarea:focus {
+
+.form-field input:focus,
+.form-field textarea:focus {
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.04);
 }
+
 .muted {
   color: var(--text-light);
+}
+.muted-small {
+  font-size: 0.9rem;
+  color: var(--text-light);
+  margin-left: 6px;
+}
+.mono {
+  font-family: var(--code-font);
 }
 
 /* Previews */
@@ -866,24 +890,30 @@ onMounted(fetchProject);
   margin-top: 0.75rem;
 }
 .preview-wrapper {
-  width: 260px;
+  width: 100%;
   margin-top: 0.5rem;
+}
+.preview-large {
+  max-width: 420px;
 }
 .cover-preview {
   width: 100%;
-  height: 140px;
+  height: 160px;
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--border-color);
 }
 .preview-list {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin-top: 0.5rem;
   flex-wrap: wrap;
 }
 .preview-item {
   width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .thumb {
   width: 100%;
@@ -891,6 +921,14 @@ onMounted(fetchProject);
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-color);
+}
+
+/* actions inside preview */
+.preview-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 /* modal */
@@ -912,11 +950,71 @@ onMounted(fetchProject);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
 }
-.slug-row {
+.modal-actions {
   display: flex;
   gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+/* Progress */
+.progress-wrap {
+  margin-top: 0.75rem;
+}
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background: var(--border-color);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+  width: 0%;
+  transition: width 300ms ease;
+}
+
+/* Actions */
+.actions-row {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
   align-items: center;
-  margin-top: 4px;
-  flex-wrap: wrap;
+}
+.msg {
+  margin-left: auto;
+}
+.error {
+  color: #c0392b;
+}
+.success {
+  color: green;
+}
+.error-input {
+  border-color: #c0392b;
+}
+.primary-button[disabled] {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+/* Responsive tweak */
+@media (min-width: 768px) {
+  .cover-preview {
+    height: 200px;
+  }
+}
+@media (max-width: 520px) {
+  .admin-wrap {
+    padding-top: 4rem;
+  }
+  .preview-wrapper {
+    max-width: 100%;
+  }
+  .preview-large {
+    max-width: 100%;
+  }
 }
 </style>
