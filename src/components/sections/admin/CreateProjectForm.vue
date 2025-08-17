@@ -23,6 +23,41 @@ const successMsg = ref("");
 const coverPreview = ref(null);
 const imagesPreviews = ref([]);
 
+const cyrillicMap = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
+  ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
+};
+
+function transliterateCyrillic(str) {
+  if (!str) return "";
+  // replace Cyrillic letters using map; keep other chars as-is
+  return str.replace(/[А-Яа-яЁё]/g, (ch) => {
+    const lower = ch.toLowerCase();
+    return cyrillicMap[lower] ?? "";
+  });
+}
+
+function slugify(input) {
+  if (!input) return "";
+  let s = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
+
+  //normalize and strip diacritics (e.g., é -> e)
+  s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  //any remaining non-latin letters (e.g. Greek, CJK) -> removed,
+  //    replace non-alphanum with hyphen, collapse, trim.
+  s = s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-") // non a-z0-9 => hyphen
+      .replace(/^-+|-+$/g, ""); // trim leading/trailing hyphens
+
+  // if slug becomes empty (e.g., pure symbols), provide a fallback
+  return s || Date.now().toString(36);
+}
+
+
 /* validation */
 const errors = reactive({
   title: "",
@@ -111,15 +146,13 @@ const isFormValid = computed(() => {
 // computedSlug is used to display what slug will be if slug field is empty.
 // It doesn't overwrite the slug input unless the user chooses to.
 const computedSlug = computed(() => {
-  const explicit = slug.value && slug.value.trim();
-  if (explicit) return slug.value.trim().toLowerCase();
-  // auto-generate from title
-  return title.value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
+  if (slug.value && slug.value.trim()) return slugify(slug.value);
+  return slugify(title.value);
 });
+
 // convenience: show whether slug is auto or manual
 const isSlugManual = computed(() => !!(slug.value && slug.value.trim()));
 
-/* ========== File handlers & previews ========== */
 function onCoverChange(e) {
   coverFile.value = e.target.files?.[0] ?? null;
   validateField("coverFile");
@@ -198,10 +231,9 @@ async function uploadFiles(files, projectSlug, prefix = "img") {
   return Promise.all(promises);
 }
 
-/* ========== slug helper ========== */
 function computeSlug() {
-  if (slug.value && slug.value.trim()) return slug.value.trim().toLowerCase();
-  return title.value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
+  if (slug.value && slug.value.trim()) return slugify(slug.value);
+  return slugify(title.value);
 }
 
 /* ========== Submit flow (with progress) ========== */
