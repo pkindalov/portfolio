@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
@@ -7,10 +7,13 @@ import { supabase } from "@/supabase.js";
 const router = useRouter();
 const toast = useToast();
 
+const BUCKET = "project-images";
+
+// projects count state
 const projectsCount = ref(null);
 const loadingCount = ref(false);
 
-// keep path values in one place
+// navigation
 function goToProjects() {
   router.push("/admin/projects");
 }
@@ -18,18 +21,21 @@ function goCreate() {
   router.push("/admin/create-project");
 }
 
-// fetch total projects count (fast — head:true)
+/** Fetch total number of projects (lightweight).
+ * Uses supabase head:true to only fetch count where supported.
+ */
 async function fetchProjectsCount() {
   loadingCount.value = true;
   try {
-    // head:true requests only count (no rows). count will be exact if supported.
+    // request head to get only count (no rows)
     const { error, count } = await supabase
       .from("projects")
       .select("*", { head: true, count: "exact" });
+
     if (error) throw error;
     projectsCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
-    console.error("Failed to fetch projects count", err);
+    console.error("Failed to fetch projects count:", err);
     toast.warning("Could not load projects count (see console).");
     projectsCount.value = null;
   } finally {
@@ -37,8 +43,29 @@ async function fetchProjectsCount() {
   }
 }
 
+// initial fetch when component mounts
 onMounted(() => {
   fetchProjectsCount();
+
+  // refresh count when navigation returns to the admin dashboard
+  // (e.g. after user creates/edits a project and navigates back)
+  // router.afterEach returns an unregister function in Vue Router v4,
+  // but guard against undefined just in case.
+  const unregister = router.afterEach((to /*, from */) => {
+    // adjust the path(s) according to your routes
+    if (to.path === "/admin" || to.path === "/admin/dashboard") {
+      fetchProjectsCount();
+    }
+    // also refresh if user opens the main projects listing
+    if (to.path === "/admin/projects") {
+      fetchProjectsCount();
+    }
+  });
+
+  // cleanup on unmount
+  onUnmounted(() => {
+    if (typeof unregister === "function") unregister();
+  });
 });
 </script>
 
@@ -46,13 +73,12 @@ onMounted(() => {
   <div class="admin-wrap">
     <div class="admin-card dashboard-overview">
       <h3 class="section-title">Admin Dashboard</h3>
-
       <p class="muted subheading">
         Quick access to admin areas. Click a card to manage that section.
       </p>
 
       <div class="cards-grid">
-        <!-- Projects card: button for keyboard accessibility -->
+        <!-- Projects card (clickable + keyboard accessible) -->
         <button
           class="area-card"
           @click="goToProjects"
@@ -63,21 +89,58 @@ onMounted(() => {
         >
           <div class="area-card-body">
             <div class="area-icon" aria-hidden="true">📁</div>
+
             <div class="area-main">
               <div class="area-row">
                 <h4 class="area-title">Projects</h4>
-                <div class="projects-count" aria-live="polite">
-                  <small v-if="loadingCount" class="muted">Loading…</small>
-                  <small v-else-if="projectsCount === null" class="muted"
-                    >—</small
+
+                <div class="projects-meta">
+                  <div class="projects-count" aria-live="polite">
+                    <small v-if="loadingCount" class="muted">Loading…</small>
+                    <small v-else-if="projectsCount === null" class="muted"
+                      >—</small
+                    >
+                    <small v-else class="muted">
+                      {{ projectsCount }} project{{
+                        projectsCount === 1 ? "" : "s"
+                      }}
+                    </small>
+                  </div>
+
+                  <!-- refresh icon -->
+                  <button
+                    class="icon-button"
+                    @click.stop="fetchProjectsCount"
+                    :disabled="loadingCount"
+                    aria-label="Refresh projects count"
+                    title="Refresh projects count"
                   >
-                  <small v-else class="muted"
-                    >{{ projectsCount }} project{{
-                      projectsCount === 1 ? "" : "s"
-                    }}</small
-                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M21 12a9 9 0 10-3.16 6.04"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M21 3v6h-6"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
+
               <p class="area-desc muted">
                 Create, edit, and remove portfolio projects.
               </p>
@@ -87,12 +150,11 @@ onMounted(() => {
           <div class="area-footer">
             <div class="footer-left muted">Manage projects →</div>
 
-            <!-- Quick create CTA inside the card -->
+            <!-- Quick create CTA with tooltip via title attribute -->
             <button
               class="quick-create"
               @click.stop="goCreate"
-              @keydown.enter.stop
-              title="Quick create project"
+              title="Quick create a new project"
               aria-label="Quick create project"
             >
               + Create
@@ -100,7 +162,7 @@ onMounted(() => {
           </div>
         </button>
 
-        <!-- Placeholder card -->
+        <!-- Placeholder future card -->
         <div class="area-card disabled" aria-disabled="true">
           <div class="area-card-body">
             <div class="area-icon">✍️</div>
@@ -181,7 +243,6 @@ onMounted(() => {
   transform: translateY(-4px);
   box-shadow: var(--shadow-md);
 }
-
 .area-card.disabled {
   opacity: 0.65;
   cursor: not-allowed;
@@ -198,7 +259,6 @@ onMounted(() => {
   width: 48px;
   text-align: center;
 }
-
 .area-main {
   flex: 1;
 }
@@ -216,6 +276,38 @@ onMounted(() => {
   margin: 0;
 }
 
+/* projects meta (count + refresh) */
+.projects-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.projects-count {
+  font-size: 0.95rem;
+}
+
+/* refresh icon button */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  cursor: pointer;
+  padding: 2px;
+}
+.icon-button:focus-visible {
+  outline: 2px solid rgba(14, 165, 233, 0.18);
+  outline-offset: 2px;
+}
+.icon-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* footer: quick create and link */
 .area-footer {
   display: flex;
@@ -228,6 +320,7 @@ onMounted(() => {
   font-size: 0.95rem;
 }
 
+/* quick create CTA */
 .quick-create {
   background: var(--primary-color);
   color: white;
@@ -249,9 +342,6 @@ onMounted(() => {
 /* small helpers */
 .muted {
   color: var(--text-light);
-}
-.projects-count {
-  font-size: 0.95rem;
 }
 
 /* responsive */
