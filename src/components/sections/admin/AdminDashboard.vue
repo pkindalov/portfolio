@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
@@ -7,24 +7,48 @@ import { supabase } from "@/supabase.js";
 const toast = useToast();
 const router = useRouter();
 
-const BUCKET = "project-images"; // keep in sync with your bucket name
+const BUCKET = "project-images"; // keep in sync
 
 // UI state
-const loading = ref(false);
+const isLoading = ref(false);
 const projects = ref([]);
-const filter = ref("");
-const error = ref(null);
-const deletingProjectId = ref(null); // id of the project currently being deleted
-const showConfirmDelete = ref(false);
-const projectToDelete = ref(null); // { id, cover_image, images, title }
+const searchQuery = ref("");
+const errorMessage = ref(null);
+const deletingProjectId = ref(null);
+const showDeleteConfirm = ref(false);
+const projectPendingDelete = ref(null);
 
-// ---------- helpers: storage path extraction & remove ----------
-function extractStoragePath(url) {
+// Pagination
+const currentPage = ref(1);
+const itemsPerPage = ref(10);
+const totalItems = ref(0);
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(totalItems.value / itemsPerPage.value)),
+);
+
+const visiblePageNumbers = computed(() => {
+  const total = totalPages.value;
+  const current = currentPage.value;
+  const maxButtons = 7;
+  if (total <= maxButtons)
+    return Array.from({ length: total }, (_, i) => i + 1);
+
+  let start = Math.max(1, current - 3);
+  let end = Math.min(total, current + 3);
+
+  if (start === 1) end = start + maxButtons - 1;
+  if (end === total) start = Math.max(1, end - maxButtons + 1);
+
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+});
+
+// --- helpers for storage deletion ---
+function extractStoragePath(publicUrl) {
   try {
-    if (!url) return null;
-    const u = new URL(url);
+    if (!publicUrl) return null;
+    const u = new URL(publicUrl);
     const parts = u.pathname.split("/").filter(Boolean);
-    // try variants that Supabase uses for public links
+
     const pubIdx = parts.indexOf("public");
     if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
       return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
@@ -48,12 +72,9 @@ function extractStoragePath(url) {
   }
 }
 
-async function removeStorageObjectByUrl(url) {
-  const path = extractStoragePath(url);
-  if (!path) {
-    console.warn("Could not detect storage path for URL:", url);
-    return false;
-  }
+async function removeObjectByPublicUrl(publicUrl) {
+  const path = extractStoragePath(publicUrl);
+  if (!path) return false;
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
   if (error) {
     console.warn("storage remove error", error);
@@ -62,138 +83,218 @@ async function removeStorageObjectByUrl(url) {
   return true;
 }
 
-// ---------- fetch projects ----------
-async function fetchProjects() {
-  loading.value = true;
-  error.value = null;
+// --- sanitize search input for PostgREST or() grammar ---
+function sanitizeSearchTerm(raw) {
+  if (!raw) return "";
+  // remove characters that break the PostgREST parser in or()
+  // commas separate expressions, quotes/parentheses and backslashes cause parsing issues,
+  // percent signs we don't allow from raw input (we add them ourselves).
+  const cleaned = raw
+    .replace(/[,()%"'\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned;
+}
+
+// --- load projects (server-side pagination + optional search) ---
+async function loadProjects() {
+  isLoading.value = true;
+  errorMessage.value = null;
+
   try {
-    // select the fields we need
-    const { data, error: e } = await supabase
+    const from = (currentPage.value - 1) * itemsPerPage.value;
+    const to = from + itemsPerPage.value - 1;
+    const fields = "id,slug,title,cover_image,images,tags,created_at";
+
+    const raw = (searchQuery.value || "").trim();
+
+    // Base query (no filter)
+    let query = supabase
       .from("projects")
-      .select("id,slug,title,cover_image,images,tags,created_at")
-      .order("created_at", { ascending: false });
-    if (e) throw e;
+      .select(fields, { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (raw) {
+      const safe = sanitizeSearchTerm(raw);
+
+      if (safe.length > 0) {
+        // Escape chars that break the PostgREST logic-tree parser
+        const escapeLogic = (s) => s.replaceAll(/[(),]/g, "\\$&");
+
+        // Build the like term for ilike.*term*
+        const likeTerm = escapeLogic(safe);
+
+        // Build a single-element array literal for tags.cs.{elem}
+        // Quote if needed (commas/spaces/braces/quotes). Also escape \" and \\.
+        const arrayElem = (s) => {
+          const esc = s.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+          const needsQuotes = /[,\s{}"]/.test(esc);
+          return needsQuotes ? `"${esc}"` : esc;
+        };
+        const tagsElem = arrayElem(safe);
+
+        // One OR expression covering title, slug, and tags contains
+        const orExpr = [
+          `title.ilike.*${likeTerm}*`,
+          `slug.ilike.*${likeTerm}*`,
+          `tags.cs.{${tagsElem}}`, // exact element match in text[] tags
+        ].join(",");
+
+        query = supabase
+          .from("projects")
+          .select(fields, { count: "exact" })
+          .or(orExpr)
+          .order("created_at", { ascending: false })
+          .range(from, to);
+      }
+    }
+
+    const { data = [], error = null, count = 0 } = (await query) ?? {};
+    if (error) throw error;
+
     projects.value = Array.isArray(data) ? data : [];
+    totalItems.value =
+      typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+
+    // If current page is out of range (e.g. after deletions), clamp and refetch once
+    if (currentPage.value > totalPages.value && totalPages.value > 0) {
+      currentPage.value = totalPages.value;
+      await loadProjects();
+    }
   } catch (err) {
-    console.error("fetchProjects error", err);
-    error.value = err?.message ?? "Failed to load projects";
-    toast.error("Failed to load projects: " + error.value);
+    console.error("loadProjects error", err);
+    errorMessage.value = err?.message ?? "Failed to load projects";
+    toast.error("Failed to load projects: " + errorMessage.value);
   } finally {
-    loading.value = false;
+    isLoading.value = false;
   }
 }
 
-// ---------- filtered list ----------
-const filtered = computed(() => {
-  if (!filter.value.trim()) return projects.value;
-  const q = filter.value.trim().toLowerCase();
-  return projects.value.filter((p) => {
-    return (
-      (p.title || "").toLowerCase().includes(q) ||
-      (p.slug || "").toLowerCase().includes(q) ||
-      (p.tags || []).join(", ").toLowerCase().includes(q)
-    );
-  });
-});
+// initial load
+onMounted(loadProjects);
 
-// ---------- delete flow ----------
-function promptDeleteProject(p) {
-  projectToDelete.value = p;
-  showConfirmDelete.value = true;
+// watch page / pageSize to reload
+watch([currentPage, itemsPerPage], () => loadProjects());
+
+// --- delete flow ---
+function promptDelete(project) {
+  projectPendingDelete.value = project;
+  showDeleteConfirm.value = true;
 }
 
 function cancelDelete() {
-  showConfirmDelete.value = false;
-  projectToDelete.value = null;
+  projectPendingDelete.value = null;
+  showDeleteConfirm.value = false;
 }
 
 async function confirmDelete() {
-  if (!projectToDelete.value) return;
-  const p = projectToDelete.value;
-  showConfirmDelete.value = false;
+  if (!projectPendingDelete.value) return;
+  const p = projectPendingDelete.value;
+  showDeleteConfirm.value = false;
   deletingProjectId.value = p.id;
 
   try {
-    // 1) attempt to delete cover (if present)
+    // delete files (best-effort)
     if (p.cover_image) {
-      const ok = await removeStorageObjectByUrl(p.cover_image);
+      const ok = await removeObjectByPublicUrl(p.cover_image);
       if (!ok) {
-        // log only; we still try to delete DB row (because you may want to skip physical file removal)
-        console.warn("Failed to remove cover:", p.cover_image);
         toast.warning(
-          "Failed to delete some files from storage (see console).",
+          "Some files couldn't be removed from storage (see console).",
         );
+        console.warn("Failed to delete cover:", p.cover_image);
       }
     }
-
-    // 2) attempt to delete images array
     if (Array.isArray(p.images) && p.images.length) {
-      // run sequentially to avoid bursts (also easier to surface errors)
       for (const u of p.images) {
         if (!u) continue;
-        const ok = await removeStorageObjectByUrl(u);
-        if (!ok) {
-          console.warn("Failed to remove image:", u);
-        }
+        const ok = await removeObjectByPublicUrl(u);
+        if (!ok) console.warn("Failed to remove image:", u);
       }
     }
 
-    // 3) delete DB row
-    const { error: delErr } = await supabase
-      .from("projects")
-      .delete()
-      .eq("id", p.id);
-    if (delErr) throw delErr;
+    // delete DB row
+    const { error } = await supabase.from("projects").delete().eq("id", p.id);
+    if (error) throw error;
 
-    // 4) remove from local array
+    // update local state & counters
     projects.value = projects.value.filter((x) => x.id !== p.id);
+    totalItems.value = Math.max(0, totalItems.value - 1);
+
+    // if current page empty and >1, go back a page and reload
+    if (projects.value.length === 0 && currentPage.value > 1) {
+      currentPage.value = Math.max(1, currentPage.value - 1);
+      await loadProjects();
+    }
 
     toast.success(`Project "${p.title || p.slug}" deleted`);
   } catch (err) {
-    console.error("delete project error", err);
+    console.error("confirmDelete error", err);
     toast.error("Failed to delete project: " + (err?.message ?? ""));
   } finally {
     deletingProjectId.value = null;
-    projectToDelete.value = null;
+    projectPendingDelete.value = null;
   }
 }
 
-// ---------- navigate to create/edit ----------
+// navigation
 function goCreate() {
-  router.push("/admin/create-project"); // adjust if your route name/path differs
+  router.push("/admin/create-project");
 }
 function goEdit(id) {
-  router.push(`/admin/projects/${id}/edit`); // adjust if your edit route differs
+  router.push(`/admin/projects/${id}/edit`);
 }
 
-onMounted(fetchProjects);
+// explicit search action run by Enter or Search button
+async function runSearch() {
+  currentPage.value = 1;
+  await loadProjects();
+}
 </script>
 
 <template>
   <div class="admin-wrap">
     <div class="admin-card">
-      <div class="admin-header header-flex">
-        <div class="title-wrap">
+      <div class="admin-header">
+        <div class="header-left">
           <h3 class="section-title no-margin">Admin Dashboard</h3>
         </div>
 
-        <div class="search-wrap">
-          <input
-            v-model="filter"
-            placeholder="Search by title, slug, tags..."
-            class="search-input"
-          />
-          <button class="primary-button create-btn" @click="goCreate">
-            + Create project
-          </button>
+        <div class="header-right">
+          <div class="search-area">
+            <!-- no auto-search on input -->
+            <input
+              v-model="searchQuery"
+              @keydown.enter.prevent="runSearch"
+              placeholder="Search title, slug, tags..."
+              class="search-input"
+            />
+
+            <button class="outline-button" @click="runSearch">Search</button>
+
+            <select
+              v-model.number="itemsPerPage"
+              class="page-size-select"
+              title="Items per page"
+            >
+              <option :value="5">5 / page</option>
+              <option :value="10">10 / page</option>
+              <option :value="20">20 / page</option>
+              <option :value="50">50 / page</option>
+            </select>
+
+            <button class="primary-button create-btn" @click="goCreate">
+              + Create project
+            </button>
+          </div>
         </div>
       </div>
 
-      <div v-if="loading" class="muted">Loading…</div>
+      <div v-if="isLoading" class="muted">Loading…</div>
       <div v-else-if="!projects.length" class="muted">No projects found.</div>
 
       <div v-else class="dashboard-grid">
-        <div v-for="p in filtered" :key="p.id" class="project-card-admin">
+        <div v-for="p in projects" :key="p.id" class="project-card-admin">
           <div class="cover-area">
             <img
               v-if="p.cover_image"
@@ -206,7 +307,7 @@ onMounted(fetchProjects);
           <div class="card-body">
             <div class="meta">
               <strong class="title">{{ p.title || "(untitled)" }}</strong>
-              <small class="muted mono slug-inline">{{ p.slug }}</small>
+              <small class="muted mono">{{ p.slug }}</small>
             </div>
 
             <div class="tags">
@@ -220,7 +321,7 @@ onMounted(fetchProjects);
               <button
                 class="outline-button"
                 :disabled="deletingProjectId === p.id"
-                @click="promptDeleteProject(p)"
+                @click="promptDelete(p)"
               >
                 <span v-if="deletingProjectId === p.id">Deleting…</span>
                 <span v-else>Delete</span>
@@ -229,11 +330,49 @@ onMounted(fetchProjects);
           </div>
         </div>
       </div>
+
+      <!-- pagination -->
+      <div v-if="totalItems > itemsPerPage" class="pagination-wrap">
+        <div class="pagination">
+          <button
+            class="outline-button"
+            :disabled="currentPage === 1"
+            @click="currentPage = Math.max(1, currentPage - 1)"
+          >
+            Prev
+          </button>
+
+          <button
+            v-for="n in visiblePageNumbers"
+            :key="n"
+            :class="[
+              'outline-button page-btn',
+              { 'active-page': n === currentPage },
+            ]"
+            @click="currentPage = n"
+          >
+            {{ n }}
+          </button>
+
+          <button
+            class="outline-button"
+            :disabled="currentPage >= totalPages"
+            @click="currentPage = Math.min(totalPages, currentPage + 1)"
+          >
+            Next
+          </button>
+
+          <div class="muted pagination-info">
+            Page {{ currentPage }} / {{ totalPages }} —
+            {{ totalItems }} projects
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- Confirm delete modal -->
+    <!-- delete confirmation modal -->
     <div
-      v-if="showConfirmDelete"
+      v-if="showDeleteConfirm"
       class="modal-backdrop"
       role="dialog"
       aria-modal="true"
@@ -242,9 +381,11 @@ onMounted(fetchProjects);
         <h4>Delete project?</h4>
         <p>
           Are you sure you want to delete
-          <strong>{{ projectToDelete?.title || projectToDelete?.slug }}</strong
+          <strong>{{
+            projectPendingDelete?.title || projectPendingDelete?.slug
+          }}</strong
           >? This will remove the DB row and attempt to delete uploaded files
-          (cover + images). This action cannot be undone.
+          (cover + images).
         </p>
         <div class="modal-actions">
           <button class="outline-button" @click="cancelDelete">Cancel</button>
@@ -258,63 +399,60 @@ onMounted(fetchProjects);
 </template>
 
 <style scoped>
+/* keep the same styling as before */
 .admin-wrap {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 2rem auto;
   padding-top: 5.2rem;
   padding-left: 1rem;
   padding-right: 1rem;
 }
-
 .admin-card {
   background: var(--card-bg);
   padding: 1.25rem;
   border-radius: var(--border-radius);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
-  margin-bottom: 2rem;
 }
-
-/* header layout */
 .admin-header {
-  margin-bottom: 1rem;
-}
-.header-flex {
   display: flex;
-  gap: 1rem;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 1rem;
 }
-.title-wrap {
+.header-left {
   display: flex;
-  gap: 1rem;
   align-items: center;
+  gap: 1rem;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
-/* search area */
-.search-wrap {
+.search-area {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.6rem;
   align-items: center;
 }
 .search-input {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  font-size: 0.95rem;
+  min-width: 220px;
   background: transparent;
-  transition: var(--transition);
 }
-.search-input:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.04);
+.page-size-select {
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: transparent;
 }
 .create-btn {
-  white-space: nowrap;
+  padding: 0.5rem 0.8rem;
 }
 
-/* grid & cards */
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -333,10 +471,8 @@ onMounted(fetchProjects);
   padding: 0.75rem;
   background: white;
   border: 1px solid var(--border-color);
-  align-items: stretch;
   box-shadow: var(--shadow-sm);
 }
-
 .cover-area {
   width: 160px;
   min-width: 160px;
@@ -362,7 +498,6 @@ onMounted(fetchProjects);
   border-radius: 6px;
   border: 1px dashed var(--border-color);
 }
-
 .card-body {
   flex: 1;
   display: flex;
@@ -377,14 +512,10 @@ onMounted(fetchProjects);
 .title {
   font-size: 1.05rem;
 }
-.slug-inline {
-  margin-left: 6px;
-}
 .mono {
   font-family: var(--code-font);
   color: var(--text-light);
 }
-
 .tags {
   display: flex;
   gap: 0.4rem;
@@ -397,12 +528,30 @@ onMounted(fetchProjects);
   border-radius: 999px;
   font-size: 0.85rem;
 }
-
 .card-actions {
   margin-top: auto;
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.primary-button {
+  background: var(--primary-color);
+  color: white;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+.outline-button {
+  background: transparent;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+}
+.muted {
+  color: var(--text-light);
 }
 
 /* modal */
@@ -431,23 +580,26 @@ onMounted(fetchProjects);
   margin-top: 1rem;
 }
 
-/* small helpers */
-.primary-button {
+/* pagination */
+.pagination-wrap {
+  margin-top: 1rem;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.page-btn {
+  min-width: 38px;
+}
+.active-page {
   background: var(--primary-color);
   color: white;
-  padding: 0.5rem 0.8rem;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
+  border-color: var(--primary-color);
 }
-.outline-button {
-  background: transparent;
-  padding: 0.45rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-}
-.muted {
-  color: var(--text-light);
+.pagination-info {
+  margin-left: 1rem;
+  font-size: 0.95rem;
 }
 </style>
