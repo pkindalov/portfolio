@@ -261,7 +261,10 @@ async function confirmDelete() {
       }
     }
 
-    const { error } = await supabase.from("projects").delete().eq("id", project.id);
+    const { error } = await supabase
+      .from("projects")
+      .delete()
+      .eq("id", project.id);
     if (error) throw error;
 
     projects.value = projects.value.filter((x) => x.id !== project.id);
@@ -336,7 +339,11 @@ async function runSearch() {
       <div v-else-if="!projects.length" class="muted">No projects found.</div>
 
       <div v-else class="dashboard-grid">
-        <div v-for="project in projects" :key="project.id" class="project-card-admin">
+        <div
+          v-for="project in projects"
+          :key="project.id"
+          class="project-card-admin"
+        >
           <div class="cover-area">
             <img
               v-if="project.cover_image"
@@ -353,13 +360,18 @@ async function runSearch() {
             </div>
 
             <div class="tags">
-              <span v-for="(tag, index) in project.tags || []" :key="index" class="tag">{{
-                tag
-              }}</span>
+              <span
+                v-for="(tag, index) in project.tags || []"
+                :key="index"
+                class="tag"
+                >{{ tag }}</span
+              >
             </div>
 
             <div class="card-actions">
-              <button class="outline-button" @click="goEdit(project.id)">Edit</button>
+              <button class="outline-button" @click="goEdit(project.id)">
+                Edit
+              </button>
               <button
                 class="outline-button"
                 :disabled="deletingProjectId === project.id"
