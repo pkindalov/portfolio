@@ -11,8 +11,7 @@ import AdminLoginView from "@/views/AdminLoginView.vue";
 import CreateProjectView from "@/views/CreateProjectView.vue";
 import AdminEditProjectView from "@/views/AdminEditProjectView.vue";
 import AdminDashboardView from "@/views/AdminDashboardView.vue";
-
-// import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
+import AdminDashboardProjectsView from "@/views/AdminDashboardProjectsView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
@@ -50,6 +49,12 @@ const routes = [
     path: "/admin/dashboard",
     name: "AdminDashboard",
     component: AdminDashboardView,
+    beforeEnter: requireAdmin,
+  },
+  {
+    path: "/admin/projects",
+    name: "AdminDashboardProjects",
+    component: AdminDashboardProjectsView,
     beforeEnter: requireAdmin,
   },
 ];
