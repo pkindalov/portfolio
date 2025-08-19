@@ -1,14 +1,121 @@
 <script setup>
+import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
-import { computed } from "vue";
 
 import projects from "@/data/projectData";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
+import { supabase } from "@/supabase.js";
 
 const route = useRoute();
-const projectId = parseInt(route.params.id);
-const project = computed(() => projects.find((p) => p.id === projectId));
+const identifier = route.params.id; // could be numeric id, uuid, or slug
+
+const project = ref(null);
+const loading = ref(false);
+const loadError = ref(null);
+
+function normalizeRow(row) {
+  // normalize DB row to the shape used by your local projectData items
+  // Keep both `images` array and `img` (cover) for compatibility with Carousel
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    alt: row.alt ?? row.title ?? "",
+    cover_image: row.cover_image ?? null,
+    img:
+      row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
+    images: Array.isArray(row.images) ? row.images : [],
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    _source: "supabase",
+  };
+}
+
+async function loadProject() {
+  loading.value = true;
+  loadError.value = null;
+  project.value = null;
+
+  if (!identifier) {
+    loadError.value = "Missing project identifier.";
+    loading.value = false;
+    return;
+  }
+
+  try {
+    // 1) Try local static data by numeric id or slug
+    const maybeNumber = Number(identifier);
+    let found = null;
+
+    if (!Number.isNaN(maybeNumber)) {
+      found =
+        projects.find((p) => p.id === maybeNumber) ||
+        projects.find((p) => String(p.id) === String(identifier));
+    }
+
+    if (!found) {
+      found = projects.find((p) => p.slug === identifier);
+    }
+
+    if (found) {
+      // normalize local shape to ensure `images` and `img` exist
+      project.value = {
+        ...found,
+        images: found.images ?? [],
+        img: found.img ?? found.cover_image ?? found.images?.[0] ?? null,
+        _source: "local",
+      };
+      loading.value = false;
+      return;
+    }
+
+    // 2) Try Supabase by id (works for UUID or numeric string)
+    let { data, error } = await supabase
+      .from("projects")
+      .select("id,slug,title,description,alt,cover_image,images,tags")
+      .eq("id", identifier)
+      .single();
+
+    if (error) {
+      // if error is "Results contain 0 rows" we ignore and try slug next.
+      // Otherwise log for debugging and continue to slug attempt.
+      // Supabase error codes/messages vary by version; safe to continue.
+      console.warn("supabase id lookup:", error.message ?? error);
+    }
+    if (data) {
+      project.value = normalizeRow(data);
+      loading.value = false;
+      return;
+    }
+
+    // 3) Try Supabase by slug
+    ({ data, error } = await supabase
+      .from("projects")
+      .select("id,slug,title,description,alt,cover_image,images,tags")
+      .eq("slug", identifier)
+      .single());
+
+    if (error) {
+      console.warn("supabase slug lookup:", error.message ?? error);
+    }
+    if (data) {
+      project.value = normalizeRow(data);
+      loading.value = false;
+      return;
+    }
+
+    // Not found anywhere
+    loadError.value = "Project not found.";
+  } catch (err) {
+    console.error("loadProject error", err);
+    loadError.value = err?.message ?? "Failed to load project";
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(loadProject);
 </script>
 
 <template>
@@ -28,6 +135,8 @@ const project = computed(() => projects.find((p) => p.id === projectId));
     </router-link>
   </section>
 
+  <p v-else-if="loading">Loading…</p>
+  <p v-else-if="loadError">{{ loadError }}</p>
   <p v-else>Project not found.</p>
 </template>
 
