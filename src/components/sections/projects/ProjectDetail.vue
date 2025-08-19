@@ -3,6 +3,7 @@ import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
 
 import projects from "@/data/projectData";
+import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
 import { supabase } from "@/supabase.js";
@@ -122,7 +123,10 @@ onMounted(loadProject);
   <section class="project-detail" v-if="project">
     <h1 class="project-title">{{ project.title }}</h1>
 
-    <Carousel :project="project" />
+    <Carousel v-if="project.images.length > 0" :project="project" />
+    <div class="image-container" v-else>
+      <img :src="projectDefaultImg" alt="project default image" class="project-image" />
+    </div>
 
     <p class="description">{{ project.description }}</p>
 
@@ -184,5 +188,29 @@ onMounted(loadProject);
   color: #111;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.image-container {
+  width: 100%;
+  max-width: 100%;
+  height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.project-image {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.project-image:hover {
+  transform: scale(1.02);
 }
 </style>

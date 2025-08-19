@@ -245,7 +245,7 @@ async function confirmDelete() {
 
   try {
     if (project.cover_image) {
-      const ok = await removeStorageObject(p.cover_image);
+      const ok = await removeStorageObject(project.cover_image);
       if (!ok) {
         toast.warning(
           "Failed to delete some files from storage (see console).",
@@ -253,8 +253,8 @@ async function confirmDelete() {
         console.warn("Failed to remove cover:", project.cover_image);
       }
     }
-    if (Array.isArray(p.images) && p.images.length) {
-      for (const url of p.images) {
+    if (Array.isArray(project.images) && project.images.length) {
+      for (const url of project.images) {
         if (!url) continue;
         const ok = await removeStorageObject(url);
         if (!ok) console.warn("Failed to remove image:", url);
@@ -267,7 +267,7 @@ async function confirmDelete() {
       .eq("id", project.id);
     if (error) throw error;
 
-    projects.value = projects.value.filter((x) => x.id !== project.id);
+    projects.value = projects.value.filter((p) => p.id !== project.id);
     totalItems.value = Math.max(0, totalItems.value - 1);
 
     if (projects.value.length === 0 && currentPage.value > 1) {

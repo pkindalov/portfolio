@@ -328,10 +328,6 @@ async function handleCreate() {
 
 <template>
   <div class="admin-card admin-wrap">
-    <div class="admin-header">
-      <h3 class="section-title no-margin">New Project</h3>
-    </div>
-
     <div class="form-group">
       <label for="title">Title</label>
       <input
