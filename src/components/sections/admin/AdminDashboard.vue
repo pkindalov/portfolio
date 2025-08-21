@@ -1,41 +1,37 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import { useRouter } from "vue-router";
+import { ref, onMounted, onUnmounted, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import { useToast } from "vue-toastification";
-import { supabase } from "@/supabase.js";
+import { supabase } from "@/supabase";
+import { useAuthStore } from "@/stores/auth";
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToast();
+const auth = useAuthStore();
 
-const BUCKET = "project-images";
-
-// projects count state
 const projectsCount = ref(null);
 const loadingCount = ref(false);
+const lastError = ref(null);
 
-// navigation
-function goToProjects() {
-  router.push("/admin/projects");
-}
-function goCreate() {
-  router.push("/admin/create-project");
-}
-
-/** Fetch total number of projects (lightweight).
- * Uses supabase head:true to only fetch count where supported.
- */
 async function fetchProjectsCount() {
+  lastError.value = null;
+  // guard so UI doesn't get stuck on "Loading…" when auth is transiently missing
+  if (!auth.user) {
+    projectsCount.value = null;
+    loadingCount.value = false;
+    return;
+  }
   loadingCount.value = true;
   try {
-    // request head to get only count (no rows)
-    const { error, count } = await supabase
-      .from("projects")
-      .select("*", { head: true, count: "exact" });
-
+    // request count in a robust way and log response
+    const { data, error, count } = await supabase.from("projects").select("id", { count: "exact" }).limit(0);
+    console.debug("[dashboard] count response", { data, error, count });
     if (error) throw error;
     projectsCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
-    console.error("Failed to fetch projects count:", err);
+    console.error("[dashboard] Failed to fetch projects count:", err);
+    lastError.value = err?.message || String(err);
     toast.warning("Could not load projects count (see console).");
     projectsCount.value = null;
   } finally {
@@ -43,142 +39,80 @@ async function fetchProjectsCount() {
   }
 }
 
-// initial fetch when component mounts
-onMounted(() => {
-  fetchProjectsCount();
+function handleVisibility() {
+  if (document.visibilityState === "visible") {
+    fetchProjectsCount();
+  }
+}
 
-  // refresh count when navigation returns to the admin dashboard
-  // (e.g. after user creates/edits a project and navigates back)
-  // router.afterEach returns an unregister function in Vue Router v4,
-  // but guard against undefined just in case.
-  const unregister = router.afterEach((to /*, from */) => {
-    // adjust the path(s) according to your routes
-    if (to.path === "/admin" || to.path === "/admin/dashboard") {
-      fetchProjectsCount();
-    }
-    // also refresh if user opens the main projects listing
-    if (to.path === "/admin/projects") {
-      fetchProjectsCount();
-    }
+let unregisterAfterEach;
+function setupRouteRefresh() {
+  unregisterAfterEach = router.afterEach((to) => {
+    if (to.path === "/admin/dashboard" || to.path === "/admin/projects") fetchProjectsCount();
   });
+}
 
-  // cleanup on unmount
-  onUnmounted(() => {
-    if (typeof unregister === "function") unregister();
-  });
+onMounted(async () => {
+  // ensure auth initialized (main.js already ran it, but be defensive)
+  if (!auth.initialized) await auth.init();
+  await fetchProjectsCount();
+
+  setupRouteRefresh();
+  document.addEventListener("visibilitychange", handleVisibility);
 });
+
+onUnmounted(() => {
+  unregisterAfterEach?.();
+  document.removeEventListener("visibilitychange", handleVisibility);
+});
+
+// re-fetch when auth changes (login / logout)
+watch(
+    () => [auth.initialized, auth.user?.id, auth.isAdmin],
+    () => {
+      fetchProjectsCount();
+    }
+);
 </script>
 
 <template>
   <div class="admin-wrap">
     <div class="admin-card dashboard-overview">
       <h3 class="section-title">Admin Dashboard</h3>
-      <p class="muted subheading">
-        Quick access to admin areas. Click a card to manage that section.
-      </p>
+      <p class="muted subheading">Quick access to admin areas.</p>
 
       <div class="cards-grid">
-        <!-- Projects card (clickable + keyboard accessible) -->
-        <button
-          class="area-card"
-          @click="goToProjects"
-          @keydown.enter.prevent="goToProjects"
-          @keydown.space.prevent="goToProjects"
-          aria-label="Manage projects"
-          title="Open Projects management"
-        >
+        <div class="area-card" role="button" @click="$router.push('/admin/projects')">
           <div class="area-card-body">
-            <div class="area-icon" aria-hidden="true">📁</div>
-
+            <div class="area-icon">📁</div>
             <div class="area-main">
               <div class="area-row">
                 <h4 class="area-title">Projects</h4>
-
                 <div class="projects-meta">
                   <div class="projects-count" aria-live="polite">
                     <small v-if="loadingCount" class="muted">Loading…</small>
-                    <small v-else-if="projectsCount === null" class="muted"
-                      >—</small
-                    >
-                    <small v-else class="muted">
-                      {{ projectsCount }} project{{
-                        projectsCount === 1 ? "" : "s"
-                      }}
-                    </small>
+                    <small v-else-if="projectsCount === null" class="muted">—</small>
+                    <small v-else class="muted">{{ projectsCount }} project{{ projectsCount === 1 ? "" : "s" }}</small>
                   </div>
-
-                  <!-- refresh icon -->
-                  <button
-                    class="icon-button"
-                    @click.stop="fetchProjectsCount"
-                    :disabled="loadingCount"
-                    aria-label="Refresh projects count"
-                    title="Refresh projects count"
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M21 12a9 9 0 10-3.16 6.04"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                      <path
-                        d="M21 3v6h-6"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
+                  <button class="icon-button" @click.stop="fetchProjectsCount" :disabled="loadingCount" aria-label="Refresh projects count">🔄</button>
                 </div>
               </div>
-
-              <p class="area-desc muted">
-                Create, edit, and remove portfolio projects.
-              </p>
+              <p class="area-desc muted">Create, edit, and remove portfolio projects.</p>
             </div>
           </div>
-
           <div class="area-footer">
             <div class="footer-left muted">Manage projects →</div>
-
-            <!-- Quick create CTA with tooltip via title attribute -->
-            <button
-              class="quick-create"
-              @click.stop="goCreate"
-              title="Quick create a new project"
-              aria-label="Quick create project"
-            >
-              + Create
-            </button>
+            <button class="quick-create" @click.stop="$router.push('/admin/create-project')">+ Create</button>
           </div>
-        </button>
-
-        <!-- Placeholder future card -->
-        <div class="area-card disabled" aria-disabled="true">
-          <div class="area-card-body">
-            <div class="area-icon">✍️</div>
-            <div>
-              <h4 class="area-title">Blog (coming soon)</h4>
-              <p class="area-desc muted">
-                Draft posts, manage categories and comments.
-              </p>
-            </div>
-          </div>
-          <div class="area-footer muted">Not implemented</div>
         </div>
       </div>
+
+      <div v-if="lastError" style="margin-top:1rem;color:tomato">Error: {{ lastError }}</div>
     </div>
   </div>
 </template>
+
+
 
 <style scoped>
 .admin-wrap {

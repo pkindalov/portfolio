@@ -1,28 +1,28 @@
 <script setup>
-import { reactive, ref } from 'vue'
-import  {supabase} from "@/supabase.js";
-import router from "@/router/index.js";
+import { reactive, ref } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
 
-const form = reactive({
-  email: '',
-  password: '',
-})
-const error = ref('')
+const auth = useAuthStore();
+const router = useRouter();
+const route = useRoute();
+
+const form = reactive({ email: "", password: "" });
+const error = ref("");
+const loading = ref(false);
 
 async function login() {
-  error.value = '' // reset error
-
-  const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
-    email: form.email,
-    password: form.password,
-  })
-
-  if (supabaseError) {
-    error.value = supabaseError.message || 'Failed to login'
-  } else {
-    error.value = ''
-    router.push('/');
-    // TODO: Redirect or set logged-in state, e.g. router.push or emit event
+  error.value = "";
+  loading.value = true;
+  try {
+    await auth.signIn(form.email, form.password);
+    const redirect = route.query.redirect || "/admin/dashboard";
+    router.push(redirect);
+  } catch (e) {
+    console.error("[login] error", e);
+    error.value = e?.message || "Failed to log in";
+  } finally {
+    loading.value = false;
   }
 }
 </script>
@@ -31,37 +31,16 @@ async function login() {
   <div class="admin-page">
     <div class="admin-card">
       <h2 class="section-title">Admin Login</h2>
-
       <form @submit.prevent="login" class="admin-form" novalidate>
-        <div class="form-group">
-          <label for="email">Email</label>
-          <input
-              id="email"
-              v-model="form.email"
-              type="email"
-              required
-              autocomplete="username"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input
-              id="password"
-              v-model="form.password"
-              type="password"
-              required
-              autocomplete="current-password"
-          />
-        </div>
-
-        <button type="submit" class="primary-button">Log In</button>
-
+        <div class="form-group"><label for="email">Email</label><input id="email" v-model="form.email" type="email" required autocomplete="username" /></div>
+        <div class="form-group"><label for="password">Password</label><input id="password" v-model="form.password" type="password" required autocomplete="current-password" /></div>
+        <button type="submit" class="primary-button" :disabled="loading">{{ loading ? "Logging in…" : "Log In"}}</button>
         <p v-if="error" class="error server-error">{{ error }}</p>
       </form>
     </div>
   </div>
 </template>
+
 
 <style scoped>
 /* page layout */

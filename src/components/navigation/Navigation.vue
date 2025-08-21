@@ -1,150 +1,50 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { supabase } from "@/supabase.js";
+import { useAuthStore } from "@/stores/auth";
 
 const route = useRoute();
 const router = useRouter();
+const auth = useAuthStore();
 
 const menuOpen = ref(false);
-function toggleMobileMenu() {
-  menuOpen.value = !menuOpen.value;
-}
-function closeMobileMenu() {
-  menuOpen.value = false;
-  adminDropdownOpen.value = false;
+const adminDropdownOpen = ref(false);
+const adminDropdownRef = ref(null);
+
+function toggleMobileMenu() { menuOpen.value = !menuOpen.value; }
+function closeMobileMenu() { menuOpen.value = false; adminDropdownOpen.value = false; }
+function toggleAdminDropdown(evt) { evt?.stopPropagation?.(); adminDropdownOpen.value = !adminDropdownOpen.value; }
+function closeAdminDropdown() { adminDropdownOpen.value = false; }
+
+function handleDocumentClick(e) {
+  if (adminDropdownOpen.value && adminDropdownRef.value && !adminDropdownRef.value.contains(e.target)) {
+    closeAdminDropdown();
+  }
 }
 
 const scrolled = ref(false);
-const activeSection = ref("");
-function handleScroll() {
-  scrolled.value = window.scrollY > 50;
-  if (route.path === "/") {
-    const offset = window.scrollY + 200;
-    document.querySelectorAll("section[id]").forEach((sec) => {
-      const top = sec.offsetTop;
-      const bottom = top + sec.offsetHeight;
-      activeSection.value =
-        offset >= top && offset < bottom ? sec.id : activeSection.value;
-    });
-  }
-}
+function handleScroll() { scrolled.value = window.scrollY > 50; }
+
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);
+  document.addEventListener("click", handleDocumentClick);
   handleScroll();
 });
 onUnmounted(() => {
   window.removeEventListener("scroll", handleScroll);
-});
-
-function isActiveRoute(path) {
-  return route.path === path;
-}
-function scrollTo(selector) {
-  closeMobileMenu();
-  const el = document.querySelector(selector);
-  if (el) window.scrollTo({ top: el.offsetTop - 80, behavior: "smooth" });
-}
-
-const adminDropdownOpen = ref(false);
-function toggleAdminDropdown(evt) {
-  if (evt && evt.stopPropagation) evt.stopPropagation();
-  adminDropdownOpen.value = !adminDropdownOpen.value;
-}
-function closeAdminDropdown() {
-  adminDropdownOpen.value = false;
-}
-const adminDropdownRef = ref(null);
-function handleDocumentClick(e) {
-  if (
-    adminDropdownOpen.value &&
-    adminDropdownRef.value &&
-    !adminDropdownRef.value.contains(e.target)
-  ) {
-    closeAdminDropdown();
-  }
-}
-
-const user = ref(null); // null when not signed-in; otherwise { id, email, role: 'admin'|'user', ... }
-let authSubscription = null;
-
-async function fetchProfile(userId) {
-  if (!userId) return null;
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, full_name, is_admin")
-    .eq("id", userId)
-    .single();
-  if (error) {
-    console.warn("fetchProfile error", error);
-    return null;
-  }
-  return data;
-}
-
-async function setUserFromSession(session) {
-  if (!session?.user) {
-    user.value = null;
-    return;
-  }
-  const u = session.user;
-  user.value = {
-    id: u.id,
-    email: u.email,
-    role: "user",
-    loadingProfile: true,
-    raw: u,
-  };
-  const profile = await fetchProfile(u.id);
-  if (profile) {
-    user.value = {
-      id: u.id,
-      email: u.email,
-      full_name: profile.full_name || null,
-      role: profile.is_admin ? "admin" : "user",
-      raw: u,
-    };
-  } else {
-    user.value = { id: u.id, email: u.email, role: "user", raw: u };
-  }
-}
-
-onMounted(async () => {
-  try {
-    const { data } = await supabase.auth.getSession();
-    await setUserFromSession(data?.session);
-  } catch (err) {
-    console.error("getSession error", err);
-    user.value = null;
-  }
-
-  const { data: subscription } = supabase.auth.onAuthStateChange(
-    (event, session) => {
-      setUserFromSession(session);
-    },
-  );
-  authSubscription = subscription;
-  document.addEventListener("click", handleDocumentClick);
-});
-
-onUnmounted(() => {
-  if (authSubscription && typeof authSubscription.unsubscribe === "function") {
-    authSubscription.unsubscribe();
-  }
   document.removeEventListener("click", handleDocumentClick);
 });
 
+function isActiveRoute(path) { return route.path === path; }
+
+const isAdmin = computed(() => !!auth.isAdmin);
+const displayName = computed(() => auth.profile?.full_name || auth.user?.email || "Admin");
+
 async function exitAdmin() {
-  try {
-    await supabase.auth.signOut();
-  } catch (err) {
-    console.error("signOut error", err);
-  } finally {
-    user.value = null;
-    closeAdminDropdown();
-    closeMobileMenu();
-    router.push("/");
-  }
+  await auth.signOut();
+  closeAdminDropdown();
+  closeMobileMenu();
+  router.replace({ name: "Home" });
 }
 </script>
 
@@ -160,168 +60,55 @@ async function exitAdmin() {
       </router-link>
 
       <nav class="nav-links">
-        <router-link
-          to="/"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/') }"
-          >Home</router-link
-        >
-        <router-link
-          to="/projects"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/projects') }"
-          >Projects</router-link
-        >
-        <router-link
-          to="/skills"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/skills') }"
-          >Skills</router-link
-        >
-        <router-link
-          to="/about"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/about') }"
-          >About</router-link
-        >
-        <router-link
-          to="/contact"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/contact') }"
-          >Contact</router-link
-        >
+        <router-link to="/" class="nav-link" :class="{ active: isActiveRoute('/') }">Home</router-link>
+        <router-link to="/projects" class="nav-link" :class="{ active: isActiveRoute('/projects') }">Projects</router-link>
+        <router-link to="/skills" class="nav-link" :class="{ active: isActiveRoute('/skills') }">Skills</router-link>
+        <router-link to="/about" class="nav-link" :class="{ active: isActiveRoute('/about') }">About</router-link>
+        <router-link to="/contact" class="nav-link" :class="{ active: isActiveRoute('/contact') }">Contact</router-link>
 
         <div
-          v-if="user && user.role === 'admin'"
-          ref="adminDropdownRef"
-          class="nav-link admin-dropdown"
-          :class="{ active: adminDropdownOpen }"
-          @click.stop="toggleAdminDropdown"
-          style="position: relative; cursor: pointer"
+            v-if="isAdmin"
+            ref="adminDropdownRef"
+            class="nav-link admin-dropdown"
+            :class="{ active: adminDropdownOpen }"
+            @click.stop="toggleAdminDropdown"
+            style="position: relative; cursor: pointer"
         >
-          Admin ▼
+          {{ displayName }} ▼
           <div
-            v-show="adminDropdownOpen"
-            class="dropdown-menu"
-            @click.stop
-            style="
-              position: absolute;
-              top: 100%;
-              left: 0;
-              background: white;
-              border: 1px solid #ddd;
-              box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-              min-width: 150px;
-              z-index: 2000;
-            "
+              v-show="adminDropdownOpen"
+              class="dropdown-menu"
+              @click.stop
+              style="position: absolute; top: 100%; left: 0; background: white; border: 1px solid #ddd; box-shadow: 0 4px 8px rgba(0,0,0,.1); min-width: 150px; z-index: 2000;"
           >
-            <router-link
-              to="/admin/dashboard"
-              class="dropdown-item"
-              @click="
-                closeMobileMenu();
-                closeAdminDropdown();
-              "
-              style="
-                display: block;
-                padding: 0.5rem 1rem;
-                color: #333;
-                text-decoration: none;
-              "
-              >Dashboard</router-link
-            >
-<!--            <router-link-->
-<!--              to="/admin/users"-->
-<!--              class="dropdown-item"-->
-<!--              @click="-->
-<!--                closeMobileMenu();-->
-<!--                closeAdminDropdown();-->
-<!--              "-->
-<!--              style="-->
-<!--                display: block;-->
-<!--                padding: 0.5rem 1rem;-->
-<!--                color: #333;-->
-<!--                text-decoration: none;-->
-<!--              "-->
-<!--              >Manage Users</router-link-->
-<!--            >-->
-            <hr style="margin: 0.5rem 0" />
-            <button
-              @click="exitAdmin"
-              style="
-                width: 100%;
-                padding: 0.5rem 1rem;
-                border: none;
-                background: #f44336;
-                color: white;
-                cursor: pointer;
-                font-weight: 600;
-              "
-            >
-              Exit Admin
-            </button>
+            <router-link to="/admin/dashboard" class="dropdown-item" @click="closeMobileMenu(); closeAdminDropdown()" style="display:block;padding:.5rem 1rem;color:#333;text-decoration:none;">Dashboard</router-link>
+            <hr style="margin:.5rem 0" />
+            <button @click="exitAdmin" style="width:100%;padding:.5rem 1rem;border:none;background:#f44336;color:#fff;cursor:pointer;font-weight:600;">Exit Admin</button>
           </div>
         </div>
       </nav>
 
-      <button class="cta-button" @click="$router.push('/contact')">
-        Get in Touch
-      </button>
+      <button class="cta-button" @click="$router.push('/contact')">Get in Touch</button>
 
-      <button
-        class="mobile-menu-button"
-        :class="{ active: menuOpen }"
-        @click="toggleMobileMenu"
-        aria-label="Toggle menu"
-      >
+      <button class="mobile-menu-button" :class="{ active: menuOpen }" @click="toggleMobileMenu" aria-label="Toggle menu">
         <span></span><span></span><span></span>
       </button>
 
       <div :class="['mobile-menu', { active: menuOpen }]">
-        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu"
-          >Home</router-link
-        >
-        <router-link
-          to="/projects"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
-          >Projects</router-link
-        >
-        <router-link
-          to="/skills"
-          class="mobile-nav-link"
-          :class="{ active: isActiveRoute('/skills') }"
-          @click="closeMobileMenu"
-          >Skills</router-link
-        >
-        <router-link
-          to="/about"
-          class="mobile-nav-link"
-          :class="{ active: isActiveRoute('/about') }"
-          @click="closeMobileMenu"
-          >About</router-link
-        >
-        <router-link
-          to="/contact"
-          class="mobile-nav-link"
-          :class="{ active: isActiveRoute('/contact') }"
-          @click="closeMobileMenu"
-          >Contact</router-link
-        >
-        <router-link
-          v-if="user && user.role === 'admin'"
-          to="/admin/dashboard"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
-          >Admin Dashboard</router-link
-        >
+        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu">Home</router-link>
+        <router-link to="/projects" class="mobile-nav-link" @click="closeMobileMenu">Projects</router-link>
+        <router-link to="/skills" class="mobile-nav-link" @click="closeMobileMenu">Skills</router-link>
+        <router-link to="/about" class="mobile-nav-link" @click="closeMobileMenu">About</router-link>
+        <router-link to="/contact" class="mobile-nav-link" @click="closeMobileMenu">Contact</router-link>
+        <router-link v-if="isAdmin" to="/admin/dashboard" class="mobile-nav-link" @click="closeMobileMenu">Admin Dashboard</router-link>
       </div>
     </div>
   </header>
 </template>
 
+
 <style scoped>
-/* Navbar */
+/* (your styles unchanged) */
 .navbar {
   position: fixed;
   top: 0;
@@ -529,7 +316,6 @@ async function exitAdmin() {
 
 .admin-dropdown {
   user-select: none;
-  /* Make it look like other nav links */
   color: var(--text-light);
   font-weight: 500;
   margin-left: 1rem;
@@ -540,7 +326,6 @@ async function exitAdmin() {
   color: var(--text-dark);
 }
 
-/* Dropdown item hover */
 .dropdown-menu .dropdown-item:hover {
   background-color: var(--primary-color);
   color: white !important;
