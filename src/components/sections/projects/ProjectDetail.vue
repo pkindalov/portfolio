@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import {ref, onMounted, computed} from "vue";
 import { useRoute } from "vue-router";
 
 import projects from "@/data/projectData";
@@ -7,6 +7,7 @@ import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
 import { supabase } from "@/supabase.js";
+import {useAuthStore} from "@/stores/auth.js";
 
 const route = useRoute();
 const identifier = route.params.id; // could be numeric id, uuid, or slug
@@ -14,6 +15,9 @@ const identifier = route.params.id; // could be numeric id, uuid, or slug
 const project = ref(null);
 const loading = ref(false);
 const loadError = ref(null);
+
+const auth = useAuthStore();
+const isAdmin = computed(() => auth.isAdmin);
 
 function normalizeRow(row) {
   // normalize DB row to the shape used by your local projectData items
@@ -125,7 +129,7 @@ onMounted(loadProject);
 
     <Carousel v-if="project.images.length > 0" :project="project" />
     <div class="image-container" v-else>
-      <img :src="projectDefaultImg" alt="project default image" class="project-image" />
+      <img :src="project?.cover_image ? project?.cover_image : projectDefaultImg" alt="project default image" class="project-image" />
     </div>
 
     <p class="description">{{ project.description }}</p>
@@ -136,6 +140,10 @@ onMounted(loadProject);
 
     <router-link to="/projects" class="back-button">
       ← Back to Projects
+    </router-link>
+
+    <router-link v-if="isAdmin" :to="`/admin/projects/${project.id}/edit`" class="back-button">
+      Edit
     </router-link>
   </section>
 
