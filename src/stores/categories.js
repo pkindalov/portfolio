@@ -4,22 +4,49 @@ import { supabase } from "@/supabase";
 
 export const useCategoriesStore = defineStore("categories", {
   state: () => ({
-    categories: [],
+    categories: [], // current page rows
     loading: false,
     error: null,
+    page: 1,
+    perPage: 10,
+    total: 0, // total rows in table
   }),
+  getters: {
+    totalPages: (state) =>
+      Math.max(1, Math.ceil((state.total ?? 0) / state.perPage)),
+    from() {
+      return (this.page - 1) * this.perPage + 1;
+    },
+    to() {
+      return Math.min(this.page * this.perPage, this.total);
+    },
+  },
   actions: {
-    async fetchAll() {
+    // page: 1-based, perPage default 10
+    async fetchAll(page = 1, perPage = 10) {
       this.loading = true;
       this.error = null;
       try {
-        const { data, error } = await supabase
+        // normalize args into integers
+        page = Math.max(1, Number(page) || 1);
+        perPage = Math.max(1, Number(perPage) || 10);
+
+        const from = (page - 1) * perPage;
+        const to = page * perPage - 1;
+
+        const { data, error, count } = await supabase
           .from("project_categories")
-          .select("id,name")
-          .order("name", { ascending: true });
+          .select("id,name", { count: "exact" })
+          .order("name", { ascending: true })
+          .range(from, to);
+
         if (error) throw error;
+
         this.categories = data ?? [];
-        return { data };
+        this.page = page;
+        this.perPage = perPage;
+        this.total = typeof count === "number" ? count : data?.length ?? 0;
+        return { data, count: this.total };
       } catch (err) {
         this.error = err?.message ?? String(err);
         return { error: this.error };
@@ -38,7 +65,8 @@ export const useCategoriesStore = defineStore("categories", {
           .select()
           .single();
         if (error) throw error;
-        if (data) this.categories.push(data);
+        // refresh current page (new item may affect ordering/pagination)
+        await this.fetchAll(this.page, this.perPage);
         return { data };
       } catch (err) {
         this.error = err?.message ?? String(err);
@@ -59,8 +87,8 @@ export const useCategoriesStore = defineStore("categories", {
           .select()
           .single();
         if (error) throw error;
-        const idx = this.categories.findIndex((c) => c.id === id);
-        if (idx !== -1) this.categories.splice(idx, 1, data);
+        // refresh current page to ensure ordering consistency
+        await this.fetchAll(this.page, this.perPage);
         return { data };
       } catch (err) {
         this.error = err?.message ?? String(err);
@@ -70,29 +98,24 @@ export const useCategoriesStore = defineStore("categories", {
       }
     },
 
-    // remove with safety check for existing projects referencing this category
+    // safe remove (keeps previous behavior: checks projects first)
     async remove(id) {
       this.loading = true;
       this.error = null;
       try {
-        // quick check: are there any projects that reference this category?
-        // we limit to 1 row (we only need to know if any exist)
         const { data: refs, error: refsErr } = await supabase
           .from("projects")
           .select("id")
           .eq("category_id", id)
           .limit(1);
         if (refsErr) throw refsErr;
-
         if (Array.isArray(refs) && refs.length > 0) {
           const message =
             "Category is in use by one or more projects. Reassign or remove those projects before deleting this category.";
           this.error = message;
-          // return an object shaped similar to supabase responses
           return { error: { message } };
         }
 
-        // safe to delete
         const { data, error } = await supabase
           .from("project_categories")
           .delete()
@@ -101,7 +124,14 @@ export const useCategoriesStore = defineStore("categories", {
           .single();
         if (error) throw error;
 
-        this.categories = this.categories.filter((c) => c.id !== id);
+        // If deletion causes current page to become empty (e.g. last item on last page),
+        // move back one page (but at least 1), then refresh.
+        const newTotal = Math.max(0, (this.total || 0) - 1);
+        const newTotalPages = Math.max(1, Math.ceil(newTotal / this.perPage));
+        if (this.page > newTotalPages) {
+          this.page = newTotalPages;
+        }
+        await this.fetchAll(this.page, this.perPage);
         return { data };
       } catch (err) {
         this.error = err?.message ?? String(err);
@@ -109,6 +139,16 @@ export const useCategoriesStore = defineStore("categories", {
       } finally {
         this.loading = false;
       }
+    },
+
+    // convenience helpers for UI controls:
+    async goToPage(page) {
+      return this.fetchAll(page, this.perPage);
+    },
+    async setPerPage(perPage) {
+      this.perPage = perPage;
+      this.page = 1;
+      return this.fetchAll(this.page, this.perPage);
     },
   },
 });

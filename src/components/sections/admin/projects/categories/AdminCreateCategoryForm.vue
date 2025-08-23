@@ -22,6 +22,7 @@
     <!-- quick list of existing categories with Edit/Delete -->
     <div v-if="categoryList.length" class="list">
       <h2>Existing categories</h2>
+
       <ul>
         <li v-for="c in categoryList" :key="c.id" class="category-row">
           <template v-if="editingId === c.id">
@@ -47,6 +48,48 @@
           </template>
         </li>
       </ul>
+
+      <!-- pagination controls -->
+      <div
+        class="pagination"
+        v-if="categoriesStore.total > categoriesStore.perPage"
+      >
+        <div class="page-info">
+          Showing {{ categoriesStore.from }}–{{ categoriesStore.to }} of
+          {{ categoriesStore.total }}
+        </div>
+
+        <div class="controls">
+          <button @click="prevPage" :disabled="categoriesStore.page <= 1">
+            Prev
+          </button>
+
+          <button
+            v-for="p in pageNumbers"
+            :key="p"
+            @click="goToPage(p)"
+            :class="{ active: p === categoriesStore.page }"
+          >
+            {{ p }}
+          </button>
+
+          <button
+            @click="nextPage"
+            :disabled="categoriesStore.page >= totalPages"
+          >
+            Next
+          </button>
+
+          <label class="perpage">
+            Per page
+            <select v-model.number="perPageLocal" @change="changePerPage">
+              <option :value="5">5</option>
+              <option :value="10">10</option>
+              <option :value="20">20</option>
+            </select>
+          </label>
+        </div>
+      </div>
     </div>
 
     <!-- Delete confirmation modal -->
@@ -87,7 +130,7 @@ import { useCategoriesStore } from "@/stores/categories";
 
 const auth = useAuthStore();
 const router = useRouter();
-const categories = useCategoriesStore();
+const categoriesStore = useCategoriesStore();
 
 const name = ref("");
 const saving = ref(false);
@@ -104,8 +147,24 @@ const showDeleteModal = ref(false);
 const pendingDeleteCat = ref(null);
 const deleteLoading = ref(false);
 
-const categoryList = computed(() => categories.categories ?? []);
+const categoryList = computed(() => categoriesStore.categories ?? []);
 const isAdmin = computed(() => auth.isAdmin);
+
+// pagination helpers
+const perPageLocal = ref(categoriesStore.perPage);
+const totalPages = computed(() => categoriesStore.totalPages);
+const pageNumbers = computed(() => {
+  const pages = [];
+  const total = totalPages.value;
+  const current = categoriesStore.page;
+  // simple page window of max 7 items (can be adjusted)
+  const maxButtons = 7;
+  let start = Math.max(1, current - Math.floor(maxButtons / 2));
+  let end = Math.min(total, start + maxButtons - 1);
+  if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
+  for (let p = start; p <= end; p++) pages.push(p);
+  return pages;
+});
 
 onMounted(async () => {
   if (!auth.initialized) {
@@ -114,7 +173,8 @@ onMounted(async () => {
   if (!isAdmin.value) {
     return router.replace({ name: "Home" });
   }
-  await categories.fetchAll();
+  // initial load (uses store.page/perPage defaults)
+  await categoriesStore.fetchAll(categoriesStore.page, categoriesStore.perPage);
 });
 
 async function onSubmit() {
@@ -128,7 +188,7 @@ async function onSubmit() {
 
   saving.value = true;
   try {
-    const { data, error: err } = await categories.create(trimmed);
+    const { data, error: err } = await categoriesStore.create(trimmed);
     if (err) {
       error.value = err?.message ?? String(err);
       return;
@@ -170,7 +230,7 @@ async function saveEdit(id) {
   }
   editSaving.value = true;
   try {
-    const { data, error: err } = await categories.update(id, trimmed);
+    const { data, error: err } = await categoriesStore.update(id, trimmed);
     if (err) {
       rowError.value = err?.message ?? String(err);
       return;
@@ -203,16 +263,14 @@ async function doDelete() {
   rowError.value = null;
   deleteLoadingId.value = pendingDeleteCat.value.id;
   try {
-    const { data, error: err } = await categories.remove(
+    const { data, error: err } = await categoriesStore.remove(
       pendingDeleteCat.value.id,
     );
     if (err) {
-      // categories.remove returns { error: { message } } when blocked
       const msg = err.message ?? err;
       rowError.value = msg;
       return;
     }
-    // success: modal closes, pending cleared
     showDeleteModal.value = false;
     pendingDeleteCat.value = null;
   } catch (e) {
@@ -222,9 +280,27 @@ async function doDelete() {
     deleteLoadingId.value = null;
   }
 }
+
+/* --- pagination controls --- */
+function prevPage() {
+  if (categoriesStore.page <= 1) return;
+  categoriesStore.goToPage(categoriesStore.page - 1);
+}
+function nextPage() {
+  if (categoriesStore.page >= totalPages.value) return;
+  categoriesStore.goToPage(categoriesStore.page + 1);
+}
+function goToPage(p) {
+  if (p === categoriesStore.page) return;
+  categoriesStore.goToPage(p);
+}
+function changePerPage() {
+  categoriesStore.setPerPage(perPageLocal.value);
+}
 </script>
 
 <style scoped>
+/* (styles mostly same as before) */
 .admin-create-category {
   padding: 1.5rem;
   max-width: 700px;
@@ -234,7 +310,6 @@ h1,
 h2 {
   padding-bottom: 2rem;
 }
-
 .form {
   display: flex;
   flex-direction: column;
@@ -252,7 +327,6 @@ input[type="text"],
   border-radius: 6px;
   border: 1px solid #ddd;
 }
-
 .actions {
   display: flex;
   gap: 0.5rem;
@@ -334,5 +408,38 @@ button[disabled] {
   display: flex;
   gap: 0.5rem;
   margin-top: 1rem;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #eee;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.controls button {
+  min-width: 36px;
+}
+.controls button.active {
+  background: #111;
+  color: #fff;
+}
+.perpage {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 1rem;
+}
+.page-info {
+  font-size: 0.95rem;
+  color: #555;
 }
 </style>
