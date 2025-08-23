@@ -1,5 +1,5 @@
 <script setup>
-import {ref, onMounted, computed} from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRoute } from "vue-router";
 
 import projects from "@/data/projectData";
@@ -7,7 +7,7 @@ import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
 import { supabase } from "@/supabase.js";
-import {useAuthStore} from "@/stores/auth.js";
+import { useAuthStore } from "@/stores/auth.js";
 
 const route = useRoute();
 const identifier = route.params.id; // could be numeric id, uuid, or slug
@@ -20,8 +20,13 @@ const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
 function normalizeRow(row) {
-  // normalize DB row to the shape used by your local projectData items
-  // Keep both `images` array and `img` (cover) for compatibility with Carousel
+  // handle related category returned by PostgREST/Supabase (array or object)
+  const relatedCat =
+      row.project_categories &&
+      (Array.isArray(row.project_categories)
+          ? row.project_categories[0]
+          : row.project_categories);
+
   return {
     id: row.id,
     slug: row.slug,
@@ -29,13 +34,19 @@ function normalizeRow(row) {
     description: row.description,
     alt: row.alt ?? row.title ?? "",
     cover_image: row.cover_image ?? null,
-    img:
-      row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
+    img: row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
     images: Array.isArray(row.images) ? row.images : [],
     tags: Array.isArray(row.tags) ? row.tags : [],
     _source: "supabase",
+    category: {
+      id: row.category_id ?? null,
+      name: relatedCat?.name ?? row.category_name ?? null,
+    },
   };
 }
+
+const selectWithCategory =
+    "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
 
 async function loadProject() {
   loading.value = true;
@@ -55,8 +66,8 @@ async function loadProject() {
 
     if (!Number.isNaN(maybeNumber)) {
       found =
-        projects.find((p) => p.id === maybeNumber) ||
-        projects.find((p) => String(p.id) === String(identifier));
+          projects.find((p) => p.id === maybeNumber) ||
+          projects.find((p) => String(p.id) === String(identifier));
     }
 
     if (!found) {
@@ -64,12 +75,16 @@ async function loadProject() {
     }
 
     if (found) {
-      // normalize local shape to ensure `images` and `img` exist
+      // normalize local shape to ensure `images`, `img`, and category exist
       project.value = {
         ...found,
         images: found.images ?? [],
         img: found.img ?? found.cover_image ?? found.images?.[0] ?? null,
         _source: "local",
+        category: {
+          id: found.category_id ?? null,
+          name: found.category_name ?? found.category ?? null,
+        },
       };
       loading.value = false;
       return;
@@ -77,15 +92,12 @@ async function loadProject() {
 
     // 2) Try Supabase by id (works for UUID or numeric string)
     let { data, error } = await supabase
-      .from("projects")
-      .select("id,slug,title,description,alt,cover_image,images,tags")
-      .eq("id", identifier)
-      .single();
+        .from("projects")
+        .select(selectWithCategory)
+        .eq("id", identifier)
+        .single();
 
     if (error) {
-      // if error is "Results contain 0 rows" we ignore and try slug next.
-      // Otherwise log for debugging and continue to slug attempt.
-      // Supabase error codes/messages vary by version; safe to continue.
       console.warn("supabase id lookup:", error.message ?? error);
     }
     if (data) {
@@ -96,10 +108,10 @@ async function loadProject() {
 
     // 3) Try Supabase by slug
     ({ data, error } = await supabase
-      .from("projects")
-      .select("id,slug,title,description,alt,cover_image,images,tags")
-      .eq("slug", identifier)
-      .single());
+        .from("projects")
+        .select(selectWithCategory)
+        .eq("slug", identifier)
+        .single());
 
     if (error) {
       console.warn("supabase slug lookup:", error.message ?? error);
@@ -127,9 +139,17 @@ onMounted(loadProject);
   <section class="project-detail" v-if="project">
     <h1 class="project-title">{{ project.title }}</h1>
 
+    <p v-if="project.category?.name" class="project-category">
+      Category: {{ project.category.name }}
+    </p>
+
     <Carousel v-if="project.images.length > 0" :project="project" />
     <div class="image-container" v-else>
-      <img :src="project?.cover_image ? project?.cover_image : projectDefaultImg" alt="project default image" class="project-image" />
+      <img
+          :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
+          :alt="project.alt || 'project image'"
+          class="project-image"
+      />
     </div>
 
     <p class="description">{{ project.description }}</p>
@@ -138,11 +158,13 @@ onMounted(loadProject);
       <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>
     </div>
 
-    <router-link to="/projects" class="back-button">
-      ← Back to Projects
-    </router-link>
+    <router-link to="/projects" class="back-button">← Back to Projects</router-link>
 
-    <router-link v-if="isAdmin" :to="`/admin/projects/${project.id}/edit`" class="back-button">
+    <router-link
+        v-if="isAdmin"
+        :to="`/admin/projects/${project.id}/edit`"
+        class="back-button"
+    >
       Edit
     </router-link>
   </section>
@@ -162,7 +184,13 @@ onMounted(loadProject);
 .project-title {
   font-size: 2rem;
   font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.project-category {
+  font-size: 0.95rem;
   margin-bottom: 1rem;
+  color: #555;
 }
 
 .description {
