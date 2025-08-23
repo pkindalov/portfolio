@@ -13,6 +13,7 @@ import CreateProjectView from "@/views/admin/projects/CreateProjectView.vue";
 import AdminEditProjectView from "@/views/admin/projects/AdminEditProjectView.vue";
 import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
 import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardProjectsView.vue";
+import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategoryView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
@@ -29,6 +30,7 @@ const routes = [
   { path: "/admin/projects/:id/edit", name: "AdminEditProject", component: AdminEditProjectView, props: true, meta: { requiresAdmin: true } },
   { path: "/admin/dashboard", name: "AdminDashboard", component: AdminDashboardView, meta: { requiresAdmin: true } },
   { path: "/admin/projects", name: "AdminDashboardProjects", component: AdminDashboardProjectsView, meta: { requiresAdmin: true } },
+  { path: "/admin/create-category", name: "AdminCreateCategory", component: AdminCreateCategoryView, meta: { requiresAdmin: true } },
 ];
 
 const router = createRouter({
