@@ -1,5 +1,5 @@
 <script setup>
-import EditProjectForm from "@/components/sections/admin/EditProjectForm.vue";
+import EditProjectForm from "@/components/sections/admin/projects/EditProjectForm.vue";
 </script>
 
 <template>

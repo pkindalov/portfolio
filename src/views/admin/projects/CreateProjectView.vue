@@ -1,6 +1,6 @@
 <script setup>
 
-import CreateProjectForm from "@/components/sections/admin/CreateProjectForm.vue";
+import CreateProjectForm from "@/components/sections/admin/projects/CreateProjectForm.vue";
 </script>
 
 <template>

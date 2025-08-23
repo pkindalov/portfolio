@@ -8,11 +8,11 @@ import SkillsView from "@/views/SkillsView.vue";
 import AboutView from "@/views/AboutView.vue";
 import ContactView from "@/views/ContactView.vue";
 import ProjectDetailView from "@/views/ProjectDetailView.vue";
-import AdminLoginView from "@/views/AdminLoginView.vue";
-import CreateProjectView from "@/views/CreateProjectView.vue";
-import AdminEditProjectView from "@/views/AdminEditProjectView.vue";
-import AdminDashboardView from "@/views/AdminDashboardView.vue";
-import AdminDashboardProjectsView from "@/views/AdminDashboardProjectsView.vue";
+import AdminLoginView from "@/views/admin/AdminLoginView.vue";
+import CreateProjectView from "@/views/admin/projects/CreateProjectView.vue";
+import AdminEditProjectView from "@/views/admin/projects/AdminEditProjectView.vue";
+import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
+import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardProjectsView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
