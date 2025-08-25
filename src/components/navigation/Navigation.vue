@@ -11,19 +11,35 @@ const menuOpen = ref(false);
 const adminDropdownOpen = ref(false);
 const adminDropdownRef = ref(null);
 
-function toggleMobileMenu() { menuOpen.value = !menuOpen.value; }
-function closeMobileMenu() { menuOpen.value = false; adminDropdownOpen.value = false; }
-function toggleAdminDropdown(evt) { evt?.stopPropagation?.(); adminDropdownOpen.value = !adminDropdownOpen.value; }
-function closeAdminDropdown() { adminDropdownOpen.value = false; }
+function toggleMobileMenu() {
+  menuOpen.value = !menuOpen.value;
+}
+function closeMobileMenu() {
+  menuOpen.value = false;
+  adminDropdownOpen.value = false;
+}
+function toggleAdminDropdown(evt) {
+  evt?.stopPropagation?.();
+  adminDropdownOpen.value = !adminDropdownOpen.value;
+}
+function closeAdminDropdown() {
+  adminDropdownOpen.value = false;
+}
 
 function handleDocumentClick(e) {
-  if (adminDropdownOpen.value && adminDropdownRef.value && !adminDropdownRef.value.contains(e.target)) {
+  if (
+    adminDropdownOpen.value &&
+    adminDropdownRef.value &&
+    !adminDropdownRef.value.contains(e.target)
+  ) {
     closeAdminDropdown();
   }
 }
 
 const scrolled = ref(false);
-function handleScroll() { scrolled.value = window.scrollY > 50; }
+function handleScroll() {
+  scrolled.value = window.scrollY > 50;
+}
 
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);
@@ -35,10 +51,14 @@ onUnmounted(() => {
   document.removeEventListener("click", handleDocumentClick);
 });
 
-function isActiveRoute(path) { return route.path === path; }
+function isActiveRoute(path) {
+  return route.path === path;
+}
 
 const isAdmin = computed(() => !!auth.isAdmin);
-const displayName = computed(() => auth.profile?.full_name || auth.user?.email || "Admin");
+const displayName = computed(
+  () => auth.profile?.full_name || auth.user?.email || "Admin",
+);
 
 async function exitAdmin() {
   await auth.signOut();
@@ -60,51 +80,137 @@ async function exitAdmin() {
       </router-link>
 
       <nav class="nav-links">
-        <router-link to="/" class="nav-link" :class="{ active: isActiveRoute('/') }">Home</router-link>
-        <router-link to="/projects" class="nav-link" :class="{ active: isActiveRoute('/projects') }">Projects</router-link>
-        <router-link to="/skills" class="nav-link" :class="{ active: isActiveRoute('/skills') }">Skills</router-link>
-        <router-link to="/about" class="nav-link" :class="{ active: isActiveRoute('/about') }">About</router-link>
-        <router-link to="/contact" class="nav-link" :class="{ active: isActiveRoute('/contact') }">Contact</router-link>
+        <router-link
+          to="/"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/') }"
+          >Home</router-link
+        >
+        <router-link
+          to="/projects"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/projects') }"
+          >Projects</router-link
+        >
+        <router-link
+          to="/skills"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/skills') }"
+          >Skills</router-link
+        >
+        <router-link
+          to="/about"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/about') }"
+          >About</router-link
+        >
+        <router-link
+          to="/contact"
+          class="nav-link"
+          :class="{ active: isActiveRoute('/contact') }"
+          >Contact</router-link
+        >
 
         <div
-            v-if="isAdmin"
-            ref="adminDropdownRef"
-            class="nav-link admin-dropdown admin-dropdown__nav-link"
-            :class="{ active: adminDropdownOpen }"
-            @click.stop="toggleAdminDropdown"
+          v-if="isAdmin"
+          ref="adminDropdownRef"
+          class="nav-link admin-dropdown admin-dropdown__nav-link"
+          :class="{ active: adminDropdownOpen }"
+          @click.stop="toggleAdminDropdown"
         >
           {{ displayName }} ▼
           <div
-              v-show="adminDropdownOpen"
-              class="dropdown-menu dropdown-menu__window"
-              @click.stop
+            v-show="adminDropdownOpen"
+            class="dropdown-menu dropdown-menu__window"
+            @click.stop
           >
-            <router-link to="/admin/dashboard" class="dropdown-item dropdown-menu__btn-link--default" @click="closeMobileMenu(); closeAdminDropdown()">Dashboard</router-link>
-            <router-link to="/admin/create-category" class="dropdown-item dropdown-menu__btn-link--default" @click="closeMobileMenu(); closeAdminDropdown()">Project Categories</router-link>
-            <button class="dropdown-item dropdown-menu__btn-link--admin" @click="exitAdmin">Exit Admin</button>
+            <router-link
+              to="/admin/dashboard"
+              class="dropdown-item dropdown-menu__btn-link--default"
+              @click="
+                closeMobileMenu();
+                closeAdminDropdown();
+              "
+              >Dashboard</router-link
+            >
+            <router-link
+              to="/admin/create-category"
+              class="dropdown-item dropdown-menu__btn-link--default"
+              @click="
+                closeMobileMenu();
+                closeAdminDropdown();
+              "
+              >Project Categories</router-link
+            >
+            <button
+              class="dropdown-item dropdown-menu__btn-link--admin"
+              @click="exitAdmin"
+            >
+              Exit Admin
+            </button>
           </div>
         </div>
       </nav>
 
-      <button class="cta-button" @click="$router.push('/contact')">Get in Touch</button>
+      <button class="cta-button" @click="$router.push('/contact')">
+        Get in Touch
+      </button>
 
-      <button class="mobile-menu-button" :class="{ active: menuOpen }" @click="toggleMobileMenu" aria-label="Toggle menu">
+      <button
+        class="mobile-menu-button"
+        :class="{ active: menuOpen }"
+        @click="toggleMobileMenu"
+        aria-label="Toggle menu"
+      >
         <span></span><span></span><span></span>
       </button>
 
       <div :class="['mobile-menu', { active: menuOpen }]">
-        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu">Home</router-link>
-        <router-link to="/projects" class="mobile-nav-link" @click="closeMobileMenu">Projects</router-link>
-        <router-link to="/skills" class="mobile-nav-link" @click="closeMobileMenu">Skills</router-link>
-        <router-link to="/about" class="mobile-nav-link" @click="closeMobileMenu">About</router-link>
-        <router-link to="/contact" class="mobile-nav-link" @click="closeMobileMenu">Contact</router-link>
-        <router-link v-if="isAdmin" to="/admin/dashboard" class="mobile-nav-link" @click="closeMobileMenu">Admin Dashboard</router-link>
-        <router-link v-if="isAdmin" to="/admin/create-category" class="mobile-nav-link" @click="closeMobileMenu">Project Categories</router-link>
+        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu"
+          >Home</router-link
+        >
+        <router-link
+          to="/projects"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Projects</router-link
+        >
+        <router-link
+          to="/skills"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Skills</router-link
+        >
+        <router-link
+          to="/about"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >About</router-link
+        >
+        <router-link
+          to="/contact"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Contact</router-link
+        >
+        <router-link
+          v-if="isAdmin"
+          to="/admin/dashboard"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Admin Dashboard</router-link
+        >
+        <router-link
+          v-if="isAdmin"
+          to="/admin/create-category"
+          class="mobile-nav-link"
+          @click="closeMobileMenu"
+          >Project Categories</router-link
+        >
       </div>
     </div>
   </header>
 </template>
-
 
 <style scoped>
 /* (your styles unchanged) */
@@ -325,8 +431,10 @@ async function exitAdmin() {
   color: var(--text-dark);
 }
 
-.admin-dropdown__nav-link{
-  position: relative; cursor: pointer ; color: var(--primary-color);
+.admin-dropdown__nav-link {
+  position: relative;
+  cursor: pointer;
+  color: var(--primary-color);
 }
 
 .dropdown-menu .dropdown-item:hover {
@@ -335,20 +443,20 @@ async function exitAdmin() {
 }
 
 .dropdown-menu__btn-link--default {
-  display:block;
-  padding:.5rem 1rem;
-  color:#333;
-  text-decoration:none;
+  display: block;
+  padding: 0.5rem 1rem;
+  color: #333;
+  text-decoration: none;
 }
 
 .dropdown-menu__btn-link--admin {
-  width:100%;
-  padding:.5rem 1rem;
-  border:none;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: none;
   background: var(--primary-color);
-  color:#fff;
-  cursor:pointer;
-  font-weight:600;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
 }
 
 .dropdown-menu__window {
@@ -357,8 +465,9 @@ async function exitAdmin() {
   left: 0;
   background: white;
   border: 1px solid #ddd;
-  box-shadow: 0 4px 8px rgba(0,0,0,.1);
-  min-width: 150px; z-index: 2000;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  min-width: 150px;
+  z-index: 2000;
 }
 
 @media (min-width: 768px) {
