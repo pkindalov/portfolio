@@ -69,21 +69,19 @@ async function exitAdmin() {
         <div
             v-if="isAdmin"
             ref="adminDropdownRef"
-            class="nav-link admin-dropdown"
+            class="nav-link admin-dropdown admin-dropdown__nav-link"
             :class="{ active: adminDropdownOpen }"
             @click.stop="toggleAdminDropdown"
-            style="position: relative; cursor: pointer"
         >
           {{ displayName }} ▼
           <div
               v-show="adminDropdownOpen"
-              class="dropdown-menu"
+              class="dropdown-menu dropdown-menu__window"
               @click.stop
-              style="position: absolute; top: 100%; left: 0; background: white; border: 1px solid #ddd; box-shadow: 0 4px 8px rgba(0,0,0,.1); min-width: 150px; z-index: 2000;"
           >
-            <router-link to="/admin/dashboard" class="dropdown-item" @click="closeMobileMenu(); closeAdminDropdown()" style="display:block;padding:.5rem 1rem;color:#333;text-decoration:none;">Dashboard</router-link>
-            <hr style="margin:.5rem 0" />
-            <button @click="exitAdmin" style="width:100%;padding:.5rem 1rem;border:none;background:#f44336;color:#fff;cursor:pointer;font-weight:600;">Exit Admin</button>
+            <router-link to="/admin/dashboard" class="dropdown-item dropdown-menu__btn-link--default" @click="closeMobileMenu(); closeAdminDropdown()">Dashboard</router-link>
+            <router-link to="/admin/create-category" class="dropdown-item dropdown-menu__btn-link--default" @click="closeMobileMenu(); closeAdminDropdown()">Project Categories</router-link>
+            <button class="dropdown-item dropdown-menu__btn-link--admin" @click="exitAdmin">Exit Admin</button>
           </div>
         </div>
       </nav>
@@ -101,6 +99,7 @@ async function exitAdmin() {
         <router-link to="/about" class="mobile-nav-link" @click="closeMobileMenu">About</router-link>
         <router-link to="/contact" class="mobile-nav-link" @click="closeMobileMenu">Contact</router-link>
         <router-link v-if="isAdmin" to="/admin/dashboard" class="mobile-nav-link" @click="closeMobileMenu">Admin Dashboard</router-link>
+        <router-link v-if="isAdmin" to="/admin/create-category" class="mobile-nav-link" @click="closeMobileMenu">Project Categories</router-link>
       </div>
     </div>
   </header>
@@ -326,9 +325,40 @@ async function exitAdmin() {
   color: var(--text-dark);
 }
 
+.admin-dropdown__nav-link{
+  position: relative; cursor: pointer ; color: var(--primary-color);
+}
+
 .dropdown-menu .dropdown-item:hover {
   background-color: var(--primary-color);
   color: white !important;
+}
+
+.dropdown-menu__btn-link--default {
+  display:block;
+  padding:.5rem 1rem;
+  color:#333;
+  text-decoration:none;
+}
+
+.dropdown-menu__btn-link--admin {
+  width:100%;
+  padding:.5rem 1rem;
+  border:none;
+  background: var(--primary-color);
+  color:#fff;
+  cursor:pointer;
+  font-weight:600;
+}
+
+.dropdown-menu__window {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: white;
+  border: 1px solid #ddd;
+  box-shadow: 0 4px 8px rgba(0,0,0,.1);
+  min-width: 150px; z-index: 2000;
 }
 
 @media (min-width: 768px) {
