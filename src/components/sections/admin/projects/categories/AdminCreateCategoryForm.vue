@@ -50,10 +50,7 @@
       </ul>
 
       <!-- pagination controls -->
-      <div
-        class="pagination"
-        v-if="categoriesStore.total > categoriesStore.perPage"
-      >
+      <div class="pagination" v-if="categoriesStore.total > 0">
         <div class="page-info">
           Showing {{ categoriesStore.from }}–{{ categoriesStore.to }} of
           {{ categoriesStore.total }}
@@ -64,14 +61,17 @@
             Prev
           </button>
 
-          <button
-            v-for="p in pageNumbers"
-            :key="p"
-            @click="goToPage(p)"
-            :class="{ active: p === categoriesStore.page }"
-          >
-            {{ p }}
-          </button>
+          <!-- page number buttons only when more than 1 page -->
+          <template v-if="totalPages > 1">
+            <button
+              v-for="p in pageNumbers"
+              :key="p"
+              @click="goToPage(p)"
+              :class="{ active: p === categoriesStore.page }"
+            >
+              {{ p }}
+            </button>
+          </template>
 
           <button
             @click="nextPage"
@@ -82,7 +82,11 @@
 
           <label class="perpage">
             Per page
-            <select v-model.number="perPageLocal" @change="changePerPage">
+            <select
+              v-model.number="perPageLocal"
+              @change="changePerPage"
+              class="perpage-select"
+            >
               <option :value="5">5</option>
               <option :value="10">10</option>
               <option :value="20">20</option>
@@ -437,6 +441,33 @@ button[disabled] {
   align-items: center;
   gap: 0.5rem;
   margin-left: 1rem;
+}
+
+.perpage-select {
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  background: #f9fafb;
+  cursor: pointer;
+  font-size: 0.95rem;
+  appearance: none; /* remove native arrow in some browsers */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+/* keep hover/focus consistent with buttons */
+.perpage-select:hover {
+  background: #eef2f6;
+}
+.perpage-select:focus {
+  outline: 2px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.08);
+}
+
+/* keep active page button style */
+.controls button.active {
+  background: #111;
+  color: #fff;
 }
 .page-info {
   font-size: 0.95rem;
