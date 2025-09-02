@@ -1,329 +1,57 @@
 <script setup>
-import { reactive, ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useToast } from "vue-toastification";
-import { supabase } from "@/supabase.js";
+import { useProjectsStore } from "@/stores/projects";
 
-const toast = useToast();
+const projects = useProjectsStore();
 const router = useRouter();
-const BUCKET = "project-images";
 
-/* form */
-const title = ref("");
-const slug = ref("");
-const description = ref("");
-const tagsInput = ref("");
-const coverFile = ref(null);
-const imageFiles = ref([]);
+const coverInputRef = ref(null);
+const imagesInputRef = ref(null);
 
-/* UI */
-const busy = ref(false);
-const errorMsg = ref("");
-const successMsg = ref("");
-const coverPreview = ref(null);
-const imagesPreviews = ref([]);
-
-const cyrillicMap = {
-  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
-  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
-  с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
-  ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
-};
-
-function transliterateCyrillic(str) {
-  if (!str) return "";
-  // replace Cyrillic letters using map; keep other chars as-is
-  return str.replace(/[А-Яа-яЁё]/g, (ch) => {
-    const lower = ch.toLowerCase();
-    return cyrillicMap[lower] ?? "";
-  });
-}
-
-function slugify(input) {
-  if (!input) return "";
-  let s = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
-
-  //normalize and strip diacritics (e.g., é -> e)
-  s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-  //any remaining non-latin letters (e.g. Greek, CJK) -> removed,
-  //    replace non-alphanum with hyphen, collapse, trim.
-  s = s
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-") // non a-z0-9 => hyphen
-      .replace(/^-+|-+$/g, ""); // trim leading/trailing hyphens
-
-  // if slug becomes empty (e.g., pure symbols), provide a fallback
-  return s || Date.now().toString(36);
-}
-
-
-/* validation */
-const errors = reactive({
-  title: "",
-  slug: "",
-  description: "",
-  tagsInput: "",
-  coverFile: "",
-  imageFiles: "",
-});
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB per file
-const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-
-const rules = {
-  title: (v) => {
-    if (!v || !v.trim()) return "Title is required.";
-    if (v.trim().length < 3) return "Title must be at least 3 characters.";
-    return "";
-  },
-  slug: (v) => {
-    if (!v) return "";
-    if (!/^[a-z0-9\-]+$/.test(v))
-      return "Slug must contain only lowercase letters, numbers and hyphens.";
-    return "";
-  },
-  description: (v) => {
-    if (!v || !v.trim()) return "Description is required.";
-    if (v.trim().length < 10) return "Description must be at least 10 characters.";
-    return "";
-  },
-  tagsInput: (v) => {
-    if (!v) return "";
-    const tags = v.split(",").map((t) => t.trim()).filter(Boolean);
-    if (tags.length > 10) return "Maximum 10 tags allowed.";
-    return "";
-  },
-  coverFile: (f) => {
-    if (!f) return "";
-    if (!ACCEPTED_TYPES.includes(f.type)) return "Cover must be PNG/JPEG/WEBP.";
-    if (f.size > MAX_FILE_SIZE) return "Cover must be smaller than 5MB.";
-    return "";
-  },
-  imageFiles: (files) => {
-    if (!files || files.length === 0) return "";
-    if (files.length > 8) return "Maximum 8 images allowed.";
-    for (const f of files) {
-      if (!ACCEPTED_TYPES.includes(f.type)) return "All images must be PNG/JPEG/WEBP.";
-      if (f.size > MAX_FILE_SIZE) return "Each image must be smaller than 5MB.";
-    }
-    return "";
-  },
-};
-
-function validateField(field) {
-  if (field === "coverFile") {
-    errors.coverFile = rules.coverFile(coverFile.value);
-  } else if (field === "imageFiles") {
-    errors.imageFiles = rules.imageFiles(imageFiles.value);
-  } else {
-    const value = { title: title.value, slug: slug.value, description: description.value, tagsInput: tagsInput.value }[field];
-    errors[field] = rules[field](value);
-  }
-}
-
-function validateAll() {
-  let ok = true;
-  Object.keys(errors).forEach((k) => {
-    validateField(k);
-    if (errors[k]) ok = false;
-  });
-  return ok;
-}
-
-const isFormValid = computed(() => {
-  return (
-      rules.title(title.value) === "" &&
-      rules.slug(slug.value) === "" &&
-      rules.description(description.value) === "" &&
-      rules.tagsInput(tagsInput.value) === "" &&
-      rules.coverFile(coverFile.value) === "" &&
-      rules.imageFiles(imageFiles.value) === ""
-  );
-});
-
-/* ========== Live slug preview ========== */
-// computedSlug is used to display what slug will be if slug field is empty.
-// It doesn't overwrite the slug input unless the user chooses to.
-const computedSlug = computed(() => {
-  if (slug.value && slug.value.trim()) return slugify(slug.value);
-  return slugify(title.value);
-});
-
-// convenience: show whether slug is auto or manual
-const isSlugManual = computed(() => !!(slug.value && slug.value.trim()));
+const computedSlug = computed(() => projects.computeSlug());
+const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
+const uploadPercent = computed(() => projects.uploadPercent); // getter from store
+const isFormValid = computed(() => projects.isFormValid);
 
 function onCoverChange(e) {
-  coverFile.value = e.target.files?.[0] ?? null;
-  validateField("coverFile");
-  generateCoverPreview();
+  const file = e.target.files?.[0] ?? null;
+  projects.setCoverFile(file);
+  // if user cleared file input, ensure store is in sync
+  if (!file) {
+    // make sure DOM input is cleared
+    if (coverInputRef.value) coverInputRef.value.value = "";
+  }
 }
 
 function onImagesChange(e) {
-  imageFiles.value = e.target.files ? Array.from(e.target.files) : [];
-  validateField("imageFiles");
-  generateImagesPreviews();
+  const files = e.target.files ? Array.from(e.target.files) : [];
+  projects.setImageFiles(files);
+  if (!files.length && imagesInputRef.value) imagesInputRef.value.value = "";
 }
 
-async function generateCoverPreview() {
-  coverPreview.value = null;
-  if (!coverFile.value) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => (coverPreview.value = ev.target.result);
-  reader.readAsDataURL(coverFile.value);
+function handleCreate() {
+  // store.createProject performs validation and shows toasts itself
+  projects.createProject();
 }
 
-async function generateImagesPreviews() {
-  imagesPreviews.value = [];
-  for (const f of imageFiles.value) {
-    const reader = new FileReader();
-    await new Promise((res) => {
-      reader.onload = (ev) => {
-        imagesPreviews.value.push(ev.target.result);
-        res();
-      };
-      reader.readAsDataURL(f);
-    });
-  }
+function handleCancel() {
+  router.push("/admin/dashboard");
 }
 
-/* ========== Upload progress state ========== */
-/*
-  - shows percentage = completedUnits / totalUnits * 100
-  (This avoids fragile low-level XHR hacks; it's predictable and UI-friendly.)
-*/
-const totalUnits = ref(0);
-const completedUnits = ref(0);
-const uploadPercent = computed(() => {
-  if (totalUnits.value === 0) return 0;
-  return Math.round((completedUnits.value / totalUnits.value) * 100);
-});
-
-
-async function uploadFileToStorage(file, remotePath) {
-  // remotePath must be INSIDE the bucket: e.g. projects/<slug>/cover_123.png
-  const { error } = await supabase.storage.from(BUCKET).upload(remotePath, file, { upsert: true });
-  if (error) throw error;
-  const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(remotePath);
-  const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-  if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
-  return publicUrl;
-}
-
-async function uploadFiles(files, projectSlug, prefix = "img") {
-  if (!files || files.length === 0) return [];
-  // wrap each upload so we can update completedUnits on each finish
-  const promises = files.map((file) => {
-    const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-    const path = `projects/${projectSlug}/${prefix}_${safeName}`;
-    // NOTE: we don't try to get byte-level progress; we count per-file completion
-    return uploadFileToStorage(file, path)
-        .then((url) => {
-          completedUnits.value += 1;
-          return url;
-        })
-        .catch((err) => {
-          // increment completed units even on failure so progress doesn't hang
-          completedUnits.value += 1;
-          throw err;
-        });
-  });
-  return Promise.all(promises);
-}
-
-function computeSlug() {
-  if (slug.value && slug.value.trim()) return slugify(slug.value);
-  return slugify(title.value);
-}
-
-/* ========== Submit flow (with progress) ========== */
-async function handleCreate() {
-  // validate
-  if (!validateAll()) {
-    toast.error("Please fix the errors before creating the project.");
-    return;
-  }
-
-  busy.value = true;
-  errorMsg.value = "";
-  successMsg.value = "";
-
-  // prepare counts for progress
-  const coverUnit = coverFile.value ? 1 : 0;
-  const imagesUnit = imageFiles.value ? imageFiles.value.length : 0;
-  totalUnits.value = coverUnit + imagesUnit;
-  completedUnits.value = 0;
-
-  try {
-    const projectSlug = computeSlug();
-    if (!projectSlug) throw new Error("Invalid project slug.");
-
-    const tags = tagsInput.value.split(",").map((t) => t.trim()).filter(Boolean);
-
-    // upload cover (if any)
-    let coverUrl = "";
-    if (coverFile.value) {
-      const safeName = `cover_${Date.now()}_${coverFile.value.name.replace(/\s+/g, "_")}`;
-      const coverPath = `projects/${projectSlug}/${safeName}`;
-      try {
-        coverUrl = await uploadFileToStorage(coverFile.value, coverPath);
-        completedUnits.value += 1;
-      } catch (err) {
-        toast.error("Cover upload failed: " + (err?.message ?? "unknown"));
-        completedUnits.value = Math.min(completedUnits.value + 0, totalUnits.value); // no-op safe
-        throw err;
-      }
+// When store clears coverFile or imageFiles, clear the input DOM value so UI resets completely
+watch(
+    () => projects.coverFile,
+    (v) => {
+      if (!v && coverInputRef.value) coverInputRef.value.value = "";
     }
-
-    // upload other images (parallel) — uploadFiles will increment completedUnits per file
-    const imagesUrls = await uploadFiles(imageFiles.value, projectSlug, "img");
-
-    // insert DB row
-    const payload = {
-      slug: projectSlug,
-      title: title.value,
-      description: description.value,
-      alt: title.value,
-      cover_image: coverUrl || null,
-      images: imagesUrls,
-      tags: tags,
-    };
-
-    const { data, error } = await supabase.from("projects").insert(payload).select().single();
-    if (error) throw error;
-
-    successMsg.value = "Project created successfully";
-    toast.success("✅ Project created");
-
-    // reset
-    title.value = "";
-    slug.value = "";
-    description.value = "";
-    tagsInput.value = "";
-    coverFile.value = null;
-    imageFiles.value = [];
-    coverPreview.value = null;
-    imagesPreviews.value = [];
-    Object.keys(errors).forEach((k) => (errors[k] = ""));
-
-    // small delay for toast then navigate
-    setTimeout(() => router.push("/projects"), 700);
-  } catch (err) {
-    console.error("Create project error", err);
-    const msg = err?.message || "Failed to create project";
-    errorMsg.value = msg;
-    toast.error("❌ " + msg);
-  } finally {
-    busy.value = false;
-    // ensure progress reaches 100 if totalUnits === 0
-    if (totalUnits.value === 0) {
-      completedUnits.value = 0;
-    } else {
-      // cap completedUnits to totalUnits
-      completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
+);
+watch(
+    () => projects.imageFiles,
+    (v) => {
+      if ((!v || v.length === 0) && imagesInputRef.value) imagesInputRef.value.value = "";
     }
-  }
-}
+);
 </script>
 
 <template>
@@ -332,27 +60,27 @@ async function handleCreate() {
       <label for="title">Title</label>
       <input
           id="title"
-          v-model="title"
+          v-model="projects.title"
           type="text"
           placeholder="Project title"
-          :class="{ 'error-input': errors.title }"
-          @blur="validateField('title')"
+          :class="{ 'error-input': projects.errors.title }"
+          @blur="projects.validateField('title')"
       />
-      <small v-if="errors.title" class="error">{{ errors.title }}</small>
+      <small v-if="projects.errors.title" class="error">{{ projects.errors.title }}</small>
     </div>
 
     <div class="form-group">
       <label for="slug">Slug (optional)</label>
       <input
           id="slug"
-          v-model="slug"
+          v-model="projects.slug"
           type="text"
           placeholder="project-slug (auto from title if empty)"
-          :class="{ 'error-input': errors.slug }"
-          @blur="validateField('slug')"
+          :class="{ 'error-input': projects.errors.slug }"
+          @blur="projects.validateField('slug')"
       />
       <div style="display:flex; gap:0.5rem; align-items:center; margin-top:4px;">
-        <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
+        <small v-if="projects.errors.slug" class="error">{{ projects.errors.slug }}</small>
         <small v-else class="muted">
           Preview: <strong style="margin-left:6px">{{ computedSlug }}</strong>
           <span v-if="!isSlugManual" class="muted" style="margin-left:6px">— auto</span>
@@ -365,80 +93,94 @@ async function handleCreate() {
       <label for="description">Description</label>
       <textarea
           id="description"
-          v-model="description"
+          v-model="projects.description"
           rows="5"
           placeholder="Short description"
-          :class="{ 'error-input': errors.description }"
-          @blur="validateField('description')"
+          :class="{ 'error-input': projects.errors.description }"
+          @blur="projects.validateField('description')"
       ></textarea>
-      <small v-if="errors.description" class="error">{{ errors.description }}</small>
+      <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
     </div>
 
     <div class="form-group">
       <label for="tags">Tags (comma separated)</label>
       <input
           id="tags"
-          v-model="tagsInput"
+          v-model="projects.tagsInput"
           placeholder="HTML, CSS, Vue"
-          :class="{ 'error-input': errors.tagsInput }"
-          @blur="validateField('tagsInput')"
+          :class="{ 'error-input': projects.errors.tagsInput }"
+          @blur="projects.validateField('tagsInput')"
       />
-      <small v-if="errors.tagsInput" class="error">{{ errors.tagsInput }}</small>
+      <small v-if="projects.errors.tagsInput" class="error">{{ projects.errors.tagsInput }}</small>
     </div>
 
     <div class="form-group">
       <label for="cover">Cover image</label>
-      <input id="cover" type="file" accept="image/*" @change="onCoverChange" />
-      <small v-if="errors.coverFile" class="error">{{ errors.coverFile }}</small>
+      <input
+          id="cover"
+          ref="coverInputRef"
+          type="file"
+          accept="image/*"
+          @change="onCoverChange"
+      />
+      <small v-if="projects.errors.coverFile" class="error">{{ projects.errors.coverFile }}</small>
 
-      <div v-if="coverPreview" class="preview-block">
+      <div v-if="projects.coverPreview" class="preview-block">
         <strong>Preview:</strong>
         <div class="preview-wrapper">
-          <img :src="coverPreview" alt="cover preview" class="cover-preview" />
+          <img :src="projects.coverPreview" alt="cover preview" class="cover-preview" />
         </div>
       </div>
     </div>
 
     <div class="form-group">
       <label for="images">Other images</label>
-      <input id="images" type="file" accept="image/*" multiple @change="onImagesChange" />
-      <small v-if="errors.imageFiles" class="error">{{ errors.imageFiles }}</small>
+      <input
+          id="images"
+          ref="imagesInputRef"
+          type="file"
+          accept="image/*"
+          multiple
+          @change="onImagesChange"
+      />
+      <small v-if="projects.errors.imageFiles" class="error">{{ projects.errors.imageFiles }}</small>
 
-      <div v-if="imagesPreviews && imagesPreviews.length" class="preview-list">
-        <div v-for="(src, i) in imagesPreviews" :key="i" class="preview-item">
+      <div v-if="projects.imagesPreviews && projects.imagesPreviews.length" class="preview-list">
+        <div v-for="(src, i) in projects.imagesPreviews" :key="i" class="preview-item">
           <img :src="src" class="thumb" />
         </div>
       </div>
     </div>
 
     <!-- Progress bar -->
-    <div v-if="totalUnits > 0" class="progress-wrap" aria-hidden="false">
+    <div v-if="projects.totalUnits > 0" class="progress-wrap" aria-hidden="false">
       <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
       <div class="progress-bar">
         <div class="progress-fill" :style="{ width: uploadPercent + '%' }"></div>
       </div>
       <div class="progress-sub muted" style="margin-top:6px">
-        {{ completedUnits }}/{{ totalUnits }} files uploaded
+        {{ projects.completedUnits }}/{{ projects.totalUnits }} files uploaded
       </div>
     </div>
 
     <div class="actions-row">
-      <button class="primary-button" @click="handleCreate" :disabled="busy || !isFormValid">
-        <span v-if="!busy">Create Project</span>
+      <button class="primary-button" @click="handleCreate" :disabled="projects.busy || !isFormValid">
+        <span v-if="!projects.busy">Create Project</span>
         <span v-else>Creating…</span>
       </button>
 
-      <button class="outline-button" @click="$router.push('/admin/dashboard')" :disabled="busy">
+      <button class="outline-button" @click="handleCancel" :disabled="projects.busy">
         Cancel
       </button>
 
       <div class="msg">
-        <span v-if="errorMsg" class="error">{{ errorMsg }}</span>
-        <span v-if="successMsg" class="success">{{ successMsg }}</span>
+        <span v-if="projects.errorMsg" class="error">{{ projects.errorMsg }}</span>
+        <span v-if="projects.successMsg" class="success">{{ projects.successMsg }}</span>
       </div>
     </div>
   </div>
 </template>
+
 
 <style scoped>
 .admin-wrap {
