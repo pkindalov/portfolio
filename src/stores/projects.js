@@ -1,4 +1,3 @@
-// stores/projects.js
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
@@ -8,15 +7,103 @@ const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
+function transliterateCyrillic(str) {
+  const cyrillicMap = {
+    а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
+    и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+    с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
+    ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
+  };
+  if (!str) return "";
+  return str.replace(/[А-Яа-яЁё]/g, (ch) => cyrillicMap[ch.toLowerCase()] ?? "");
+}
+
+function slugify(input) {
+  if (!input) return "";
+  const withLatin = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
+  const s = withLatin
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  return s || Date.now().toString(36);
+}
+
+const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
+const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
+const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
+const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
+
+function validateCoverFile(f) {
+  if (!f) return { ok: true, message: "" };
+  if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "Cover must be PNG/JPEG/WEBP." };
+  if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Cover must be smaller than 5MB." };
+  return { ok: true, message: "" };
+}
+
+function validateImageFiles(files) {
+  if (!files || files.length === 0) return { ok: true, message: "" };
+  if (files.length > 8) return { ok: false, message: "Maximum 8 images allowed." };
+  for (const f of files) {
+    if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "All images must be PNG/JPEG/WEBP." };
+    if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Each image must be smaller than 5MB." };
+  }
+  return { ok: true, message: "" };
+}
+
+/* ---------- storage path helpers for delete ---------- */
+function extractStoragePath(publicUrl) {
+  try {
+    if (!publicUrl) return null;
+    const u = new URL(publicUrl);
+    const parts = u.pathname.split("/").filter(Boolean);
+
+    const pubIdx = parts.indexOf("public");
+    if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
+      return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
+    }
+    const bucketIdx = parts.indexOf(BUCKET);
+    if (bucketIdx !== -1) {
+      return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
+    }
+    const objIdx = parts.indexOf("object");
+    if (objIdx !== -1 && parts[objIdx + 1] === "public" && parts[objIdx + 2] === BUCKET) {
+      return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
+    }
+    return null;
+  } catch (e) {
+    console.warn("extractStoragePath error", e);
+    return null;
+  }
+}
+
+/* ---------- sanitize/tag builder used by server-side search ---------- */
+function sanitizeTerm(raw) {
+  if (!raw) return "";
+  return raw
+      .replace(/[,()%"'\\]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+}
+
+function buildTagsElement(token) {
+  if (!token) return "";
+  const escaped = token.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const needsQuotes = /[,\s{}"]/.test(escaped);
+  return needsQuotes ? `"${escaped}"` : escaped;
+}
+
+/* ---------- Pinia store ---------- */
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
     busy: false,
     errorMsg: "",
     successMsg: "",
-    slug: "",
     title: "",
-    tagsInput: "",
+    slug: "",
     description: "",
+    tagsInput: "",
     coverFile: null,
     coverPreview: null,
     imageFiles: [],
@@ -31,80 +118,35 @@ export const useProjectsStore = defineStore("projects", {
       coverFile: "",
       imageFiles: "",
     },
+    projects: [],
+    isLoading: false,
+    totalItems: 0,
+    deletingProjectId: null,
+    listErrorMessage: null,
   }),
 
   getters: {
     uploadPercent: (state) =>
-        state.totalUnits === 0
-            ? 0
-            : Math.round((state.completedUnits / state.totalUnits) * 100),
-    isSlugManual: (state) => !!(state.slug && state.slug.trim()),
-    computedSlug: (state) => {
-      const s = state.slug && state.slug.trim() ? state.slug : state.title;
-      return state.slugify ? state.slugify(s) : "";
-    },
-    isFormValid: (state) => {
-      const titleOk =
-          !!state.title && state.title.trim().length >= 3;
-      const slugOk =
-          !state.slug ||
-          /^[a-z0-9\-]+$/.test(state.slug);
-      const descOk =
-          !!state.description && state.description.trim().length >= 10;
-      const tagsOk = (() => {
-        if (!state.tagsInput) return true;
-        const tags = state.tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
-        return tags.length <= 10;
-      })();
-      const coverOk = (() => {
-        if (!state.coverFile) return true;
-        return ACCEPTED_TYPES.includes(state.coverFile.type) && state.coverFile.size <= MAX_FILE_SIZE;
-      })();
-      const imagesOk = (() => {
-        if (!state.imageFiles || state.imageFiles.length === 0) return true;
-        if (state.imageFiles.length > 8) return false;
-        for (const f of state.imageFiles) {
-          if (!ACCEPTED_TYPES.includes(f.type)) return false;
-          if (f.size > MAX_FILE_SIZE) return false;
-        }
-        return true;
-      })();
+        state.totalUnits === 0 ? 0 : Math.round((state.completedUnits / state.totalUnits) * 100),
 
+    computedSlug: (state) =>
+        (state.slug && state.slug.trim()) ? slugify(state.slug) : slugify(state.title),
+
+    isSlugManual: (state) => !!(state.slug && state.slug.trim()),
+
+    isFormValid: (state) => {
+      const titleOk = hasMinLength(state.title, 3);
+      const slugOk = isValidSlug(state.slug);
+      const descOk = hasMinLength(state.description, 10);
+      const tagsOk = parseTags(state.tagsInput).length <= 10;
+      const coverOk = validateCoverFile(state.coverFile).ok;
+      const imagesOk = validateImageFiles(state.imageFiles).ok;
       return titleOk && slugOk && descOk && tagsOk && coverOk && imagesOk;
     },
   },
 
   actions: {
-    transliterateCyrillic(str) {
-      const cyrillicMap = {
-        а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
-        и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
-        с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
-        ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
-      };
-      if (!str) return "";
-      return str.replace(/[А-Яа-яЁё]/g, (ch) => {
-        const lower = ch.toLowerCase();
-        return cyrillicMap[lower] ?? "";
-      });
-    },
-
-    slugify(input) {
-      if (!input) return "";
-      let s = /[А-Яа-яЁё]/.test(input) ? this.transliterateCyrillic(input) : input;
-      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      s = s
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
-      return s || Date.now().toString(36);
-    },
-
-    computeSlug() {
-      if (this.slug && this.slug.trim()) return this.slugify(this.slug);
-      return this.slugify(this.title);
-    },
-
+    /* ------------------ Create form helpers ------------------ */
     async generateCoverPreview(file = null) {
       this.coverPreview = null;
       const f = file ?? this.coverFile;
@@ -123,7 +165,6 @@ export const useProjectsStore = defineStore("projects", {
       this.imagesPreviews = [];
       const list = files ?? this.imageFiles ?? [];
       for (const f of list) {
-        // create a promise wrapped FileReader to keep consistent ordering
         await new Promise((resolve) => {
           const reader = new FileReader();
           reader.onload = (ev) => {
@@ -148,68 +189,40 @@ export const useProjectsStore = defineStore("projects", {
     },
 
     validateField(field) {
-      const rules = {
-        title: (v) => {
-          if (!v || !v.trim()) return "Title is required.";
-          if (v.trim().length < 3) return "Title must be at least 3 characters.";
-          return "";
-        },
-        slug: (v) => {
-          if (!v) return "";
-          if (!/^[a-z0-9\-]+$/.test(v))
-            return "Slug must contain only lowercase letters, numbers and hyphens.";
-          return "";
-        },
-        description: (v) => {
-          if (!v || !v.trim()) return "Description is required.";
-          if (v.trim().length < 10) return "Description must be at least 10 characters.";
-          return "";
-        },
-        tagsInput: (v) => {
-          if (!v) return "";
-          const tags = v.split(",").map((t) => t.trim()).filter(Boolean);
-          if (tags.length > 10) return "Maximum 10 tags allowed.";
-          return "";
-        },
-        coverFile: (f) => {
-          if (!f) return "";
-          if (!ACCEPTED_TYPES.includes(f.type)) return "Cover must be PNG/JPEG/WEBP.";
-          if (f.size > MAX_FILE_SIZE) return "Cover must be smaller than 5MB.";
-          return "";
-        },
-        imageFiles: (files) => {
-          if (!files || files.length === 0) return "";
-          if (files.length > 8) return "Maximum 8 images allowed.";
-          for (const f of files) {
-            if (!ACCEPTED_TYPES.includes(f.type)) return "All images must be PNG/JPEG/WEBP.";
-            if (f.size > MAX_FILE_SIZE) return "Each image must be smaller than 5MB.";
-          }
-          return "";
-        },
-      };
-
-      if (field === "coverFile") {
-        this.errors.coverFile = rules.coverFile(this.coverFile);
-      } else if (field === "imageFiles") {
-        this.errors.imageFiles = rules.imageFiles(this.imageFiles);
-      } else {
-        const valueMap = {
-          title: this.title,
-          slug: this.slug,
-          description: this.description,
-          tagsInput: this.tagsInput,
-        };
-        this.errors[field] = rules[field](valueMap[field]);
+      switch (field) {
+        case "title":
+          this.errors.title = !hasMinLength(this.title, 3) ? "Title must be at least 3 characters." : "";
+          break;
+        case "slug":
+          this.errors.slug = !isValidSlug(this.slug) ? "Slug must contain only lowercase letters, numbers and hyphens." : "";
+          break;
+        case "description":
+          this.errors.description = !hasMinLength(this.description, 10) ? "Description must be at least 10 characters." : "";
+          break;
+        case "tagsInput":
+          this.errors.tagsInput = parseTags(this.tagsInput).length > 10 ? "Maximum 10 tags allowed." : "";
+          break;
+        case "coverFile": {
+          const r = validateCoverFile(this.coverFile);
+          this.errors.coverFile = r.ok ? "" : r.message;
+          break;
+        }
+        case "imageFiles": {
+          const r = validateImageFiles(this.imageFiles);
+          this.errors.imageFiles = r.ok ? "" : r.message;
+          break;
+        }
+        default:
+          break;
       }
     },
 
     validateAll() {
       Object.keys(this.errors).forEach((k) => this.validateField(k));
-      return Object.values(this.errors).every((v) => !v);
+      return Object.values(this.errors).every((msg) => !msg);
     },
 
     async uploadFileToStorage(file, remotePath) {
-      // remotePath must be INSIDE the bucket: e.g. projects/<slug>/cover_123.png
       const { error } = await supabase.storage.from(BUCKET).upload(remotePath, file, { upsert: true });
       if (error) throw error;
       const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(remotePath);
@@ -249,16 +262,14 @@ export const useProjectsStore = defineStore("projects", {
       this.errorMsg = "";
       this.successMsg = "";
 
-      const coverUnit = this.coverFile ? 1 : 0;
-      const imagesUnit = this.imageFiles ? this.imageFiles.length : 0;
-      this.totalUnits = coverUnit + imagesUnit;
+      this.totalUnits = (this.coverFile ? 1 : 0) + (this.imageFiles ? this.imageFiles.length : 0);
       this.completedUnits = 0;
 
       try {
-        const projectSlug = this.computeSlug();
+        const projectSlug = this.computedSlug || slugify(this.title);
         if (!projectSlug) throw new Error("Invalid project slug.");
 
-        const tags = this.tagsInput ? this.tagsInput.split(",").map((t) => t.trim()).filter(Boolean) : [];
+        const tags = parseTags(this.tagsInput);
 
         let coverUrl = "";
         if (this.coverFile) {
@@ -282,7 +293,7 @@ export const useProjectsStore = defineStore("projects", {
           alt: this.title,
           cover_image: coverUrl || null,
           images: imagesUrls,
-          tags: tags,
+          tags,
         };
 
         const { data, error } = await supabase.from("projects").insert(payload).select().single();
@@ -301,19 +312,135 @@ export const useProjectsStore = defineStore("projects", {
         this.imagesPreviews = [];
         Object.keys(this.errors).forEach((k) => (this.errors[k] = ""));
 
-        // navigate after small delay so toast is visible
         setTimeout(() => router.push("/projects"), 700);
       } catch (err) {
         console.error("Create project error", err);
         this.errorMsg = err?.message || "Failed to create project";
-        try { useToast().error("❌ " + this.errorMsg); } catch (e) {}
+        try { useToast().error("❌ " + this.errorMsg); } catch (e) { /* silent */ }
       } finally {
         this.busy = false;
-        if (this.totalUnits === 0) {
-          this.completedUnits = 0;
+        if (this.totalUnits === 0) this.completedUnits = 0;
+        else this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+      }
+    },
+
+    /* ------------------ List / fetch / delete helpers ------------------ */
+
+    async fetchProjects(page = 1, itemsPerPage = 10, search = "") {
+      this.isLoading = true;
+      this.listErrorMessage = null;
+
+      try {
+        const from = (page - 1) * itemsPerPage;
+        const to = from + itemsPerPage - 1;
+        const fields = "id,slug,title,cover_image,images,tags,created_at";
+
+        const raw = (search || "").trim();
+        let query;
+
+        if (raw) {
+          const safe = sanitizeTerm(raw);
+          if (safe.length > 0) {
+            const likeTerm = `%${safe}%`;
+            const tagsElem = buildTagsElement(safe);
+            const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
+
+            query = supabase
+                .from("projects")
+                .select(fields, { count: "exact" })
+                .or(orExpr)
+                .order("created_at", { ascending: false })
+                .range(from, to);
+          } else {
+            query = supabase
+                .from("projects")
+                .select(fields, { count: "exact" })
+                .order("created_at", { ascending: false })
+                .range(from, to);
+          }
         } else {
-          this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+          query = supabase
+              .from("projects")
+              .select(fields, { count: "exact" })
+              .order("created_at", { ascending: false })
+              .range(from, to);
         }
+
+        const { data = [], error = null, count = 0 } = (await query) ?? {};
+        if (error) throw error;
+
+        this.projects = Array.isArray(data) ? data : [];
+        this.totalItems = typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+      } catch (err) {
+        console.error("fetchProjects error", err);
+        this.listErrorMessage = err?.message ?? "Failed to load projects";
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async removeStorageObject(publicUrl) {
+      const path = extractStoragePath(publicUrl);
+      if (!path) {
+        console.warn("Could not detect storage path for URL:", publicUrl);
+        return false;
+      }
+      const { error } = await supabase.storage.from(BUCKET).remove([path]);
+      if (error) {
+        console.warn("storage remove error", error);
+        return false;
+      }
+      return true;
+    },
+
+    async deleteProject(project, { currentPage = 1, itemsPerPage = 10, search = "" } = {}) {
+      const toast = useToast();
+      if (!project || !project.id) {
+        return { ok: false, message: "Invalid project" };
+      }
+
+      this.deletingProjectId = project.id;
+
+      try {
+        if (project.cover_image) {
+          const ok = await this.removeStorageObject(project.cover_image);
+          if (!ok) {
+            console.warn("Failed to remove cover:", project.cover_image);
+            toast.warning("Failed to delete some files from storage (see console).");
+          }
+        }
+
+        if (Array.isArray(project.images) && project.images.length) {
+          for (const url of project.images) {
+            if (!url) continue;
+            const ok = await this.removeStorageObject(url);
+            if (!ok) console.warn("Failed to remove image:", url);
+          }
+        }
+
+        const { error } = await supabase
+            .from("projects")
+            .delete()
+            .eq("id", project.id);
+
+        if (error) throw error;
+
+        this.projects = this.projects.filter((p) => p.id !== project.id);
+        this.totalItems = Math.max(0, this.totalItems - 1);
+
+        toast.success(`Project "${project.title || project.slug}" deleted`);
+
+        if (this.projects.length === 0 && currentPage > 1) {
+          await this.fetchProjects(currentPage - 1, itemsPerPage, search);
+        }
+
+        return { ok: true };
+      } catch (err) {
+        console.error("deleteProject error", err);
+        toast.error("Failed to delete project: " + (err?.message ?? ""));
+        return { ok: false, message: err?.message ?? "Failed to delete" };
+      } finally {
+        this.deletingProjectId = null;
       }
     },
   },
