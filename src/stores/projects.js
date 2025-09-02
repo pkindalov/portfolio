@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
-import { useRouter } from "vue-router";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -52,7 +51,6 @@ function validateImageFiles(files) {
   return { ok: true, message: "" };
 }
 
-/* ---------- storage path helpers for delete ---------- */
 function extractStoragePath(publicUrl) {
   try {
     if (!publicUrl) return null;
@@ -78,7 +76,6 @@ function extractStoragePath(publicUrl) {
   }
 }
 
-/* ---------- sanitize/tag builder used by server-side search ---------- */
 function sanitizeTerm(raw) {
   if (!raw) return "";
   return raw
@@ -97,6 +94,7 @@ function buildTagsElement(token) {
 /* ---------- Pinia store ---------- */
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
+    // UI / form state (create)
     busy: false,
     errorMsg: "",
     successMsg: "",
@@ -146,7 +144,10 @@ export const useProjectsStore = defineStore("projects", {
   },
 
   actions: {
-    /* ------------------ Create form helpers ------------------ */
+    computeSlug() {
+      return (this.slug && this.slug.trim()) ? slugify(this.slug) : slugify(this.title);
+    },
+
     async generateCoverPreview(file = null) {
       this.coverPreview = null;
       const f = file ?? this.coverFile;
@@ -251,11 +252,10 @@ export const useProjectsStore = defineStore("projects", {
 
     async createProject() {
       const toast = useToast();
-      const router = useRouter();
 
       if (!this.validateAll()) {
         toast.error("Please fix the errors before creating the project.");
-        return;
+        return { ok: false, message: "validation_failed" };
       }
 
       this.busy = true;
@@ -312,19 +312,18 @@ export const useProjectsStore = defineStore("projects", {
         this.imagesPreviews = [];
         Object.keys(this.errors).forEach((k) => (this.errors[k] = ""));
 
-        setTimeout(() => router.push("/projects"), 700);
+        return { ok: true, data };
       } catch (err) {
         console.error("Create project error", err);
         this.errorMsg = err?.message || "Failed to create project";
         try { useToast().error("❌ " + this.errorMsg); } catch (e) { /* silent */ }
+        return { ok: false, message: this.errorMsg };
       } finally {
         this.busy = false;
         if (this.totalUnits === 0) this.completedUnits = 0;
         else this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
       }
     },
-
-    /* ------------------ List / fetch / delete helpers ------------------ */
 
     async fetchProjects(page = 1, itemsPerPage = 10, search = "") {
       this.isLoading = true;

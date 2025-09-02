@@ -1,59 +1,3 @@
-<script setup>
-import { ref, computed, watch } from "vue";
-import { useRouter } from "vue-router";
-import { useProjectsStore } from "@/stores/projects";
-
-const projects = useProjectsStore();
-const router = useRouter();
-
-const coverInputRef = ref(null);
-const imagesInputRef = ref(null);
-
-const computedSlug = computed(() => projects.computeSlug());
-const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
-const uploadPercent = computed(() => projects.uploadPercent); // getter from store
-const isFormValid = computed(() => projects.isFormValid);
-
-function onCoverChange(e) {
-  const file = e.target.files?.[0] ?? null;
-  projects.setCoverFile(file);
-  // if user cleared file input, ensure store is in sync
-  if (!file) {
-    // make sure DOM input is cleared
-    if (coverInputRef.value) coverInputRef.value.value = "";
-  }
-}
-
-function onImagesChange(e) {
-  const files = e.target.files ? Array.from(e.target.files) : [];
-  projects.setImageFiles(files);
-  if (!files.length && imagesInputRef.value) imagesInputRef.value.value = "";
-}
-
-function handleCreate() {
-  // store.createProject performs validation and shows toasts itself
-  projects.createProject();
-}
-
-function handleCancel() {
-  router.push("/admin/dashboard");
-}
-
-// When store clears coverFile or imageFiles, clear the input DOM value so UI resets completely
-watch(
-    () => projects.coverFile,
-    (v) => {
-      if (!v && coverInputRef.value) coverInputRef.value.value = "";
-    }
-);
-watch(
-    () => projects.imageFiles,
-    (v) => {
-      if ((!v || v.length === 0) && imagesInputRef.value) imagesInputRef.value.value = "";
-    }
-);
-</script>
-
 <template>
   <div class="admin-card admin-wrap">
     <div class="form-group">
@@ -152,7 +96,6 @@ watch(
       </div>
     </div>
 
-    <!-- Progress bar -->
     <div v-if="projects.totalUnits > 0" class="progress-wrap" aria-hidden="false">
       <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
       <div class="progress-bar">
@@ -181,6 +124,62 @@ watch(
   </div>
 </template>
 
+<script setup>
+import { ref, computed, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useProjectsStore } from "@/stores/projects";
+
+const projects = useProjectsStore();
+const router = useRouter();
+
+const coverInputRef = ref(null);
+const imagesInputRef = ref(null);
+
+const computedSlug = computed(() => projects.computedSlug);
+const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
+const uploadPercent = computed(() => projects.uploadPercent); // getter from store
+const isFormValid = computed(() => projects.isFormValid);
+
+function onCoverChange(e) {
+  const file = e.target.files?.[0] ?? null;
+  projects.setCoverFile(file);
+  if (!file) {
+    if (coverInputRef.value) coverInputRef.value.value = "";
+  }
+}
+
+function onImagesChange(e) {
+  const files = e.target.files ? Array.from(e.target.files) : [];
+  projects.setImageFiles(files);
+  if (!files.length && imagesInputRef.value) imagesInputRef.value.value = "";
+}
+
+async function handleCreate() {
+  const res = await projects.createProject();
+  if (res && res.ok) {
+    setTimeout(() => router.push("/projects"), 700);
+  } else {
+    console.warn("Create failed:", res?.message);
+  }
+}
+
+function handleCancel() {
+  router.push("/admin/dashboard");
+}
+
+watch(
+    () => projects.coverFile,
+    (v) => {
+      if (!v && coverInputRef.value) coverInputRef.value.value = "";
+    }
+);
+watch(
+    () => projects.imageFiles,
+    (v) => {
+      if ((!v || v.length === 0) && imagesInputRef.value) imagesInputRef.value.value = "";
+    }
+);
+</script>
 
 <style scoped>
 .admin-wrap {
