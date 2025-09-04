@@ -3,12 +3,12 @@ import projectImg from "@/assets/images/projects_default.jpg";
 export default [
   {
     id: 1,
-    slug: 'project1',
+    slug: "project1",
     category_id: 14,
     images: [
       "/projects/project1/img1.png",
       "/projects/project1/img2.png",
-      "/projects/project1/img3.png"
+      "/projects/project1/img3.png",
     ],
     img: projectImg,
     alt: "E-commerce Website",
@@ -20,12 +20,12 @@ export default [
   {
     id: 2,
     img: projectImg,
-    slug: 'project2',
+    slug: "project2",
     category_id: 14,
     images: [
       "/projects/project1/img1.png",
       "/projects/project1/img2.png",
-      "/projects/project1/img3.png"
+      "/projects/project1/img3.png",
     ],
     alt: "Insurance Business System",
     title: "Maintenance of Insurance Business System",
@@ -36,12 +36,12 @@ export default [
   {
     id: 3,
     img: projectImg,
-    slug: 'project3',
+    slug: "project3",
     category_id: 14,
     images: [
       "/projects/project1/img1.png",
       "/projects/project1/img2.png",
-      "/projects/project1/img3.png"
+      "/projects/project1/img3.png",
     ],
     alt: "Portfolio Template",
     title: "User Switching Module",

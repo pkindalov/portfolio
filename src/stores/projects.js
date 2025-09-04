@@ -7,6 +7,7 @@ const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
+// prettier-ignore
 function transliterateCyrillic(str) {
   const cyrillicMap = {
     а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
@@ -20,7 +21,10 @@ function transliterateCyrillic(str) {
 
 function slugify(input) {
   if (!input) return "";
+  // prettier-ignore
   const withLatin = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
+
+  // prettier-ignore
   const s = withLatin
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -33,21 +37,27 @@ function slugify(input) {
 const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
 const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
+// prettier-ignore
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
 
 function validateCoverFile(f) {
   if (!f) return { ok: true, message: "" };
-  if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "Cover must be PNG/JPEG/WEBP." };
-  if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Cover must be smaller than 5MB." };
+  if (!ACCEPTED_TYPES.includes(f.type))
+    return { ok: false, message: "Cover must be PNG/JPEG/WEBP." };
+  if (f.size > MAX_FILE_SIZE)
+    return { ok: false, message: "Cover must be smaller than 5MB." };
   return { ok: true, message: "" };
 }
 
 function validateImageFiles(files) {
   if (!files || files.length === 0) return { ok: true, message: "" };
-  if (files.length > 8) return { ok: false, message: "Maximum 8 images allowed." };
+  if (files.length > 8)
+    return { ok: false, message: "Maximum 8 images allowed." };
   for (const f of files) {
-    if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "All images must be PNG/JPEG/WEBP." };
-    if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Each image must be smaller than 5MB." };
+    if (!ACCEPTED_TYPES.includes(f.type))
+      return { ok: false, message: "All images must be PNG/JPEG/WEBP." };
+    if (f.size > MAX_FILE_SIZE)
+      return { ok: false, message: "Each image must be smaller than 5MB." };
   }
   return { ok: true, message: "" };
 }
@@ -67,7 +77,11 @@ function extractStoragePath(publicUrl) {
       return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
     }
     const objIdx = parts.indexOf("object");
-    if (objIdx !== -1 && parts[objIdx + 1] === "public" && parts[objIdx + 2] === BUCKET) {
+    if (
+      objIdx !== -1 &&
+      parts[objIdx + 1] === "public" &&
+      parts[objIdx + 2] === BUCKET
+    ) {
       return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
     }
     return null;
@@ -80,9 +94,9 @@ function extractStoragePath(publicUrl) {
 function sanitizeTerm(raw) {
   if (!raw) return "";
   return raw
-      .replace(/[,()%"'\\]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    .replace(/[,()%"'\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function buildTagsElement(token) {
@@ -127,11 +141,14 @@ export const useProjectsStore = defineStore("projects", {
   }),
 
   getters: {
+    // prettier-ignore
     uploadPercent: (state) =>
         state.totalUnits === 0 ? 0 : Math.round((state.completedUnits / state.totalUnits) * 100),
 
     computedSlug: (state) =>
-        (state.slug && state.slug.trim()) ? slugify(state.slug) : slugify(state.title),
+      state.slug && state.slug.trim()
+        ? slugify(state.slug)
+        : slugify(state.title),
 
     isSlugManual: (state) => !!(state.slug && state.slug.trim()),
 
@@ -148,7 +165,9 @@ export const useProjectsStore = defineStore("projects", {
 
   actions: {
     computeSlug() {
-      return (this.slug && this.slug.trim()) ? slugify(this.slug) : slugify(this.title);
+      return this.slug && this.slug.trim()
+        ? slugify(this.slug)
+        : slugify(this.title);
     },
 
     async generateCoverPreview(file = null) {
@@ -195,16 +214,25 @@ export const useProjectsStore = defineStore("projects", {
     validateField(field) {
       switch (field) {
         case "title":
-          this.errors.title = !hasMinLength(this.title, 3) ? "Title must be at least 3 characters." : "";
+          this.errors.title = !hasMinLength(this.title, 3)
+            ? "Title must be at least 3 characters."
+            : "";
           break;
         case "slug":
-          this.errors.slug = !isValidSlug(this.slug) ? "Slug must contain only lowercase letters, numbers and hyphens." : "";
+          this.errors.slug = !isValidSlug(this.slug)
+            ? "Slug must contain only lowercase letters, numbers and hyphens."
+            : "";
           break;
         case "description":
-          this.errors.description = !hasMinLength(this.description, 10) ? "Description must be at least 10 characters." : "";
+          this.errors.description = !hasMinLength(this.description, 10)
+            ? "Description must be at least 10 characters."
+            : "";
           break;
         case "tagsInput":
-          this.errors.tagsInput = parseTags(this.tagsInput).length > 10 ? "Maximum 10 tags allowed." : "";
+          this.errors.tagsInput =
+            parseTags(this.tagsInput).length > 10
+              ? "Maximum 10 tags allowed."
+              : "";
           break;
         case "coverFile": {
           const r = validateCoverFile(this.coverFile);
@@ -227,11 +255,16 @@ export const useProjectsStore = defineStore("projects", {
     },
 
     async uploadFileToStorage(file, remotePath) {
-      const { error } = await supabase.storage.from(BUCKET).upload(remotePath, file, { upsert: true });
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(remotePath, file, { upsert: true });
       if (error) throw error;
-      const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(remotePath);
+      const { data: publicData } = supabase.storage
+        .from(BUCKET)
+        .getPublicUrl(remotePath);
       const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-      if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
+      if (!publicUrl)
+        throw new Error("Failed to get public URL for uploaded file.");
       return publicUrl;
     },
 
@@ -241,14 +274,14 @@ export const useProjectsStore = defineStore("projects", {
         const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
         const path = `projects/${projectSlug}/${prefix}_${safeName}`;
         return this.uploadFileToStorage(file, path)
-            .then((url) => {
-              this.completedUnits += 1;
-              return url;
-            })
-            .catch((err) => {
-              this.completedUnits += 1;
-              throw err;
-            });
+          .then((url) => {
+            this.completedUnits += 1;
+            return url;
+          })
+          .catch((err) => {
+            this.completedUnits += 1;
+            throw err;
+          });
       });
       return Promise.all(promises);
     },
@@ -265,7 +298,9 @@ export const useProjectsStore = defineStore("projects", {
       this.errorMsg = "";
       this.successMsg = "";
 
-      this.totalUnits = (this.coverFile ? 1 : 0) + (this.imageFiles ? this.imageFiles.length : 0);
+      this.totalUnits =
+        (this.coverFile ? 1 : 0) +
+        (this.imageFiles ? this.imageFiles.length : 0);
       this.completedUnits = 0;
 
       try {
@@ -279,7 +314,10 @@ export const useProjectsStore = defineStore("projects", {
           const safeName = `cover_${Date.now()}_${this.coverFile.name.replace(/\s+/g, "_")}`;
           const coverPath = `projects/${projectSlug}/${safeName}`;
           try {
-            coverUrl = await this.uploadFileToStorage(this.coverFile, coverPath);
+            coverUrl = await this.uploadFileToStorage(
+              this.coverFile,
+              coverPath,
+            );
             this.completedUnits += 1;
           } catch (err) {
             toast.error("Cover upload failed: " + (err?.message ?? "unknown"));
@@ -287,7 +325,11 @@ export const useProjectsStore = defineStore("projects", {
           }
         }
 
-        const imagesUrls = await this.uploadFiles(this.imageFiles, projectSlug, "img");
+        const imagesUrls = await this.uploadFiles(
+          this.imageFiles,
+          projectSlug,
+          "img",
+        );
 
         const payload = {
           slug: projectSlug,
@@ -299,7 +341,11 @@ export const useProjectsStore = defineStore("projects", {
           tags,
         };
 
-        const { data, error } = await supabase.from("projects").insert(payload).select().single();
+        const { data, error } = await supabase
+          .from("projects")
+          .insert(payload)
+          .select()
+          .single();
         if (error) throw error;
 
         this.successMsg = "Project created successfully";
@@ -319,12 +365,17 @@ export const useProjectsStore = defineStore("projects", {
       } catch (err) {
         console.error("Create project error", err);
         this.errorMsg = err?.message || "Failed to create project";
-        try { useToast().error("❌ " + this.errorMsg); } catch (e) { /* silent */ }
+        try {
+          useToast().error("❌ " + this.errorMsg);
+        } catch (e) {
+          /* silent */
+        }
         return { ok: false, message: this.errorMsg };
       } finally {
         this.busy = false;
         if (this.totalUnits === 0) this.completedUnits = 0;
-        else this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+        else
+          this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
       }
     },
 
@@ -348,31 +399,36 @@ export const useProjectsStore = defineStore("projects", {
             const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
 
             query = supabase
-                .from("projects")
-                .select(fields, { count: "exact" })
-                .or(orExpr)
-                .order("created_at", { ascending: false })
-                .range(from, to);
+              .from("projects")
+              .select(fields, { count: "exact" })
+              .or(orExpr)
+              .order("created_at", { ascending: false })
+              .range(from, to);
           } else {
             query = supabase
-                .from("projects")
-                .select(fields, { count: "exact" })
-                .order("created_at", { ascending: false })
-                .range(from, to);
-          }
-        } else {
-          query = supabase
               .from("projects")
               .select(fields, { count: "exact" })
               .order("created_at", { ascending: false })
               .range(from, to);
+          }
+        } else {
+          query = supabase
+            .from("projects")
+            .select(fields, { count: "exact" })
+            .order("created_at", { ascending: false })
+            .range(from, to);
         }
 
         const { data = [], error = null, count = 0 } = (await query) ?? {};
         if (error) throw error;
 
         this.projects = Array.isArray(data) ? data : [];
-        this.totalItems = typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+        this.totalItems =
+          typeof count === "number"
+            ? count
+            : Array.isArray(data)
+              ? data.length
+              : 0;
       } catch (err) {
         console.error("fetchProjects error", err);
         this.listErrorMessage = err?.message ?? "Failed to load projects";
@@ -395,7 +451,10 @@ export const useProjectsStore = defineStore("projects", {
       return true;
     },
 
-    async deleteProject(project, { currentPage = 1, itemsPerPage = 10, search = "" } = {}) {
+    async deleteProject(
+      project,
+      { currentPage = 1, itemsPerPage = 10, search = "" } = {},
+    ) {
       const toast = useToast();
       if (!project || !project.id) {
         return { ok: false, message: "Invalid project" };
@@ -408,7 +467,9 @@ export const useProjectsStore = defineStore("projects", {
           const ok = await this.removeStorageObject(project.cover_image);
           if (!ok) {
             console.warn("Failed to remove cover:", project.cover_image);
-            toast.warning("Failed to delete some files from storage (see console).");
+            toast.warning(
+              "Failed to delete some files from storage (see console).",
+            );
           }
         }
 
@@ -421,9 +482,9 @@ export const useProjectsStore = defineStore("projects", {
         }
 
         const { error } = await supabase
-            .from("projects")
-            .delete()
-            .eq("id", project.id);
+          .from("projects")
+          .delete()
+          .eq("id", project.id);
 
         if (error) throw error;
 
@@ -449,21 +510,25 @@ export const useProjectsStore = defineStore("projects", {
       this.isLoading = true;
       let queryResult = {};
       try {
-        if(count && Number.isFinite(count)) {
+        if (count && Number.isFinite(count)) {
           queryResult = await supabase
-              .from("projects")
-              .select("id, slug, title, description, alt, cover_image, images, tags, created_at",)
-              .limit(count);
+            .from("projects")
+            .select(
+              "id, slug, title, description, alt, cover_image, images, tags, created_at",
+            )
+            .limit(count);
         } else {
           queryResult = await supabase
-              .from("projects")
-              .select("id, slug, title, description, alt, cover_image, images, tags, created_at",)
+            .from("projects")
+            .select(
+              "id, slug, title, description, alt, cover_image, images, tags, created_at",
+            );
         }
 
         const { data, error } = queryResult;
         if (error) throw error;
         this.featuredProjects = Array.isArray(data)
-            ? data.map((row) => ({
+          ? data.map((row) => ({
               // normalize to the same shape your local data uses
               id: row.id,
               slug: row.slug ?? `sb-${row.id}`,
@@ -475,14 +540,14 @@ export const useProjectsStore = defineStore("projects", {
               // preserve original raw object if you need other fields later
               _raw: row,
             }))
-            : [];
+          : [];
       } catch (err) {
         console.error("fetchSupabaseProjects error", err);
-        this.loadingError = err?.message ?? "Failed to load projects from Supabase";
-      }
-      finally {
+        this.loadingError =
+          err?.message ?? "Failed to load projects from Supabase";
+      } finally {
         this.isLoading = false;
       }
-    }
+    },
   },
 });

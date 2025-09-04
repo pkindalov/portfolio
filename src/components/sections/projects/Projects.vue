@@ -6,7 +6,6 @@ import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { supabase } from "@/supabase.js";
 
-/* router / page state (keeps same behavior as your original) */
 const route = useRoute();
 const router = useRouter();
 
@@ -29,13 +28,10 @@ const goToPage = function (page) {
 };
 
 const projectsPerPage = ref(3);
-
-/* --- Supabase fetch state --- */
 const sbLoading = ref(false);
 const sbError = ref(null);
 const sbProjects = ref([]);
 
-/* Fetch all projects from Supabase and normalize them */
 async function fetchSupabaseProjects() {
   sbLoading.value = true;
   sbError.value = null;
@@ -50,7 +46,6 @@ async function fetchSupabaseProjects() {
     if (error) throw error;
     sbProjects.value = Array.isArray(data)
       ? data.map((row) => ({
-          // normalize to the same shape your local data uses
           id: row.id,
           slug: row.slug ?? `sb-${row.id}`,
           img: row.cover_image ?? projectDefaultImg,
@@ -58,7 +53,6 @@ async function fetchSupabaseProjects() {
           title: row.title ?? "(untitled)",
           tags: Array.isArray(row.tags) ? row.tags : [],
           description: row.description ?? "",
-          // preserve original raw object if you need other fields later
           _raw: row,
         }))
       : [];
@@ -70,16 +64,10 @@ async function fetchSupabaseProjects() {
   }
 }
 
-/* --- combine local + supabase sources --- */
-/* Keep local data first (featured static ones), then Supabase projects after.
-   You can change merge order if you prefer showing Supabase first. */
 const combinedProjects = computed(() => {
-  // Avoid accidental id collision by keeping ids as-is.
-  // If you want to dedupe by slug, add filtering here.
   return [...projectData, ...sbProjects.value];
 });
 
-/* pagination computed values derived from combinedProjects */
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(combinedProjects.value.length / projectsPerPage.value)),
 );

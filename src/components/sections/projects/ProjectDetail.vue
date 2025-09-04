@@ -20,12 +20,11 @@ const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
 function normalizeRow(row) {
-  // handle related category returned by PostgREST/Supabase (array or object)
   const relatedCat =
-      row.project_categories &&
-      (Array.isArray(row.project_categories)
-          ? row.project_categories[0]
-          : row.project_categories);
+    row.project_categories &&
+    (Array.isArray(row.project_categories)
+      ? row.project_categories[0]
+      : row.project_categories);
 
   return {
     id: row.id,
@@ -34,7 +33,8 @@ function normalizeRow(row) {
     description: row.description,
     alt: row.alt ?? row.title ?? "",
     cover_image: row.cover_image ?? null,
-    img: row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
+    img:
+      row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
     images: Array.isArray(row.images) ? row.images : [],
     tags: Array.isArray(row.tags) ? row.tags : [],
     _source: "supabase",
@@ -46,7 +46,7 @@ function normalizeRow(row) {
 }
 
 const selectWithCategory =
-    "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
+  "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
 
 async function loadProject() {
   loading.value = true;
@@ -66,8 +66,8 @@ async function loadProject() {
 
     if (!Number.isNaN(maybeNumber)) {
       found =
-          projects.find((p) => p.id === maybeNumber) ||
-          projects.find((p) => String(p.id) === String(identifier));
+        projects.find((p) => p.id === maybeNumber) ||
+        projects.find((p) => String(p.id) === String(identifier));
     }
 
     if (!found) {
@@ -75,7 +75,6 @@ async function loadProject() {
     }
 
     if (found) {
-      // normalize local shape to ensure `images`, `img`, and category exist
       project.value = {
         ...found,
         images: found.images ?? [],
@@ -90,12 +89,11 @@ async function loadProject() {
       return;
     }
 
-    // 2) Try Supabase by id (works for UUID or numeric string)
     let { data, error } = await supabase
-        .from("projects")
-        .select(selectWithCategory)
-        .eq("id", identifier)
-        .single();
+      .from("projects")
+      .select(selectWithCategory)
+      .eq("id", identifier)
+      .single();
 
     if (error) {
       console.warn("supabase id lookup:", error.message ?? error);
@@ -106,12 +104,11 @@ async function loadProject() {
       return;
     }
 
-    // 3) Try Supabase by slug
     ({ data, error } = await supabase
-        .from("projects")
-        .select(selectWithCategory)
-        .eq("slug", identifier)
-        .single());
+      .from("projects")
+      .select(selectWithCategory)
+      .eq("slug", identifier)
+      .single());
 
     if (error) {
       console.warn("supabase slug lookup:", error.message ?? error);
@@ -122,7 +119,6 @@ async function loadProject() {
       return;
     }
 
-    // Not found anywhere
     loadError.value = "Project not found.";
   } catch (err) {
     console.error("loadProject error", err);
@@ -146,9 +142,9 @@ onMounted(loadProject);
     <Carousel v-if="project.images.length > 0" :project="project" />
     <div class="image-container" v-else>
       <img
-          :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
-          :alt="project.alt || 'project image'"
-          class="project-image"
+        :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
+        :alt="project.alt || 'project image'"
+        class="project-image"
       />
     </div>
 
@@ -158,12 +154,14 @@ onMounted(loadProject);
       <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>
     </div>
 
-    <router-link to="/projects" class="back-button">← Back to Projects</router-link>
+    <router-link to="/projects" class="back-button"
+      >← Back to Projects</router-link
+    >
 
     <router-link
-        v-if="isAdmin"
-        :to="`/admin/projects/${project.id}/edit`"
-        class="back-button"
+      v-if="isAdmin"
+      :to="`/admin/projects/${project.id}/edit`"
+      class="back-button"
     >
       Edit
     </router-link>
