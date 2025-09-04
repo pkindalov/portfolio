@@ -1,7 +1,18 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
+import {useProjectsStore} from "@/stores/projects.js";
 import projectData from "@/data/projectData.js";
-const featured = projectData.slice(0, 3);
+import {computed, onMounted} from "vue";
+const store = useProjectsStore();
+const featured = computed(() => {
+  return (Array.isArray(store.featuredProjects) && store.featuredProjects.length)
+      ? store.featuredProjects
+      : projectData.slice(0, 3);
+});
+
+onMounted(async () => {
+  await store.fetchProjectsByCount(3);
+})
 </script>
 
 <template>
@@ -10,9 +21,14 @@ const featured = projectData.slice(0, 3);
       <h2 class="section-title">Featured Projects</h2>
       <div class="projects-grid">
         <ProjectCard
-          v-for="project in featured"
-          :key="project.id"
-          v-bind="project"
+            v-for="project in featured"
+            :key="project.id + '-' + (project.slug ?? '')"
+            :img="project.img"
+            :alt="project.alt"
+            :title="project.title"
+            :tags="project.tags"
+            :description="project.description"
+            :id="project.id"
         />
       </div>
       <div class="center-button">

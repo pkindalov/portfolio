@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
+import projectDefaultImg from "@/assets/images/projects_default.jpg";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -117,7 +118,9 @@ export const useProjectsStore = defineStore("projects", {
       imageFiles: "",
     },
     projects: [],
+    featuredProjects: [],
     isLoading: false,
+    loadingError: null,
     totalItems: 0,
     deletingProjectId: null,
     listErrorMessage: null,
@@ -442,5 +445,44 @@ export const useProjectsStore = defineStore("projects", {
         this.deletingProjectId = null;
       }
     },
+    async fetchProjectsByCount(count = null) {
+      this.isLoading = true;
+      let queryResult = {};
+      try {
+        if(count && Number.isFinite(count)) {
+          queryResult = await supabase
+              .from("projects")
+              .select("id, slug, title, description, alt, cover_image, images, tags, created_at",)
+              .limit(count);
+        } else {
+          queryResult = await supabase
+              .from("projects")
+              .select("id, slug, title, description, alt, cover_image, images, tags, created_at",)
+        }
+
+        const { data, error } = queryResult;
+        if (error) throw error;
+        this.featuredProjects = Array.isArray(data)
+            ? data.map((row) => ({
+              // normalize to the same shape your local data uses
+              id: row.id,
+              slug: row.slug ?? `sb-${row.id}`,
+              img: row.cover_image ?? projectDefaultImg,
+              alt: row.alt ?? row.title ?? "Project",
+              title: row.title ?? "(untitled)",
+              tags: Array.isArray(row.tags) ? row.tags : [],
+              description: row.description ?? "",
+              // preserve original raw object if you need other fields later
+              _raw: row,
+            }))
+            : [];
+      } catch (err) {
+        console.error("fetchSupabaseProjects error", err);
+        this.loadingError = err?.message ?? "Failed to load projects from Supabase";
+      }
+      finally {
+        this.isLoading = false;
+      }
+    }
   },
 });
