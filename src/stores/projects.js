@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
+import projects from "@/data/projectData.js";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -39,6 +40,8 @@ const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
 // prettier-ignore
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
+const selectWithCategory =
+    "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
 
 function validateCoverFile(f) {
   if (!f) return { ok: true, message: "" };
@@ -106,7 +109,32 @@ function buildTagsElement(token) {
   return needsQuotes ? `"${escaped}"` : escaped;
 }
 
-/* ---------- Pinia store ---------- */
+function normalizeRow(row) {
+  const relatedCat =
+      row.project_categories &&
+      (Array.isArray(row.project_categories)
+          ? row.project_categories[0]
+          : row.project_categories);
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    alt: row.alt ?? row.title ?? "",
+    cover_image: row.cover_image ?? null,
+    img:
+        row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
+    images: Array.isArray(row.images) ? row.images : [],
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    _source: "supabase",
+    category: {
+      id: row.category_id ?? null,
+      name: relatedCat?.name ?? row.category_name ?? null,
+    },
+  };
+}
+
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
     // UI / form state (create)
@@ -132,6 +160,7 @@ export const useProjectsStore = defineStore("projects", {
       imageFiles: "",
     },
     projects: [],
+    project: null,
     featuredProjects: [],
     isLoading: false,
     loadingError: null,
@@ -549,5 +578,88 @@ export const useProjectsStore = defineStore("projects", {
         this.isLoading = false;
       }
     },
+
+
+    async loadProjectByIdOrSlug(projectIdOrSlug) {
+      this.isLoading = true;
+      this.loadingError = null;
+      this.project = null;
+
+      if(!projectIdOrSlug) {
+        this.loadingError = "Missing project id.";
+        this.isLoading = false;
+        return;
+      }
+
+      try {
+        let found = null;
+
+        if (!Number.isFinite(projectIdOrSlug)) {
+          found =
+              projects.find((p) => p.id === projectIdOrSlug) ||
+              projects.find((p) => String(p.id) === String(projectIdOrSlug));
+        }
+
+        if (!found) {
+          found = projects.find((p) => p.slug === projectIdOrSlug);
+        }
+
+        if (found) {
+          this.project = {
+            ...found,
+            images: found.images ?? [],
+            img: found.img ?? found.cover_image ?? found.images?.[0] ?? null,
+            _source: "local",
+            category: {
+              id: found.category_id ?? null,
+              name: found.category_name ?? found.category ?? null,
+            },
+          };
+          this.isLoading = false;
+          return;
+        }
+
+        let { data, error } = await supabase
+            .from("projects")
+            .select(selectWithCategory)
+            .eq("id", projectIdOrSlug)
+            .single();
+
+        if (error) {
+          console.warn("supabase id lookup:", error.message ?? error);
+        }
+
+        if (data) {
+          this.project = normalizeRow(data);
+          this.isLoading = false;
+          return;
+        }
+
+        //Looking for a project by slug
+        ({ data, error } = await supabase
+            .from("projects")
+            .select(selectWithCategory)
+            .eq("slug", projectIdOrSlug)
+            .single());
+
+        if (error) {
+          console.warn("supabase slug lookup:", error.message ?? error);
+        }
+        if (data) {
+          this.project = normalizeRow(data);
+          this.isLoading = false;
+          return;
+        }
+
+        this.loadingError = "Project not found.";
+
+      } catch (err) {
+        console.error("loadProject error", err);
+        this.loadingError = err?.message ?? "Failed to load project";
+      }
+      finally {
+        this.isLoading = false;
+      }
+    }
   },
 });

@@ -1,134 +1,24 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
 import { useRoute } from "vue-router";
-
-import projects from "@/data/projectData";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
-import { supabase } from "@/supabase.js";
 import { useAuthStore } from "@/stores/auth.js";
+import {useProjectsStore} from "@/stores/projects.js";
 
+const store = useProjectsStore();
 const route = useRoute();
-const identifier = route.params.id; // could be numeric id, uuid, or slug
+const projectIdOrSlug = route.params.id; // could be numeric id, uuid, or slug
 
-const project = ref(null);
-const loading = ref(false);
-const loadError = ref(null);
+const project = computed(() => store.project)
+const loading = computed(() => store.isLoading);
+const loadError = computed(() => store.loadingError);
 
 const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
-function normalizeRow(row) {
-  const relatedCat =
-    row.project_categories &&
-    (Array.isArray(row.project_categories)
-      ? row.project_categories[0]
-      : row.project_categories);
-
-  return {
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    description: row.description,
-    alt: row.alt ?? row.title ?? "",
-    cover_image: row.cover_image ?? null,
-    img:
-      row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
-    images: Array.isArray(row.images) ? row.images : [],
-    tags: Array.isArray(row.tags) ? row.tags : [],
-    _source: "supabase",
-    category: {
-      id: row.category_id ?? null,
-      name: relatedCat?.name ?? row.category_name ?? null,
-    },
-  };
-}
-
-const selectWithCategory =
-  "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
-
-async function loadProject() {
-  loading.value = true;
-  loadError.value = null;
-  project.value = null;
-
-  if (!identifier) {
-    loadError.value = "Missing project identifier.";
-    loading.value = false;
-    return;
-  }
-
-  try {
-    // 1) Try local static data by numeric id or slug
-    const maybeNumber = Number(identifier);
-    let found = null;
-
-    if (!Number.isNaN(maybeNumber)) {
-      found =
-        projects.find((p) => p.id === maybeNumber) ||
-        projects.find((p) => String(p.id) === String(identifier));
-    }
-
-    if (!found) {
-      found = projects.find((p) => p.slug === identifier);
-    }
-
-    if (found) {
-      project.value = {
-        ...found,
-        images: found.images ?? [],
-        img: found.img ?? found.cover_image ?? found.images?.[0] ?? null,
-        _source: "local",
-        category: {
-          id: found.category_id ?? null,
-          name: found.category_name ?? found.category ?? null,
-        },
-      };
-      loading.value = false;
-      return;
-    }
-
-    let { data, error } = await supabase
-      .from("projects")
-      .select(selectWithCategory)
-      .eq("id", identifier)
-      .single();
-
-    if (error) {
-      console.warn("supabase id lookup:", error.message ?? error);
-    }
-    if (data) {
-      project.value = normalizeRow(data);
-      loading.value = false;
-      return;
-    }
-
-    ({ data, error } = await supabase
-      .from("projects")
-      .select(selectWithCategory)
-      .eq("slug", identifier)
-      .single());
-
-    if (error) {
-      console.warn("supabase slug lookup:", error.message ?? error);
-    }
-    if (data) {
-      project.value = normalizeRow(data);
-      loading.value = false;
-      return;
-    }
-
-    loadError.value = "Project not found.";
-  } catch (err) {
-    console.error("loadProject error", err);
-    loadError.value = err?.message ?? "Failed to load project";
-  } finally {
-    loading.value = false;
-  }
-}
-
-onMounted(loadProject);
+onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
 </script>
 
 <template>
