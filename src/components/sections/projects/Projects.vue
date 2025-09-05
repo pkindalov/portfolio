@@ -1,13 +1,18 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
-import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { supabase } from "@/supabase.js";
+import {useProjectsStore} from "@/stores/projects.js";
 
 const route = useRoute();
 const router = useRouter();
+const store = useProjectsStore();
+const sbProjects = computed(() => {
+  return Array.isArray(store.featuredProjects) && store.featuredProjects.length
+      ? store.featuredProjects
+      : projectData.slice(0, 3);
+});
 
 const rawPage = route.query.page;
 const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
@@ -30,39 +35,6 @@ const goToPage = function (page) {
 const projectsPerPage = ref(3);
 const sbLoading = ref(false);
 const sbError = ref(null);
-const sbProjects = ref([]);
-
-async function fetchSupabaseProjects() {
-  sbLoading.value = true;
-  sbError.value = null;
-  try {
-    const { data, error } = await supabase
-      .from("projects")
-      .select(
-        "id, slug, title, description, alt, cover_image, images, tags, created_at",
-      )
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    sbProjects.value = Array.isArray(data)
-      ? data.map((row) => ({
-          id: row.id,
-          slug: row.slug ?? `sb-${row.id}`,
-          img: row.cover_image ?? projectDefaultImg,
-          alt: row.alt ?? row.title ?? "Project",
-          title: row.title ?? "(untitled)",
-          tags: Array.isArray(row.tags) ? row.tags : [],
-          description: row.description ?? "",
-          _raw: row,
-        }))
-      : [];
-  } catch (err) {
-    console.error("fetchSupabaseProjects error", err);
-    sbError.value = err?.message ?? "Failed to load projects from Supabase";
-  } finally {
-    sbLoading.value = false;
-  }
-}
 
 const combinedProjects = computed(() => {
   return [...projectData, ...sbProjects.value];
@@ -86,8 +58,8 @@ const prevPage = function () {
 };
 
 /* initial load */
-onMounted(() => {
-  fetchSupabaseProjects();
+onMounted( () => {
+   store.fetchProjectsByCount();
 });
 </script>
 

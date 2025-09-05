@@ -10,8 +10,8 @@ const featured = computed(() => {
     : projectData.slice(0, 3);
 });
 
-onMounted(async () => {
-  await store.fetchProjectsByCount(3);
+onMounted(() => {
+  store.fetchProjectsByCount(3);
 });
 </script>
 
