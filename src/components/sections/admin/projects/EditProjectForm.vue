@@ -3,6 +3,7 @@ import { reactive, ref, computed, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
+import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 
 const toast = useToast();
 const router = useRouter();
@@ -594,13 +595,11 @@ onMounted(fetchProject);
 
           <div class="form-field full">
             <label for="description">Description</label>
-            <textarea
-              id="description"
-              v-model="description"
-              rows="5"
-              :class="{ 'error-input': errors.description }"
-              @blur="validateField('description')"
-            ></textarea>
+            <RichTextEditor
+                v-model="description"
+                :placeholder="'Write a short description...'"
+                :uploadPathHint="computedSlug"
+            />
             <small v-if="errors.description" class="error">{{
               errors.description
             }}</small>
