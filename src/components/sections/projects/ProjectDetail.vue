@@ -38,7 +38,7 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
       />
     </div>
 
-    <p class="description">{{ project.description }}</p>
+    <p class="description" v-html="project.description"></p>
 
     <div class="tags">
       <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>

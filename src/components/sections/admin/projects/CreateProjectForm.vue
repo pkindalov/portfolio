@@ -23,6 +23,7 @@
           :class="{ 'error-input': projects.errors.slug }"
           @blur="projects.validateField('slug')"
       />
+
       <div style="display:flex; gap:0.5rem; align-items:center; margin-top:4px;">
         <small v-if="projects.errors.slug" class="error">{{ projects.errors.slug }}</small>
         <small v-else class="muted">
@@ -31,21 +32,29 @@
           <span v-else class="muted" style="margin-left:6px">— manual</span>
         </small>
       </div>
+
     </div>
 
     <div class="form-group">
       <label for="description">Description</label>
-      <textarea
-          id="description"
-          v-model="projects.description"
-          rows="5"
-          placeholder="Short description"
-          :class="{ 'error-input': projects.errors.description }"
-          @blur="projects.validateField('description')"
-      ></textarea>
-      <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
-    </div>
+      <div class="editor-toolbar" aria-hidden="false">
+        <button type="button" class="tool" @click="toggleBold" :aria-pressed="editor?.isActive('bold')">B</button>
+        <button type="button" class="tool" @click="toggleItalic" :aria-pressed="editor?.isActive('italic')">I</button>
+        <button type="button" class="tool" @click="toggleBullet">• List</button>
+        <button type="button" class="tool" @click="addLink">Link</button>
+        <button type="button" class="tool" @click="triggerImagePick">Image</button>
+      </div>
+      <editor-content :editor="editor" class="tiptap-content" />
+      <input ref="imagePicker" type="file" accept="image/*" @change="onImagePicked" style="display:none" />
+      <div style="margin-top:6px">
+        <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
+        <small v-else class="muted">You can insert images via the toolbar.</small>
+      </div>
 
+      <div v-if="editorUploading" style="margin-top:8px">
+        <small class="muted">Uploading image…</small>
+      </div>
+    </div>
     <div class="form-group">
       <label for="tags">Tags (comma separated)</label>
       <input
@@ -58,15 +67,10 @@
       <small v-if="projects.errors.tagsInput" class="error">{{ projects.errors.tagsInput }}</small>
     </div>
 
+    <!-- Cover -->
     <div class="form-group">
       <label for="cover">Cover image</label>
-      <input
-          id="cover"
-          ref="coverInputRef"
-          type="file"
-          accept="image/*"
-          @change="onCoverChange"
-      />
+      <input id="cover" ref="coverInputRef" type="file" accept="image/*" @change="onCoverChange" />
       <small v-if="projects.errors.coverFile" class="error">{{ projects.errors.coverFile }}</small>
 
       <div v-if="projects.coverPreview" class="preview-block">
@@ -77,16 +81,10 @@
       </div>
     </div>
 
+    <!-- Other images -->
     <div class="form-group">
       <label for="images">Other images</label>
-      <input
-          id="images"
-          ref="imagesInputRef"
-          type="file"
-          accept="image/*"
-          multiple
-          @change="onImagesChange"
-      />
+      <input id="images" ref="imagesInputRef" type="file" accept="image/*" multiple @change="onImagesChange" />
       <small v-if="projects.errors.imageFiles" class="error">{{ projects.errors.imageFiles }}</small>
 
       <div v-if="projects.imagesPreviews && projects.imagesPreviews.length" class="preview-list">
@@ -96,6 +94,7 @@
       </div>
     </div>
 
+    <!-- upload progress -->
     <div v-if="projects.totalUnits > 0" class="progress-wrap" aria-hidden="false">
       <div class="progress-label">Uploading files — {{ uploadPercent }}%</div>
       <div class="progress-bar">
@@ -106,15 +105,14 @@
       </div>
     </div>
 
+    <!-- actions -->
     <div class="actions-row">
       <button class="primary-button" @click="handleCreate" :disabled="projects.busy || !isFormValid">
         <span v-if="!projects.busy">Create Project</span>
         <span v-else>Creating…</span>
       </button>
 
-      <button class="outline-button" @click="handleCancel" :disabled="projects.busy">
-        Cancel
-      </button>
+      <button class="outline-button" @click="handleCancel" :disabled="projects.busy">Cancel</button>
 
       <div class="msg">
         <span v-if="projects.errorMsg" class="error">{{ projects.errorMsg }}</span>
@@ -125,27 +123,176 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+/* TipTap implementation (defensive about editor shape) */
+import { ref, computed, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { useProjectsStore } from "@/stores/projects";
+
+import { EditorContent, useEditor } from "@tiptap/vue-3";
+import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
+import Placeholder from "@tiptap/extension-placeholder";
+import DOMPurify from "dompurify";
 
 const projects = useProjectsStore();
 const router = useRouter();
 
 const coverInputRef = ref(null);
 const imagesInputRef = ref(null);
+const imagePicker = ref(null);
+const editorUploading = ref(false);
 
 const computedSlug = computed(() => projects.computedSlug);
 const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
-const uploadPercent = computed(() => projects.uploadPercent); // getter from store
+const uploadPercent = computed(() => projects.uploadPercent);
 const isFormValid = computed(() => projects.isFormValid);
 
+// helper: safe accessors that handle Editor instance or potential ref/proxy shapes
+function safeGetEditorInstance(maybeEditor) {
+  if (!maybeEditor) return null;
+  if (typeof maybeEditor.getHTML === "function") return maybeEditor;
+  if (maybeEditor.value && typeof maybeEditor.value.getHTML === "function")
+    return maybeEditor.value;
+  return null;
+}
+function safeGetHTML(maybeEditor) {
+  const ed = safeGetEditorInstance(maybeEditor);
+  if (!ed) return "";
+  try {
+    return ed.getHTML();
+  } catch {
+    return "";
+  }
+}
+function safeSetContent(maybeEditor, content) {
+  const ed = safeGetEditorInstance(maybeEditor);
+  if (!ed) return false;
+  try {
+    // use commands if available (preferred)
+    if (ed.commands && typeof ed.commands.setContent === "function") {
+      ed.commands.setContent(content || "");
+      return true;
+    }
+    // fallback to setting root HTML (less ideal)
+    if (ed.view && ed.view.dom) {
+      ed.view.dom.innerHTML = content || "";
+      return true;
+    }
+  } catch (e) {
+    console.warn("safeSetContent failed", e);
+  }
+  return false;
+}
+
+// create the editor
+const editor = useEditor({
+  extensions: [
+    StarterKit,
+    Link.configure({ openOnClick: true }),
+    Image,
+    Placeholder.configure({ placeholder: "Write a short description..." }),
+  ],
+  content: projects.description || "",
+  onUpdate({ editor: ed }) {
+    // ed should be the Editor instance passed by TipTap; use safeGetHTML
+    const raw = safeGetHTML(ed);
+    const safe = DOMPurify.sanitize(raw || "");
+    // avoid toggling if equal
+    if ((projects.description || "") !== safe) {
+      projects.description = safe === "<p><br></p>" ? "" : safe;
+    }
+  },
+  onBlur({ editor: ed }) {
+    // validate description on blur; ensure store has sanitized value
+    const raw = safeGetHTML(ed);
+    projects.description = DOMPurify.sanitize(raw || "") === "<p><br></p>" ? "" : DOMPurify.sanitize(raw || "");
+    projects.validateField("description");
+  },
+});
+
+
+watch(
+    () => projects.description,
+    (v) => {
+      const current = safeGetHTML(editor);
+      const sanitized = DOMPurify.sanitize(v || "");
+      if (sanitized !== current) {
+        safeSetContent(editor, sanitized || "");
+      }
+    }
+);
+
+// toolbar actions
+function toggleBold() {
+  const ed = safeGetEditorInstance(editor);
+  ed?.chain().focus().toggleBold().run();
+}
+function toggleItalic() {
+  const ed = safeGetEditorInstance(editor);
+  ed?.chain().focus().toggleItalic().run();
+}
+function toggleBullet() {
+  const ed = safeGetEditorInstance(editor);
+  ed?.chain().focus().toggleBulletList().run();
+}
+function addLink() {
+  const url = prompt("Enter URL (include https://)");
+  if (!url) return;
+  const ed = safeGetEditorInstance(editor);
+  ed?.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+}
+
+// IMAGE HANDLING
+function triggerImagePick() {
+  imagePicker.value && imagePicker.value.click();
+}
+
+async function onImagePicked(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  // basic validation (same as your store)
+  const accepted = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+  const MAX_FILE = 5 * 1024 * 1024;
+  if (!accepted.includes(file.type)) {
+    alert("Only PNG/JPEG/WEBP images are allowed.");
+    e.target.value = "";
+    return;
+  }
+  if (file.size > MAX_FILE) {
+    alert("Image must be smaller than 5MB.");
+    e.target.value = "";
+    return;
+  }
+
+  editorUploading.value = true;
+  try {
+    const slug = projects.computedSlug || String(Date.now().toString(36));
+    const safeName = `editor_${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
+    const path = `projects/${slug}/${safeName}`;
+
+    // call your store action (uses supabase)
+    const publicUrl = await projects.uploadFileToStorage(file, path);
+
+    if (!publicUrl) throw new Error("No URL returned from upload.");
+
+    // insert image into editor at selection/cursor
+    const ed = safeGetEditorInstance(editor);
+    ed?.chain().focus().setImage({ src: publicUrl }).run();
+  } catch (err) {
+    console.error("editor image upload failed", err);
+    alert("Image upload failed — check console for details.");
+  } finally {
+    editorUploading.value = false;
+    e.target.value = "";
+  }
+}
+
+// cover/images handlers (same as store wiring)
 function onCoverChange(e) {
   const file = e.target.files?.[0] ?? null;
   projects.setCoverFile(file);
-  if (!file) {
-    if (coverInputRef.value) coverInputRef.value.value = "";
-  }
+  if (!file && coverInputRef.value) coverInputRef.value.value = "";
 }
 
 function onImagesChange(e) {
@@ -154,7 +301,10 @@ function onImagesChange(e) {
   if (!files.length && imagesInputRef.value) imagesInputRef.value.value = "";
 }
 
+// create handling
 async function handleCreate() {
+  // ensure sanitized one more time
+  projects.description = DOMPurify.sanitize(projects.description || "");
   const res = await projects.createProject();
   if (res && res.ok) {
     setTimeout(() => router.push("/projects"), 700);
@@ -162,23 +312,13 @@ async function handleCreate() {
     console.warn("Create failed:", res?.message);
   }
 }
-
 function handleCancel() {
   router.push("/admin/dashboard");
 }
 
-watch(
-    () => projects.coverFile,
-    (v) => {
-      if (!v && coverInputRef.value) coverInputRef.value.value = "";
-    }
-);
-watch(
-    () => projects.imageFiles,
-    (v) => {
-      if ((!v || v.length === 0) && imagesInputRef.value) imagesInputRef.value.value = "";
-    }
-);
+onBeforeUnmount(() => {
+  editor?.destroy && editor.destroy();
+});
 </script>
 
 <style scoped>
@@ -307,4 +447,80 @@ watch(
   background-color: #ccc;
   cursor: not-allowed;
 }
+
+
+/* TipTap content */
+.tiptap-content { min-height:140px; border:1px solid var(--border-color); border-radius:8px; padding:0.75rem; }
+.editor-toolbar { display:flex; gap:6px; margin-bottom:8px; }
+.tool { padding:6px 8px; border-radius:6px; border:1px solid var(--border-color); background:transparent; cursor:pointer; }
+
+.tiptap-content {
+  min-height: 140px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: transparent;
+  transition: box-shadow .15s ease, border-color .15s ease;
+  /* ensure inner editable area fills container nicely */
+  box-sizing: border-box;
+}
+
+/* the actual editable element inside TipTap is .ProseMirror */
+.tiptap-content .ProseMirror {
+  min-height: 100px;   /* space for text */
+  outline: none;       /* remove browser default focus outline */
+  border: none;        /* remove any inner borders */
+  padding: 0;          /* outer padding handled by .tiptap-content */
+  margin: 0;
+  caret-color: var(--primary-color); /* nice caret color */
+  box-sizing: border-box;
+}
+
+/* remove weird inner rectangle for focused editable (webkit/blink) */
+.tiptap-content .ProseMirror:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.04); /* subtle focus ring */
+  border-color: var(--primary-color);
+}
+
+/* keep paragraphs compact (no big default margins) */
+.tiptap-content .ProseMirror p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* placeholder style (if you use placeholder extension) */
+.tiptap-content .ProseMirror .placeholder {
+  color: var(--text-light);
+}
+
+/* If scoped styles don't reach the editor (rare), use deep selector */
+::v-deep .tiptap-content .ProseMirror:focus {
+  outline: none;
+}
+
+/* Previews (cover/images) */
+.preview-block { margin-top:0.75rem; }
+.preview-wrapper { width:260px; margin-top:0.5rem; }
+.cover-preview { width:100%; height:140px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); }
+.preview-list { display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap; }
+.preview-item { width:120px; }
+.thumb { width:100%; height:80px; object-fit:cover; border-radius:6px; border:1px solid var(--border-color); }
+
+/* Progress */
+.progress-wrap { margin:1rem 0; }
+.progress-label { font-size:0.9rem; margin-bottom:6px; }
+.progress-bar { width:100%; height:10px; background:var(--border-color); border-radius:999px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--primary-color),var(--primary-dark)); width:0%; transition:width 300ms ease; }
+.progress-sub { font-size:0.85rem; }
+
+/* Actions */
+.actions-row { display:flex; gap:1rem; margin-top:1rem; align-items:center; }
+.msg { margin-left:auto; }
+.error { color:#c0392b; }
+.success { color:green; }
+.error-input { border-color:#c0392b; }
+.primary-button[disabled] { background-color:#ccc; cursor:not-allowed; }
+
+
 </style>
