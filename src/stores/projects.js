@@ -94,6 +94,27 @@ function extractStoragePath(publicUrl) {
   }
 }
 
+function extractImageUrlsFromHtml(html) {
+  if (!html) return [];
+  try {
+    if (typeof DOMParser !== "undefined") {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      return Array.from(doc.querySelectorAll("img"))
+        .map((img) => img.getAttribute("src"))
+        .filter(Boolean);
+    } else {
+      const urls = [];
+      const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
+      let m;
+      while ((m = re.exec(html)) !== null) urls.push(m[1]);
+      return urls;
+    }
+  } catch (e) {
+    console.warn("extractImageUrlsFromHtml error", e);
+    return [];
+  }
+}
+
 function sanitizeTerm(raw) {
   if (!raw) return "";
   return raw
@@ -467,19 +488,185 @@ export const useProjectsStore = defineStore("projects", {
     },
 
     async removeStorageObject(publicUrl) {
-      const path = extractStoragePath(publicUrl);
-      if (!path) {
-        console.warn("Could not detect storage path for URL:", publicUrl);
+      if (!publicUrl) {
+        console.warn("removeStorageObject: no url provided");
         return false;
       }
-      const { error } = await supabase.storage.from(BUCKET).remove([path]);
-      if (error) {
-        console.warn("storage remove error", error);
-        return false;
-      }
-      return true;
-    },
 
+      const tryRemovePath = async (path) => {
+        if (!path) return { ok: false, error: "no-path" };
+        try {
+          const normalized = path.startsWith("/") ? path.slice(1) : path;
+          const { error } = await supabase.storage
+            .from(BUCKET)
+            .remove([normalized]);
+          if (error) {
+            return { ok: false, error };
+          }
+          return { ok: true };
+        } catch (e) {
+          return { ok: false, error: e };
+        }
+      };
+
+      try {
+        let path = extractStoragePath(publicUrl);
+        if (!path) {
+          try {
+            const u = new URL(publicUrl);
+            const pathname = decodeURIComponent(u.pathname || "");
+            const a = `/storage/v1/object/public/${BUCKET}/`;
+            const idxA = pathname.indexOf(a);
+            if (idxA !== -1) path = pathname.slice(idxA + a.length);
+
+            if (!path) {
+              const bucketSeg = `/${BUCKET}/`;
+              const bidx = pathname.indexOf(bucketSeg);
+              if (bidx !== -1) path = pathname.slice(bidx + bucketSeg.length);
+            }
+
+            if (!path) {
+              const fullStr = publicUrl;
+              const bucketPos = fullStr.indexOf(`${BUCKET}/`);
+              if (bucketPos !== -1) {
+                const after = fullStr.slice(bucketPos + `${BUCKET}/`.length);
+                path = decodeURIComponent(after.split(/[?#]/)[0]);
+              }
+            }
+          } catch (e) {}
+        }
+
+        if (path) {
+          let res = await tryRemovePath(path);
+          if (res.ok) return true;
+
+          try {
+            const decodedPath = decodeURIComponent(path);
+            if (decodedPath !== path) {
+              res = await tryRemovePath(decodedPath);
+              if (res.ok) return true;
+            }
+          } catch (e) {}
+
+          // parent directory listing fallback
+          // try {
+          //   const filename = path.split("/").pop();
+          //   const parent = path.includes("/")
+          //     ? path.slice(0, path.lastIndexOf("/"))
+          //     : "";
+          //   if (filename) {
+          //     console.info(
+          //       "removeStorageObject: searching parent dir for filename:",
+          //       parent,
+          //       filename,
+          //     );
+          //     const { data: list, error: listErr } = await supabase.storage
+          //       .from(BUCKET)
+          //       .list(parent, { limit: 1000 });
+          //     if (!listErr && Array.isArray(list)) {
+          //       const match = list.find(
+          //         (item) =>
+          //           item.name === filename ||
+          //           decodeURIComponent(item.name) === filename,
+          //       );
+          //       if (match) {
+          //         const candidate = parent
+          //           ? `${parent}/${match.name}`
+          //           : match.name;
+          //         console.info(
+          //           "removeStorageObject: found file in parent dir:",
+          //           candidate,
+          //         );
+          //         const r2 = await tryRemovePath(candidate);
+          //         if (r2.ok) {
+          //           console.info(
+          //             "removeStorageObject: removed by parent->candidate:",
+          //             candidate,
+          //           );
+          //           return true;
+          //         }
+          //       }
+          //     } else {
+          //       console.warn(
+          //         "removeStorageObject: could not list parent dir",
+          //         parent,
+          //         listErr,
+          //       );
+          //     }
+          //   }
+          // } catch (e) {
+          //   console.warn("removeStorageObject: parent-list fallback error", e);
+          // }
+        }
+
+        // 4) scan projects/* for filename fallback
+        // try {
+        //   const urlObj = new URL(publicUrl);
+        //   const filename = decodeURIComponent(
+        //     urlObj.pathname.split("/").pop() || "",
+        //   );
+        //   if (filename) {
+        //     const { data: projectFolders, error: pfErr } =
+        //       await supabase.storage
+        //         .from(BUCKET)
+        //         .list("projects", { limit: 1000 });
+        //     if (!pfErr && Array.isArray(projectFolders)) {
+        //       for (const folder of projectFolders) {
+        //         const folderPath = `projects/${folder.name}`;
+        //         try {
+        //           const { data: files, error: filesErr } =
+        //             await supabase.storage
+        //               .from(BUCKET)
+        //               .list(folderPath, { limit: 1000 });
+        //           if (!filesErr && Array.isArray(files)) {
+        //             const fileMatch = files.find(
+        //               (f) =>
+        //                 f.name === filename ||
+        //                 decodeURIComponent(f.name) === filename,
+        //             );
+        //             if (fileMatch) {
+        //               const candidate = `${folderPath}/${fileMatch.name}`;
+        //               const rr = await tryRemovePath(candidate);
+        //               if (rr.ok) {
+        //                 return true;
+        //               } else {
+        //                 console.warn(
+        //                   "removeStorageObject: failed remove for projects-scan candidate:",
+        //                   candidate,
+        //                   rr.error,
+        //                 );
+        //               }
+        //             }
+        //           }
+        //         } catch (e) {
+        //
+        //         }
+        //       }
+        //     } else {
+        //       console.warn(
+        //         "removeStorageObject: could not list projects top-level",
+        //         pfErr,
+        //       );
+        //     }
+        //   }
+        // } catch (e) {
+        //
+        // }
+
+        // console.warn(
+        //   "removeStorageObject: could not determine storage path or removal failed for URL:",
+        //   publicUrl,
+        // );
+        return false;
+      } catch (err) {
+        console.warn(
+          "removeStorageObject: unexpected error for URL:",
+          publicUrl,
+          err,
+        );
+        return false;
+      }
+    },
     async deleteProject(
       project,
       { currentPage = 1, itemsPerPage = 10, search = "" } = {},
@@ -492,21 +679,51 @@ export const useProjectsStore = defineStore("projects", {
       this.deletingProjectId = project.id;
 
       try {
-        if (project.cover_image) {
-          const ok = await this.removeStorageObject(project.cover_image);
-          if (!ok) {
-            console.warn("Failed to remove cover:", project.cover_image);
-            toast.warning(
-              "Failed to delete some files from storage (see console).",
+        let projectRow = project;
+        try {
+          const { data: fetched, error: fetchErr } = await supabase
+            .from("projects")
+            .select("id, slug, title, description, cover_image, images")
+            .eq("id", project.id)
+            .single();
+
+          if (!fetchErr && fetched) projectRow = fetched;
+          else
+            console.warn(
+              "Could not fetch full project row before delete:",
+              fetchErr,
             );
-          }
+        } catch (e) {
+          console.warn("Error fetching project row before delete:", e);
         }
 
-        if (Array.isArray(project.images) && project.images.length) {
-          for (const url of project.images) {
-            if (!url) continue;
+        const coverUrl = projectRow.cover_image ?? null;
+        const imagesArray = Array.isArray(projectRow.images)
+          ? projectRow.images.filter(Boolean)
+          : [];
+        const embeddedUrls = extractImageUrlsFromHtml(projectRow.description);
+        const uniqueUrls = Array.from(
+          new Set([
+            ...(coverUrl ? [coverUrl] : []),
+            ...imagesArray,
+            ...(embeddedUrls || []),
+          ]).values(),
+        );
+
+        this.totalUnits = uniqueUrls.length;
+        this.completedUnits = 0;
+
+        for (const url of uniqueUrls) {
+          try {
             const ok = await this.removeStorageObject(url);
-            if (!ok) console.warn("Failed to remove image:", url);
+            if (!ok) console.warn("Failed to remove storage object for", url);
+          } catch (e) {
+            console.warn("Error removing storage object for", url, e);
+          } finally {
+            this.completedUnits = Math.min(
+              this.completedUnits + 1,
+              this.totalUnits,
+            );
           }
         }
 
@@ -533,6 +750,9 @@ export const useProjectsStore = defineStore("projects", {
         return { ok: false, message: err?.message ?? "Failed to delete" };
       } finally {
         this.deletingProjectId = null;
+        if (this.totalUnits === 0) this.completedUnits = 0;
+        else
+          this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
       }
     },
     async fetchProjectsByCount(count = null) {
@@ -579,13 +799,12 @@ export const useProjectsStore = defineStore("projects", {
       }
     },
 
-
     async loadProjectByIdOrSlug(projectIdOrSlug) {
       this.isLoading = true;
       this.loadingError = null;
       this.project = null;
 
-      if(!projectIdOrSlug) {
+      if (!projectIdOrSlug) {
         this.loadingError = "Missing project id.";
         this.isLoading = false;
         return;
@@ -596,8 +815,8 @@ export const useProjectsStore = defineStore("projects", {
 
         if (!Number.isFinite(projectIdOrSlug)) {
           found =
-              projects.find((p) => p.id === projectIdOrSlug) ||
-              projects.find((p) => String(p.id) === String(projectIdOrSlug));
+            projects.find((p) => p.id === projectIdOrSlug) ||
+            projects.find((p) => String(p.id) === String(projectIdOrSlug));
         }
 
         if (!found) {
@@ -620,10 +839,10 @@ export const useProjectsStore = defineStore("projects", {
         }
 
         let { data, error } = await supabase
-            .from("projects")
-            .select(selectWithCategory)
-            .eq("id", projectIdOrSlug)
-            .single();
+          .from("projects")
+          .select(selectWithCategory)
+          .eq("id", projectIdOrSlug)
+          .single();
 
         if (error) {
           console.warn("supabase id lookup:", error.message ?? error);
@@ -637,10 +856,10 @@ export const useProjectsStore = defineStore("projects", {
 
         //Looking for a project by slug
         ({ data, error } = await supabase
-            .from("projects")
-            .select(selectWithCategory)
-            .eq("slug", projectIdOrSlug)
-            .single());
+          .from("projects")
+          .select(selectWithCategory)
+          .eq("slug", projectIdOrSlug)
+          .single());
 
         if (error) {
           console.warn("supabase slug lookup:", error.message ?? error);
@@ -652,14 +871,12 @@ export const useProjectsStore = defineStore("projects", {
         }
 
         this.loadingError = "Project not found.";
-
       } catch (err) {
         console.error("loadProject error", err);
         this.loadingError = err?.message ?? "Failed to load project";
-      }
-      finally {
+      } finally {
         this.isLoading = false;
       }
-    }
+    },
   },
 });
