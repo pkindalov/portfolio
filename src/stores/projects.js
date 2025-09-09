@@ -1,3 +1,4 @@
+// src/stores/projects.js
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
@@ -8,6 +9,7 @@ const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
+/* ---------- transliterate & sanitize helpers ---------- */
 // prettier-ignore
 function transliterateCyrillic(str) {
   const cyrillicMap = {
@@ -22,10 +24,7 @@ function transliterateCyrillic(str) {
 
 function slugify(input) {
   if (!input) return "";
-  // prettier-ignore
   const withLatin = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
-
-  // prettier-ignore
   const s = withLatin
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -35,36 +34,54 @@ function slugify(input) {
   return s || Date.now().toString(36);
 }
 
+/* sanitize filename helper */
+function sanitizeFileName(originalName) {
+  if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+
+  const extMatch = originalName.match(/(\.[^.]*)$/);
+  const ext = extMatch ? extMatch[0].toLowerCase() : "";
+  const base = originalName.replace(/(\.[^.]*)$/, "");
+
+  const transl = transliterateCyrillic(base);
+
+  const cleaned = transl
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9-_]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .toLowerCase() || "file";
+
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${Date.now()}_${rand}_${cleaned}${ext}`;
+}
+
+/* ---------- small utilities ---------- */
 const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
 const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
-// prettier-ignore
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
 const selectWithCategory =
     "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
 
+/* ---------- validation ---------- */
 function validateCoverFile(f) {
   if (!f) return { ok: true, message: "" };
-  if (!ACCEPTED_TYPES.includes(f.type))
-    return { ok: false, message: "Cover must be PNG/JPEG/WEBP." };
-  if (f.size > MAX_FILE_SIZE)
-    return { ok: false, message: "Cover must be smaller than 5MB." };
+  if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "Cover must be PNG/JPEG/WEBP." };
+  if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Cover must be smaller than 5MB." };
   return { ok: true, message: "" };
 }
-
 function validateImageFiles(files) {
   if (!files || files.length === 0) return { ok: true, message: "" };
-  if (files.length > 8)
-    return { ok: false, message: "Maximum 8 images allowed." };
+  if (files.length > 8) return { ok: false, message: "Maximum 8 images allowed." };
   for (const f of files) {
-    if (!ACCEPTED_TYPES.includes(f.type))
-      return { ok: false, message: "All images must be PNG/JPEG/WEBP." };
-    if (f.size > MAX_FILE_SIZE)
-      return { ok: false, message: "Each image must be smaller than 5MB." };
+    if (!ACCEPTED_TYPES.includes(f.type)) return { ok: false, message: "All images must be PNG/JPEG/WEBP." };
+    if (f.size > MAX_FILE_SIZE) return { ok: false, message: "Each image must be smaller than 5MB." };
   }
   return { ok: true, message: "" };
 }
 
+/* ---------- extract helpers ---------- */
 function extractStoragePath(publicUrl) {
   try {
     if (!publicUrl) return null;
@@ -81,15 +98,14 @@ function extractStoragePath(publicUrl) {
     }
     const objIdx = parts.indexOf("object");
     if (
-      objIdx !== -1 &&
-      parts[objIdx + 1] === "public" &&
-      parts[objIdx + 2] === BUCKET
+        objIdx !== -1 &&
+        parts[objIdx + 1] === "public" &&
+        parts[objIdx + 2] === BUCKET
     ) {
       return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
     }
     return null;
   } catch (e) {
-    console.warn("extractStoragePath error", e);
     return null;
   }
 }
@@ -100,8 +116,8 @@ function extractImageUrlsFromHtml(html) {
     if (typeof DOMParser !== "undefined") {
       const doc = new DOMParser().parseFromString(html, "text/html");
       return Array.from(doc.querySelectorAll("img"))
-        .map((img) => img.getAttribute("src"))
-        .filter(Boolean);
+          .map((img) => img.getAttribute("src"))
+          .filter(Boolean);
     } else {
       const urls = [];
       const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
@@ -110,55 +126,13 @@ function extractImageUrlsFromHtml(html) {
       return urls;
     }
   } catch (e) {
-    console.warn("extractImageUrlsFromHtml error", e);
     return [];
   }
 }
 
-function sanitizeTerm(raw) {
-  if (!raw) return "";
-  return raw
-    .replace(/[,()%"'\\]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function buildTagsElement(token) {
-  if (!token) return "";
-  const escaped = token.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  const needsQuotes = /[,\s{}"]/.test(escaped);
-  return needsQuotes ? `"${escaped}"` : escaped;
-}
-
-function normalizeRow(row) {
-  const relatedCat =
-      row.project_categories &&
-      (Array.isArray(row.project_categories)
-          ? row.project_categories[0]
-          : row.project_categories);
-
-  return {
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    description: row.description,
-    alt: row.alt ?? row.title ?? "",
-    cover_image: row.cover_image ?? null,
-    img:
-        row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
-    images: Array.isArray(row.images) ? row.images : [],
-    tags: Array.isArray(row.tags) ? row.tags : [],
-    _source: "supabase",
-    category: {
-      id: row.category_id ?? null,
-      name: relatedCat?.name ?? row.category_name ?? null,
-    },
-  };
-}
-
+/* ---------- store ---------- */
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
-    // UI / form state (create)
     busy: false,
     errorMsg: "",
     successMsg: "",
@@ -188,20 +162,16 @@ export const useProjectsStore = defineStore("projects", {
     totalItems: 0,
     deletingProjectId: null,
     listErrorMessage: null,
+
+    // session upload slug (temp folder for editor uploads before final slug exists)
+    _sessionUploadSlug: null,
+    pendingUploads: [], // track normalized storage paths uploaded in this session
   }),
 
   getters: {
-    // prettier-ignore
-    uploadPercent: (state) =>
-        state.totalUnits === 0 ? 0 : Math.round((state.completedUnits / state.totalUnits) * 100),
-
-    computedSlug: (state) =>
-      state.slug && state.slug.trim()
-        ? slugify(state.slug)
-        : slugify(state.title),
-
+    uploadPercent: (state) => (state.totalUnits === 0 ? 0 : Math.round((state.completedUnits / state.totalUnits) * 100)),
+    computedSlug: (state) => (state.slug && state.slug.trim() ? slugify(state.slug) : slugify(state.title)),
     isSlugManual: (state) => !!(state.slug && state.slug.trim()),
-
     isFormValid: (state) => {
       const titleOk = hasMinLength(state.title, 3);
       const slugOk = isValidSlug(state.slug);
@@ -215,11 +185,34 @@ export const useProjectsStore = defineStore("projects", {
 
   actions: {
     computeSlug() {
-      return this.slug && this.slug.trim()
-        ? slugify(this.slug)
-        : slugify(this.title);
+      return this.slug && this.slug.trim() ? slugify(this.slug) : slugify(this.title);
     },
 
+    /* ---------- session upload slug helpers ---------- */
+    _ensureSessionUploadSlug() {
+      if (!this._sessionUploadSlug) {
+        const rand = Math.random().toString(36).slice(2, 8);
+        this._sessionUploadSlug = `tmp-${Date.now().toString(36)}-${rand}`;
+      }
+      return this._sessionUploadSlug;
+    },
+    _clearSessionUploadSlug() {
+      this._sessionUploadSlug = null;
+    },
+
+    /* ---------- pending uploads ---------- */
+    addPendingUpload(normalizedPath) {
+      if (!normalizedPath) return;
+      const p = normalizedPath.startsWith("/") ? normalizedPath.slice(1) : normalizedPath;
+      if (!this.pendingUploads.includes(p)) this.pendingUploads.push(p);
+    },
+    removePendingUpload(normalizedPath) {
+      if (!normalizedPath) return;
+      const p = normalizedPath.startsWith("/") ? normalizedPath.slice(1) : normalizedPath;
+      this.pendingUploads = this.pendingUploads.filter((x) => x !== p);
+    },
+
+    /* ---------- previews ---------- */
     async generateCoverPreview(file = null) {
       this.coverPreview = null;
       const f = file ?? this.coverFile;
@@ -233,7 +226,6 @@ export const useProjectsStore = defineStore("projects", {
         reader.readAsDataURL(f);
       });
     },
-
     async generateImagesPreviews(files = null) {
       this.imagesPreviews = [];
       const list = files ?? this.imageFiles ?? [];
@@ -248,13 +240,11 @@ export const useProjectsStore = defineStore("projects", {
         });
       }
     },
-
     async setCoverFile(file) {
       this.coverFile = file ?? null;
       await this.generateCoverPreview(file);
       this.validateField("coverFile");
     },
-
     async setImageFiles(filesArray) {
       this.imageFiles = Array.isArray(filesArray) ? filesArray : [];
       await this.generateImagesPreviews(this.imageFiles);
@@ -264,25 +254,16 @@ export const useProjectsStore = defineStore("projects", {
     validateField(field) {
       switch (field) {
         case "title":
-          this.errors.title = !hasMinLength(this.title, 3)
-            ? "Title must be at least 3 characters."
-            : "";
+          this.errors.title = !hasMinLength(this.title, 3) ? "Title must be at least 3 characters." : "";
           break;
         case "slug":
-          this.errors.slug = !isValidSlug(this.slug)
-            ? "Slug must contain only lowercase letters, numbers and hyphens."
-            : "";
+          this.errors.slug = !isValidSlug(this.slug) ? "Slug must contain only lowercase letters, numbers and hyphens." : "";
           break;
         case "description":
-          this.errors.description = !hasMinLength(this.description, 10)
-            ? "Description must be at least 10 characters."
-            : "";
+          this.errors.description = !hasMinLength(this.description, 10) ? "Description must be at least 10 characters." : "";
           break;
         case "tagsInput":
-          this.errors.tagsInput =
-            parseTags(this.tagsInput).length > 10
-              ? "Maximum 10 tags allowed."
-              : "";
+          this.errors.tagsInput = parseTags(this.tagsInput).length > 10 ? "Maximum 10 tags allowed." : "";
           break;
         case "coverFile": {
           const r = validateCoverFile(this.coverFile);
@@ -304,211 +285,40 @@ export const useProjectsStore = defineStore("projects", {
       return Object.values(this.errors).every((msg) => !msg);
     },
 
-    async uploadFileToStorage(file, remotePath) {
-      const { error } = await supabase.storage
-        .from(BUCKET)
-        .upload(remotePath, file, { upsert: true });
-      if (error) throw error;
-      const { data: publicData } = supabase.storage
-        .from(BUCKET)
-        .getPublicUrl(remotePath);
-      const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-      if (!publicUrl)
-        throw new Error("Failed to get public URL for uploaded file.");
-      return publicUrl;
-    },
-
-    async uploadFiles(files, projectSlug, prefix = "img") {
-      if (!files || files.length === 0) return [];
-      const promises = files.map((file) => {
-        const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-        const path = `projects/${projectSlug}/${prefix}_${safeName}`;
-        return this.uploadFileToStorage(file, path)
-          .then((url) => {
-            this.completedUnits += 1;
-            return url;
-          })
-          .catch((err) => {
-            this.completedUnits += 1;
-            throw err;
-          });
-      });
-      return Promise.all(promises);
-    },
-
-    async createProject() {
-      const toast = useToast();
-
-      if (!this.validateAll()) {
-        toast.error("Please fix the errors before creating the project.");
-        return { ok: false, message: "validation_failed" };
-      }
-
-      this.busy = true;
-      this.errorMsg = "";
-      this.successMsg = "";
-
-      this.totalUnits =
-        (this.coverFile ? 1 : 0) +
-        (this.imageFiles ? this.imageFiles.length : 0);
-      this.completedUnits = 0;
-
+    /* ---------- lower-level removal utilities ---------- */
+    async removePath(path) {
+      if (!path) return false;
+      const normalized = path.startsWith("/") ? path.slice(1) : path;
       try {
-        const projectSlug = this.computedSlug || slugify(this.title);
-        if (!projectSlug) throw new Error("Invalid project slug.");
-
-        const tags = parseTags(this.tagsInput);
-
-        let coverUrl = "";
-        if (this.coverFile) {
-          const safeName = `cover_${Date.now()}_${this.coverFile.name.replace(/\s+/g, "_")}`;
-          const coverPath = `projects/${projectSlug}/${safeName}`;
-          try {
-            coverUrl = await this.uploadFileToStorage(
-              this.coverFile,
-              coverPath,
-            );
-            this.completedUnits += 1;
-          } catch (err) {
-            toast.error("Cover upload failed: " + (err?.message ?? "unknown"));
-            throw err;
+        const { error } = await supabase.storage.from(BUCKET).remove([normalized]);
+        if (!error) {
+          this.removePendingUpload(normalized);
+          return true;
+        }
+      } catch (e) {
+        /* ignore, try decoded next */
+      }
+      try {
+        const decoded = decodeURIComponent(normalized);
+        if (decoded !== normalized) {
+          const { error: e2 } = await supabase.storage.from(BUCKET).remove([decoded]);
+          if (!e2) {
+            this.removePendingUpload(decoded);
+            return true;
           }
         }
-
-        const imagesUrls = await this.uploadFiles(
-          this.imageFiles,
-          projectSlug,
-          "img",
-        );
-
-        const payload = {
-          slug: projectSlug,
-          title: this.title,
-          description: this.description,
-          alt: this.title,
-          cover_image: coverUrl || null,
-          images: imagesUrls,
-          tags,
-        };
-
-        const { data, error } = await supabase
-          .from("projects")
-          .insert(payload)
-          .select()
-          .single();
-        if (error) throw error;
-
-        this.successMsg = "Project created successfully";
-        toast.success("✅ Project created");
-
-        this.title = "";
-        this.slug = "";
-        this.description = "";
-        this.tagsInput = "";
-        this.coverFile = null;
-        this.coverPreview = null;
-        this.imageFiles = [];
-        this.imagesPreviews = [];
-        Object.keys(this.errors).forEach((k) => (this.errors[k] = ""));
-
-        return { ok: true, data };
-      } catch (err) {
-        console.error("Create project error", err);
-        this.errorMsg = err?.message || "Failed to create project";
-        try {
-          useToast().error("❌ " + this.errorMsg);
-        } catch (e) {
-          /* silent */
-        }
-        return { ok: false, message: this.errorMsg };
-      } finally {
-        this.busy = false;
-        if (this.totalUnits === 0) this.completedUnits = 0;
-        else
-          this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+      } catch (e) {
+        /* ignore */
       }
+      return false;
     },
 
-    async fetchProjects(page = 1, itemsPerPage = 10, search = "") {
-      this.isLoading = true;
-      this.listErrorMessage = null;
-
-      try {
-        const from = (page - 1) * itemsPerPage;
-        const to = from + itemsPerPage - 1;
-        const fields = "id,slug,title,cover_image,images,tags,created_at";
-
-        const raw = (search || "").trim();
-        let query;
-
-        if (raw) {
-          const safe = sanitizeTerm(raw);
-          if (safe.length > 0) {
-            const likeTerm = `%${safe}%`;
-            const tagsElem = buildTagsElement(safe);
-            const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
-
-            query = supabase
-              .from("projects")
-              .select(fields, { count: "exact" })
-              .or(orExpr)
-              .order("created_at", { ascending: false })
-              .range(from, to);
-          } else {
-            query = supabase
-              .from("projects")
-              .select(fields, { count: "exact" })
-              .order("created_at", { ascending: false })
-              .range(from, to);
-          }
-        } else {
-          query = supabase
-            .from("projects")
-            .select(fields, { count: "exact" })
-            .order("created_at", { ascending: false })
-            .range(from, to);
-        }
-
-        const { data = [], error = null, count = 0 } = (await query) ?? {};
-        if (error) throw error;
-
-        this.projects = Array.isArray(data) ? data : [];
-        this.totalItems =
-          typeof count === "number"
-            ? count
-            : Array.isArray(data)
-              ? data.length
-              : 0;
-      } catch (err) {
-        console.error("fetchProjects error", err);
-        this.listErrorMessage = err?.message ?? "Failed to load projects";
-      } finally {
-        this.isLoading = false;
-      }
-    },
-
+    // heuristic remove by public URL -> try to derive path -> call removePath
     async removeStorageObject(publicUrl) {
       if (!publicUrl) {
         console.warn("removeStorageObject: no url provided");
         return false;
       }
-
-      const tryRemovePath = async (path) => {
-        if (!path) return { ok: false, error: "no-path" };
-        try {
-          const normalized = path.startsWith("/") ? path.slice(1) : path;
-          const { error } = await supabase.storage
-            .from(BUCKET)
-            .remove([normalized]);
-          if (error) {
-            return { ok: false, error };
-          }
-          return { ok: true };
-        } catch (e) {
-          return { ok: false, error: e };
-        }
-      };
-
       try {
         let path = extractStoragePath(publicUrl);
         if (!path) {
@@ -533,106 +343,556 @@ export const useProjectsStore = defineStore("projects", {
                 path = decodeURIComponent(after.split(/[?#]/)[0]);
               }
             }
-          } catch (e) {}
+          } catch (e) {
+            // fallback
+          }
         }
 
         if (path) {
-          let res = await tryRemovePath(path);
-          if (res.ok) return true;
-
+          const ok = await this.removePath(path);
+          if (ok) return true;
           try {
-            const decodedPath = decodeURIComponent(path);
-            if (decodedPath !== path) {
-              res = await tryRemovePath(decodedPath);
-              if (res.ok) return true;
+            const decoded = decodeURIComponent(path);
+            if (decoded !== path) {
+              const ok2 = await this.removePath(decoded);
+              if (ok2) return true;
             }
           } catch (e) {}
         }
         return false;
       } catch (err) {
-        console.warn(
-          "removeStorageObject: unexpected error for URL:",
-          publicUrl,
-          err,
-        );
+        console.warn("removeStorageObject: unexpected error for URL:", publicUrl, err);
         return false;
       }
     },
-    async deleteProject(
-      project,
-      { currentPage = 1, itemsPerPage = 10, search = "" } = {},
-    ) {
-      const toast = useToast();
-      if (!project || !project.id) {
-        return { ok: false, message: "Invalid project" };
+
+    /* ---------- upload helpers (sanitized) ---------- */
+    // Determine folder (slug) to use for upload:
+    // prefer explicitly passed projectSlug param,
+    // else prefer computedSlug (derived from title/slug),
+    // otherwise use a stable session slug.
+    _determineUploadFolder(projectSlug = null) {
+      if (projectSlug && String(projectSlug).trim()) return String(projectSlug);
+      // computedSlug uses state.title or state.slug
+      const cs = this.computedSlug;
+      if (cs && cs.trim()) return cs;
+      // else fallback to session
+      return this._ensureSessionUploadSlug();
+    },
+
+    // Upload file to storage; will sanitize filenames and track pendingUploads.
+    // remotePath may be full or partial; if you pass (folder/file) it will be used.
+    // If you pass null for projectSlug, the store determines folder via _determineUploadFolder.
+    async uploadFileToStorage(fileOrBlob, remotePath = null, projectSlug = null) {
+      try {
+        // If remotePath provided and looks like full path use it; else build
+        let finalPath = null;
+        if (remotePath && typeof remotePath === "string" && remotePath.length) {
+          // normalize path but sanitize last segment if needed
+          const parts = remotePath.split("/").filter(Boolean);
+          if (parts.length > 0) {
+            let last = parts.pop();
+            try { last = decodeURIComponent(last); } catch (e) { /* ignore */ }
+            const needsSanitize = /[^\x00-\x7F]/.test(last) || /[^A-Za-z0-9\-\._]/.test(last);
+            if (needsSanitize) last = sanitizeFileName(last);
+            else last = last.replace(/\s+/g, "_");
+            parts.push(last);
+            finalPath = parts.join("/");
+          } else {
+            finalPath = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
+          }
+        } else {
+          // build from folder + sanitized name
+          const folderSlug = this._determineUploadFolder(projectSlug);
+          const safeName = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
+          finalPath = `projects/${folderSlug}/${safeName}`;
+        }
+
+        const normalized = finalPath.startsWith("/") ? finalPath.slice(1) : finalPath;
+
+        // If we received a Blob without a name, try to create a File with proper name
+        let toUpload = fileOrBlob;
+        if (toUpload && typeof toUpload === "object" && !(toUpload instanceof File) && toUpload instanceof Blob) {
+          // create File from Blob, use last segment as filename
+          const filename = normalized.split("/").pop() || `file_${Date.now()}`;
+          toUpload = new File([toUpload], filename, { type: toUpload.type || "application/octet-stream" });
+        }
+
+        // Supabase upload
+        const { error } = await supabase.storage.from(BUCKET).upload(normalized, toUpload, { upsert: true });
+        if (error) throw error;
+
+        // track
+        this.addPendingUpload(normalized);
+
+        const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(normalized);
+        const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
+        if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
+        return publicUrl;
+      } catch (err) {
+        throw err;
       }
+    },
+
+    async uploadFiles(files, projectSlug, prefix = "img") {
+      if (!files || files.length === 0) return [];
+      const results = [];
+      for (const file of files) {
+        const safeName = sanitizeFileName(file.name);
+        const path = `projects/${this._determineUploadFolder(projectSlug)}/${prefix}_${safeName}`;
+        const url = await this.uploadFileToStorage(file, path, projectSlug);
+        this.completedUnits += 1;
+        results.push(url);
+      }
+      return results;
+    },
+
+    /* ---------- cleanup folder (list & remove) ---------- */
+    async cleanupProjectFolder(folderPath, referencedPathsSet = null) {
+      if (!folderPath) return { ok: false, message: "no-folder" };
+      try {
+        const prefix = folderPath.replace(/^\/+/, "");
+        const { data: list, error: listErr } = await supabase.storage.from(BUCKET).list(prefix, { limit: 1000 });
+        if (listErr) {
+          console.warn("cleanupProjectFolder: list error for", prefix, listErr);
+          return { ok: false, message: "list_failed", error: listErr };
+        }
+        if (!Array.isArray(list) || list.length === 0) return { ok: true, removed: 0 };
+
+        const toRemove = [];
+        for (const it of list) {
+          const candidate = `${prefix}/${it.name}`;
+          if (referencedPathsSet) {
+            if (!referencedPathsSet.has(candidate) && !referencedPathsSet.has(it.name)) {
+              toRemove.push(candidate);
+            }
+          } else {
+            toRemove.push(candidate);
+          }
+        }
+        if (toRemove.length === 0) return { ok: true, removed: 0 };
+
+        const normalized = toRemove.map((p) => (p.startsWith("/") ? p.slice(1) : p));
+        const { error: remErr } = await supabase.storage.from(BUCKET).remove(normalized);
+        if (remErr) {
+          // fallback to individual deletes
+          let removedCount = 0;
+          for (const p of normalized) {
+            try {
+              const ok = await this.removePath(p);
+              if (ok) removedCount++;
+            } catch (e) {
+              console.warn("cleanupProjectFolder: individual remove failed for", p, e);
+            }
+          }
+          return { ok: true, removed: removedCount };
+        } else {
+          // prune pendingUploads
+          for (const p of normalized) this.removePendingUpload(p);
+          return { ok: true, removed: normalized.length };
+        }
+      } catch (e) {
+        console.warn("cleanupProjectFolder: unexpected error", e);
+        return { ok: false, message: "unexpected", error: e };
+      }
+    },
+
+    /* ---------- createProject with session-folder -> final-folder move ---------- */
+    async createProject() {
+      const toast = useToast();
+      if (!this.validateAll()) {
+        toast.error("Please fix the errors before creating the project.");
+        return { ok: false, message: "validation_failed" };
+      }
+
+      this.busy = true;
+      this.errorMsg = "";
+      this.successMsg = "";
+
+      this.totalUnits = (this.coverFile ? 1 : 0) + (this.imageFiles ? this.imageFiles.length : 0);
+      this.completedUnits = 0;
+
+      try {
+        // Final slug
+        const finalSlug = this.computedSlug || slugify(this.title);
+        if (!finalSlug) throw new Error("Invalid project slug.");
+
+        const tags = parseTags(this.tagsInput);
+
+        // upload cover (if present)
+        let coverUrl = "";
+        if (this.coverFile) {
+          const safe = sanitizeFileName(this.coverFile.name);
+          const coverPath = `projects/${finalSlug}/cover_${safe}`;
+          coverUrl = await this.uploadFileToStorage(this.coverFile, coverPath, finalSlug);
+          this.completedUnits += 1;
+        }
+
+        // upload any imageFiles field
+        const imagesUrls = await this.uploadFiles(this.imageFiles, finalSlug, "img");
+
+        // initial payload: descriptions may still contain session-folder image URLs
+        const payload = {
+          slug: finalSlug,
+          title: this.title,
+          description: this.description,
+          alt: this.title,
+          cover_image: coverUrl || null,
+          images: imagesUrls,
+          tags,
+        };
+
+        // insert row
+        let { data, error } = await supabase.from("projects").insert(payload).select().single();
+        if (error) throw error;
+
+        // If there was a session upload slug (tmp folder), move files from session folder into final folder,
+        // and replace occurrences of session URLs inside description and images list.
+        if (this._sessionUploadSlug && this._sessionUploadSlug !== finalSlug) {
+          try {
+            const sessionFolder = `projects/${this._sessionUploadSlug}`;
+            const listResult = await supabase.storage.from(BUCKET).list(sessionFolder, { limit: 1000 });
+            const list = listResult.data || [];
+            if (Array.isArray(list) && list.length) {
+              const urlMap = {}; // oldPublic -> newPublic
+
+              for (const item of list) {
+                try {
+                  const oldPath = `${sessionFolder}/${item.name}`;
+                  // get public URL for old file
+                  const { data: oldPublicData } = supabase.storage.from(BUCKET).getPublicUrl(oldPath);
+                  const oldPublicUrl = oldPublicData?.publicUrl ?? oldPublicData?.publicURL ?? null;
+                  if (!oldPublicUrl) {
+                    console.warn("createProject: couldn't get public URL for", oldPath);
+                    continue;
+                  }
+
+                  // fetch blob from public URL
+                  const res = await fetch(oldPublicUrl);
+                  if (!res.ok) {
+                    console.warn("createProject: failed to fetch blob for", oldPublicUrl, res.status);
+                    continue;
+                  }
+                  const blob = await res.blob();
+                  // create File with original item.name to preserve extension
+                  const fileName = decodeURIComponent(item.name);
+                  const fileObj = new File([blob], fileName, { type: blob.type || "application/octet-stream" });
+
+                  // upload to new final path
+                  const newPath = `projects/${finalSlug}/${item.name}`;
+                  const newPublicUrl = await this.uploadFileToStorage(fileObj, newPath, finalSlug);
+
+                  // map old -> new
+                  if (oldPublicUrl && newPublicUrl) urlMap[oldPublicUrl] = newPublicUrl;
+                  // also map path-based matches (in case description contains raw path)
+                  const oldPathPretty = oldPath.startsWith("/") ? oldPath.slice(1) : oldPath;
+                  const newPathPretty = newPath.startsWith("/") ? newPath.slice(1) : newPath;
+                  urlMap[oldPathPretty] = newPublicUrl;
+                } catch (e) {
+                  console.warn("createProject: moving session file failed for", item.name, e);
+                }
+              }
+
+              // Replace URLs in description and imagesUrls array
+              let updatedDescription = data.description || "";
+              for (const [oldUrl, newUrl] of Object.entries(urlMap)) {
+                if (!oldUrl || !newUrl) continue;
+                // replace exact old public URL occurrences
+                updatedDescription = updatedDescription.split(oldUrl).join(newUrl);
+                // replace encoded variants
+                try {
+                  const encoded = encodeURI(oldUrl);
+                  updatedDescription = updatedDescription.split(encoded).join(newUrl);
+                } catch (e) { /* ignore */ }
+                // also handle path-only occurrences:
+                const oldPathOnly = oldUrl.split("/").slice(-2).join("/"); // naive fallback
+                updatedDescription = updatedDescription.split(oldPathOnly).join(newUrl);
+              }
+
+              // Update imagesUrls array (if any of them are old session URLs)
+              const updatedImages = (data.images || []).map((imgUrl) => urlMap[imgUrl] || imgUrl);
+
+              // Persist DB update if anything changed
+              const needUpdate =
+                  updatedDescription !== (data.description || "") ||
+                  JSON.stringify(updatedImages) !== JSON.stringify(data.images || []);
+
+              if (needUpdate) {
+                const { data: newRow, error: updErr } = await supabase
+                    .from("projects")
+                    .update({
+                      description: updatedDescription,
+                      images: updatedImages,
+                      cover_image: data.cover_image, // leave as-is unless replaced
+                    })
+                    .eq("id", data.id)
+                    .select()
+                    .single();
+                if (updErr) {
+                  console.warn("createProject: failed to update row after moving session files", updErr);
+                } else {
+                  data = newRow;
+                }
+              }
+
+              // remove all files from session folder after successful migration
+              try {
+                await this.cleanupProjectFolder(sessionFolder);
+              } catch (e) {
+                console.warn("createProject: cleanup session folder failed", e);
+              }
+            }
+          } catch (e) {
+            console.warn("createProject: session-folder migration failed", e);
+          } finally {
+            // clear session slug after attempt (we moved everything we could)
+            this._clearSessionUploadSlug();
+          }
+        }
+
+        // prune pending uploads (keep only ones referenced)
+        try {
+          const referencedPaths = new Set();
+          if (data.cover_image) {
+            const p = extractStoragePath(data.cover_image);
+            if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
+          }
+          if (Array.isArray(data.images)) {
+            for (const pub of data.images) {
+              const p = extractStoragePath(pub);
+              if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
+            }
+          }
+          const embedded = extractImageUrlsFromHtml(data.description || "");
+          for (const pub of embedded) {
+            const p = extractStoragePath(pub);
+            if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
+          }
+
+          // remove pending uploads not referenced
+          const toPrune = this.pendingUploads.filter((p) => !referencedPaths.has(p));
+          await Promise.allSettled(toPrune.map((p) => this.removePath(p)));
+          // keep only referenced in pendingUploads
+          this.pendingUploads = this.pendingUploads.filter((p) => referencedPaths.has(p));
+        } catch (e) {
+          console.warn("createProject: pending prune failed", e);
+        }
+
+        this.successMsg = "Project created successfully";
+        toast.success("✅ Project created");
+
+        // reset form
+        this.title = "";
+        this.slug = "";
+        this.description = "";
+        this.tagsInput = "";
+        this.coverFile = null;
+        this.coverPreview = null;
+        this.imageFiles = [];
+        this.imagesPreviews = [];
+        Object.keys(this.errors).forEach((k) => (this.errors[k] = ""));
+
+        return { ok: true, data };
+      } catch (err) {
+        console.error("Create project error", err);
+        // try to remove pending uploads if creation failed
+        try {
+          const cleanup = [...this.pendingUploads];
+          if (cleanup.length) {
+            await Promise.allSettled(cleanup.map((p) => this.removePath(p)));
+            this.pendingUploads = [];
+          }
+        } catch (e) {
+          console.warn("createProject: cleanup pending failed", e);
+        }
+
+        this.errorMsg = err?.message || "Failed to create project";
+        try { useToast().error("❌ " + this.errorMsg); } catch (e) {}
+        return { ok: false, message: this.errorMsg };
+      } finally {
+        this.busy = false;
+        if (this.totalUnits === 0) this.completedUnits = 0;
+        else this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+      }
+    },
+
+    /* ---------- fetchProjects ---------- */
+    async fetchProjects(page = 1, itemsPerPage = 10, search = "") {
+      this.isLoading = true;
+      this.listErrorMessage = null;
+      try {
+        const from = (page - 1) * itemsPerPage;
+        const to = from + itemsPerPage - 1;
+        const fields = "id,slug,title,cover_image,images,tags,created_at";
+
+        const raw = (search || "").trim();
+        let query;
+        if (raw) {
+          const safe = sanitizeTerm(raw);
+          if (safe.length > 0) {
+            const likeTerm = `%${safe}%`;
+            const tagsElem = buildTagsElement(safe);
+            const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
+
+            query = supabase
+                .from("projects")
+                .select(fields, { count: "exact" })
+                .or(orExpr)
+                .order("created_at", { ascending: false })
+                .range(from, to);
+          } else {
+            query = supabase
+                .from("projects")
+                .select(fields, { count: "exact" })
+                .order("created_at", { ascending: false })
+                .range(from, to);
+          }
+        } else {
+          query = supabase
+              .from("projects")
+              .select(fields, { count: "exact" })
+              .order("created_at", { ascending: false })
+              .range(from, to);
+        }
+
+        const { data = [], error = null, count = 0 } = (await query) ?? {};
+        if (error) throw error;
+        this.projects = Array.isArray(data) ? data : [];
+        this.totalItems = typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+      } catch (err) {
+        console.error("fetchProjects error", err);
+        this.listErrorMessage = err?.message ?? "Failed to load projects";
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    /* ---------- deleteProject (folder-first + fallback) ---------- */
+    getProjectFolderFromStoragePath(pathOrUrl) {
+      if (!pathOrUrl) return null;
+      try {
+        let p = extractStoragePath(pathOrUrl) ?? null;
+        if (!p) {
+          try {
+            const u = new URL(pathOrUrl);
+            const pathname = decodeURIComponent(u.pathname || "");
+            const idx = pathname.indexOf("/projects/");
+            if (idx !== -1) {
+              const after = pathname.slice(idx + 1);
+              p = after;
+            }
+          } catch (e) {
+            const idx2 = String(pathOrUrl).indexOf("projects/");
+            if (idx2 !== -1) {
+              p = String(pathOrUrl).slice(idx2);
+            }
+          }
+        }
+        if (!p) return null;
+        if (p.startsWith("/")) p = p.slice(1);
+        const parts = p.split("/").filter(Boolean);
+        if (parts.length >= 2 && parts[0] === "projects") return `projects/${parts[1]}`;
+        if (parts.length >= 1 && parts[0] === "projects") return `projects/${parts[1] || parts[0]}`;
+        return null;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    async deleteProject(project, { currentPage = 1, itemsPerPage = 10, search = "" } = {}) {
+      const toast = useToast();
+      if (!project || !project.id) return { ok: false, message: "Invalid project" };
 
       this.deletingProjectId = project.id;
 
       try {
+        // fetch fresh row
         let projectRow = project;
         try {
           const { data: fetched, error: fetchErr } = await supabase
-            .from("projects")
-            .select("id, slug, title, description, cover_image, images")
-            .eq("id", project.id)
-            .single();
-
+              .from("projects")
+              .select("id, slug, title, description, cover_image, images")
+              .eq("id", project.id)
+              .single();
           if (!fetchErr && fetched) projectRow = fetched;
-          else
-            console.warn(
-              "Could not fetch full project row before delete:",
-              fetchErr,
-            );
+          else console.warn("Could not fetch full project row before delete:", fetchErr);
         } catch (e) {
           console.warn("Error fetching project row before delete:", e);
         }
 
-        const coverUrl = projectRow.cover_image ?? null;
-        const imagesArray = Array.isArray(projectRow.images)
-          ? projectRow.images.filter(Boolean)
-          : [];
-        const embeddedUrls = extractImageUrlsFromHtml(projectRow.description);
-        const uniqueUrls = Array.from(
-          new Set([
-            ...(coverUrl ? [coverUrl] : []),
-            ...imagesArray,
-            ...(embeddedUrls || []),
-          ]).values(),
-        );
+        // build folder candidates: final slug, session folder, derived from URLs
+        const folderCandidates = new Set();
+        if (projectRow && projectRow.slug) folderCandidates.add(`projects/${projectRow.slug}`);
+        if (this._sessionUploadSlug) folderCandidates.add(`projects/${this._sessionUploadSlug}`);
 
-        this.totalUnits = uniqueUrls.length;
-        this.completedUnits = 0;
+        const urls = [];
+        if (projectRow.cover_image) urls.push(projectRow.cover_image);
+        if (Array.isArray(projectRow.images)) urls.push(...projectRow.images.filter(Boolean));
+        const embedded = extractImageUrlsFromHtml(projectRow.description || "");
+        if (Array.isArray(embedded)) urls.push(...embedded.filter(Boolean));
 
-        for (const url of uniqueUrls) {
+        for (const u of urls) {
+          const candidate = this.getProjectFolderFromStoragePath(u);
+          if (candidate) folderCandidates.add(candidate);
+        }
+
+        // attempt folder cleanup first
+        for (const folder of folderCandidates) {
           try {
-            const ok = await this.removeStorageObject(url);
-            if (!ok) console.warn("Failed to remove storage object for", url);
+            await this.cleanupProjectFolder(folder);
           } catch (e) {
-            console.warn("Error removing storage object for", url, e);
-          } finally {
-            this.completedUnits = Math.min(
-              this.completedUnits + 1,
-              this.totalUnits,
-            );
+            console.warn("deleteProject: cleanupProjectFolder threw for", folder, e);
           }
         }
 
-        const { error } = await supabase
-          .from("projects")
-          .delete()
-          .eq("id", project.id);
+        // fallback: attempt to remove explicit URLs / paths
+        try {
+          const coverUrl = projectRow.cover_image ?? null;
+          const imagesArray = Array.isArray(projectRow.images) ? projectRow.images.filter(Boolean) : [];
+          const embeddedUrls = extractImageUrlsFromHtml(projectRow.description || "");
+          const uniqueUrls = Array.from(new Set([...(coverUrl ? [coverUrl] : []), ...imagesArray, ...(embeddedUrls || [])]).values());
 
+          this.totalUnits = uniqueUrls.length;
+          this.completedUnits = 0;
+
+          for (const url of uniqueUrls) {
+            try {
+              const path = extractStoragePath(url);
+              if (path) {
+                const ok = await this.removePath(path);
+                if (!ok) {
+                  await this.removeStorageObject(url);
+                }
+              } else {
+                await this.removeStorageObject(url);
+              }
+            } catch (e) {
+              console.warn("Error removing storage object for", url, e);
+            } finally {
+              this.completedUnits = Math.min(this.completedUnits + 1, this.totalUnits);
+            }
+          }
+        } catch (e) {
+          console.warn("deleteProject: fallback remove-by-url error", e);
+        }
+
+        // delete DB row
+        const { error } = await supabase.from("projects").delete().eq("id", project.id);
         if (error) throw error;
 
         this.projects = this.projects.filter((p) => p.id !== project.id);
         this.totalItems = Math.max(0, this.totalItems - 1);
 
-        toast.success(`Project "${project.title || project.slug}" deleted`);
-
-        if (this.projects.length === 0 && currentPage > 1) {
-          await this.fetchProjects(currentPage - 1, itemsPerPage, search);
+        // also try to cleanup session folder (best-effort)
+        if (this._sessionUploadSlug) {
+          try {
+            await this.cleanupProjectFolder(`projects/${this._sessionUploadSlug}`);
+            this._clearSessionUploadSlug();
+          } catch (e) { /* ignore */ }
         }
+
+        toast.success(`Project "${project.title || project.slug}" deleted`);
+        if (this.projects.length === 0 && currentPage > 1) await this.fetchProjects(currentPage - 1, itemsPerPage, search);
 
         return { ok: true };
       } catch (err) {
@@ -642,34 +902,30 @@ export const useProjectsStore = defineStore("projects", {
       } finally {
         this.deletingProjectId = null;
         if (this.totalUnits === 0) this.completedUnits = 0;
-        else
-          this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
+        else this.completedUnits = Math.min(this.completedUnits, this.totalUnits);
       }
     },
+
+    /* ---------- fetchProjectsByCount & loadProjectByIdOrSlug (unchanged) ---------- */
     async fetchProjectsByCount(count = null) {
       this.isLoading = true;
       let queryResult = {};
       try {
         if (count && Number.isFinite(count)) {
           queryResult = await supabase
-            .from("projects")
-            .select(
-              "id, slug, title, description, alt, cover_image, images, tags, created_at",
-            )
-            .limit(count);
+              .from("projects")
+              .select("id, slug, title, description, alt, cover_image, images, tags, created_at")
+              .limit(count);
         } else {
           queryResult = await supabase
-            .from("projects")
-            .select(
-              "id, slug, title, description, alt, cover_image, images, tags, created_at",
-            );
+              .from("projects")
+              .select("id, slug, title, description, alt, cover_image, images, tags, created_at");
         }
 
         const { data, error } = queryResult;
         if (error) throw error;
         this.featuredProjects = Array.isArray(data)
-          ? data.map((row) => ({
-              // normalize to the same shape your local data uses
+            ? data.map((row) => ({
               id: row.id,
               slug: row.slug ?? `sb-${row.id}`,
               img: row.cover_image ?? projectDefaultImg,
@@ -677,14 +933,12 @@ export const useProjectsStore = defineStore("projects", {
               title: row.title ?? "(untitled)",
               tags: Array.isArray(row.tags) ? row.tags : [],
               description: row.description ?? "",
-              // preserve original raw object if you need other fields later
               _raw: row,
             }))
-          : [];
+            : [];
       } catch (err) {
         console.error("fetchSupabaseProjects error", err);
-        this.loadingError =
-          err?.message ?? "Failed to load projects from Supabase";
+        this.loadingError = err?.message ?? "Failed to load projects from Supabase";
       } finally {
         this.isLoading = false;
       }
@@ -703,17 +957,10 @@ export const useProjectsStore = defineStore("projects", {
 
       try {
         let found = null;
-
         if (!Number.isFinite(projectIdOrSlug)) {
-          found =
-            projects.find((p) => p.id === projectIdOrSlug) ||
-            projects.find((p) => String(p.id) === String(projectIdOrSlug));
+          found = projects.find((p) => p.id === projectIdOrSlug) || projects.find((p) => String(p.id) === String(projectIdOrSlug));
         }
-
-        if (!found) {
-          found = projects.find((p) => p.slug === projectIdOrSlug);
-        }
-
+        if (!found) found = projects.find((p) => p.slug === projectIdOrSlug);
         if (found) {
           this.project = {
             ...found,
@@ -729,32 +976,16 @@ export const useProjectsStore = defineStore("projects", {
           return;
         }
 
-        let { data, error } = await supabase
-          .from("projects")
-          .select(selectWithCategory)
-          .eq("id", projectIdOrSlug)
-          .single();
-
-        if (error) {
-          console.warn("supabase id lookup:", error.message ?? error);
-        }
-
+        let { data, error } = await supabase.from("projects").select(selectWithCategory).eq("id", projectIdOrSlug).single();
+        if (error) console.warn("supabase id lookup:", error.message ?? error);
         if (data) {
           this.project = normalizeRow(data);
           this.isLoading = false;
           return;
         }
 
-        //Looking for a project by slug
-        ({ data, error } = await supabase
-          .from("projects")
-          .select(selectWithCategory)
-          .eq("slug", projectIdOrSlug)
-          .single());
-
-        if (error) {
-          console.warn("supabase slug lookup:", error.message ?? error);
-        }
+        ({ data, error } = await supabase.from("projects").select(selectWithCategory).eq("slug", projectIdOrSlug).single());
+        if (error) console.warn("supabase slug lookup:", error.message ?? error);
         if (data) {
           this.project = normalizeRow(data);
           this.isLoading = false;
@@ -771,3 +1002,37 @@ export const useProjectsStore = defineStore("projects", {
     },
   },
 });
+
+/* ---------- small helpers used above ---------- */
+function sanitizeTerm(raw) {
+  if (!raw) return "";
+  return raw.replace(/[,()%"'\\]/g, " ").replace(/\s+/g, " ").trim();
+}
+function buildTagsElement(token) {
+  if (!token) return "";
+  const escaped = token.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const needsQuotes = /[,\s{}"]/.test(escaped);
+  return needsQuotes ? `"${escaped}"` : escaped;
+}
+function normalizeRow(row) {
+  const relatedCat =
+      row.project_categories &&
+      (Array.isArray(row.project_categories) ? row.project_categories[0] : row.project_categories);
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    alt: row.alt ?? row.title ?? "",
+    cover_image: row.cover_image ?? null,
+    img: row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
+    images: Array.isArray(row.images) ? row.images : [],
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    _source: "supabase",
+    category: {
+      id: row.category_id ?? null,
+      name: relatedCat?.name ?? row.category_name ?? null,
+    },
+  };
+}
