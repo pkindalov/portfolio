@@ -19,6 +19,7 @@ const coverInputRef = ref(null);
 const imagesInputRef = ref(null);
 const imagePicker = ref(null);
 const editorUploading = ref(false);
+const showRawEditor = ref(false);
 
 const computedSlug = computed(() => projects.computedSlug);
 const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
@@ -239,6 +240,22 @@ onBeforeUnmount(() => {
       <label for="description">Description</label>
       <RichTextEditor v-model="projects.description" :placeholder="'Short description...'" :uploadPathHint="projects.computedSlug"/>
 
+      <!--      Show raw editor: <button @click="showRawEditor = !showRawEditor">{{showRawEditor ? 'Off' : 'On'}}</button>-->
+      Show raw editor:
+      <label class="toggle">
+        <input
+            class="toggle-input"
+            type="checkbox"
+            v-model="showRawEditor"
+            aria-label="Show raw editor"
+        />
+        <span class="toggle-track" aria-hidden="true">
+    <span class="toggle-thumb"></span>
+  </span>
+        <span class="toggle-text" aria-hidden="true">{{ showRawEditor ? 'On' : 'Off' }}</span>
+      </label>
+
+      <textarea v-if="showRawEditor" rows="15" cols="5" v-model="projects.description">{{ projects.description }}</textarea>
 
       <div style="margin-top:6px">
         <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
@@ -486,7 +503,6 @@ onBeforeUnmount(() => {
   line-height: 1.5;
 }
 
-/* placeholder style (if you use placeholder extension) */
 .tiptap-content .ProseMirror .placeholder {
   color: var(--text-light);
 }
@@ -518,6 +534,78 @@ onBeforeUnmount(() => {
 .success { color:green; }
 .error-input { border-color:#c0392b; }
 .primary-button[disabled] { background-color:#ccc; cursor:not-allowed; }
+
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  user-select: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+.toggle-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+.toggle-track {
+  width: 48px;
+  height: 28px;
+  background: #e5e7eb;           /* light gray */
+  border-radius: 9999px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 200ms ease;
+  box-sizing: border-box;
+}
+
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  transition: transform 180ms cubic-bezier(.2,.9,.3,1), box-shadow 180ms;
+}
+
+.toggle-input:checked + .toggle-track {
+  background: var(--primary-color);
+}
+.toggle-input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(20px); /* computed: track(48) - thumb(22) - margins(3+3) = 20px */
+}
+
+.toggle-input:focus-visible + .toggle-track {
+  box-shadow: 0 0 0 4px rgb(14, 165, 233, 0.18);
+}
+
+
+.toggle-text {
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-track,
+  .toggle-thumb {
+    transition: none;
+  }
+}
 
 
 </style>
