@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
 }
 
 /* If scoped styles don't reach the editor (rare), use deep selector */
-:deep .tiptap-content .ProseMirror:focus {
+:deep(.tiptap-content .ProseMirror:focus) {
   outline: none;
 }
 
