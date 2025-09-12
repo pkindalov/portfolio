@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
 import RichTextEditor from "@/components/ui/RichTextEditor.vue";
+import Switch from "@/components/ui/Switch.vue";
 
 const toast = useToast();
 const router = useRouter();
@@ -35,6 +36,8 @@ const loading = ref(false);
 const busy = ref(false);
 const errorMsg = ref("");
 const successMsg = ref("");
+
+const showRawEditor = ref(false);
 
 // validation (reused from create)
 const errors = reactive({
@@ -600,6 +603,11 @@ onMounted(fetchProject);
                 :placeholder="'Write a short description...'"
                 :uploadPathHint="computedSlug"
             />
+
+            Show raw editor:
+            <Switch v-model="showRawEditor" label-on-text="Raw" label-off-text="Preview" />
+            <textarea v-if="showRawEditor" rows="15" cols="5" v-model="description">{{ description }}</textarea>
+
             <small v-if="errors.description" class="error">{{
               errors.description
             }}</small>
