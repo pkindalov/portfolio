@@ -356,33 +356,43 @@ async function removeReferenceFromProject(url) {
               </div>
               <ul class="file-list">
                 <li v-for="f in storageFiles" :key="f.name" class="file-row">
-                  <div class="file-meta">
-                    <strong class="fname">{{ f.name }}</strong>
-                    <small class="muted"
+                  <div class="file-left">
+                    <img
+                        v-if="f.publicUrl"
+                        :src="f.publicUrl"
+                        class="thumb"
+                        loading="lazy"
+                        @error="(e) => { e.target.style.display = 'none' }"
+                        alt=""
+                    />
+                    <div class="file-meta">
+                      <strong class="fname">{{ f.name }}</strong>
+                      <small class="muted"
                       >{{ f.sizeReadable }} • {{ f.updatedAt }}</small
-                    >
-                    <div class="public-url">
-                      <a :href="f.publicUrl" target="_blank" rel="noopener">{{
-                        shortUrl(f.publicUrl)
-                      }}</a>
+                      >
+                      <div class="public-url">
+                        <a :href="f.publicUrl" target="_blank" rel="noopener">{{
+                            shortUrl(f.publicUrl)
+                          }}</a>
+                      </div>
                     </div>
                   </div>
 
                   <div class="file-actions">
                     <button
-                      class="outline-button"
-                      @click="confirmDeleteFile(f)"
-                      :disabled="deleting[f.path]"
+                        class="outline-button"
+                        @click="confirmDeleteFile(f)"
+                        :disabled="deleting[f.path]"
                     >
                       <span v-if="!deleting[f.path]">Delete</span>
                       <span v-else>Deleting…</span>
                     </button>
 
                     <button
-                      v-if="projectId && isUrlReferencedInProject(f.publicUrl)"
-                      class="primary-button"
-                      @click="removeReferenceFromProject(f.publicUrl)"
-                      :disabled="updatingDb"
+                        v-if="projectId && isUrlReferencedInProject(f.publicUrl)"
+                        class="primary-button"
+                        @click="removeReferenceFromProject(f.publicUrl)"
+                        :disabled="updatingDb"
                     >
                       Remove reference from DB
                     </button>
@@ -391,15 +401,15 @@ async function removeReferenceFromProject(url) {
               </ul>
 
               <div
-                v-if="storageFiles.length > 0"
-                class="batch-actions"
-                style="margin-top: 8px"
+                  v-if="storageFiles.length > 0"
+                  class="batch-actions"
+                  style="margin-top: 8px"
               >
                 <button class="outline-button" @click="refresh">Refresh</button>
                 <button
-                  class="primary-button"
-                  @click="confirmDeleteAll"
-                  :disabled="batchDeleting"
+                    class="primary-button"
+                    @click="confirmDeleteAll"
+                    :disabled="batchDeleting"
                 >
                   <span v-if="!batchDeleting">Delete all</span>
                   <span v-else>Deleting…</span>
@@ -412,38 +422,48 @@ async function removeReferenceFromProject(url) {
               <div v-if="embeddedUrls.length === 0" class="muted">
                 No embedded images found (or project missing).
               </div>
-              <ul>
+              <ul class="file-list">
                 <li
-                  v-for="(u, i) in embeddedUrls"
-                  :key="i"
-                  class="embedded-row"
+                    v-for="(u, i) in embeddedUrls"
+                    :key="i"
+                    class="embedded-row"
                 >
-                  <div class="embedded-meta">
-                    <a :href="u" target="_blank" rel="noopener">{{
-                      shortUrl(u)
-                    }}</a>
-                    <small v-if="isUrlInBucket(u)" class="muted">
-                      (in bucket)</small
-                    >
-                    <small v-else class="muted"> (external)</small>
+                  <div class="file-left">
+                    <img
+                        v-if="isUrlInBucket(u)"
+                        :src="u"
+                        class="thumb"
+                        loading="lazy"
+                        @error="(e) => { e.target.style.display = 'none' }"
+                        alt=""
+                    />
+                    <div class="embedded-meta">
+                      <a :href="u" target="_blank" rel="noopener">{{
+                          shortUrl(u)
+                        }}</a>
+                      <small v-if="isUrlInBucket(u)" class="muted">
+                        (in bucket)</small
+                      >
+                      <small v-else class="muted"> (external)</small>
+                    </div>
                   </div>
 
                   <div class="embedded-actions">
                     <button
-                      v-if="isUrlInBucket(u)"
-                      class="outline-button"
-                      @click="deleteEmbeddedByUrl(u)"
-                      :disabled="deleting[u]"
+                        v-if="isUrlInBucket(u)"
+                        class="outline-button"
+                        @click="deleteEmbeddedByUrl(u)"
+                        :disabled="deleting[u]"
                     >
                       <span v-if="!deleting[u]">Delete file</span>
                       <span v-else>Deleting…</span>
                     </button>
 
                     <button
-                      v-if="projectId"
-                      class="primary-button"
-                      @click="removeReferenceFromProject(u)"
-                      :disabled="updatingDb"
+                        v-if="projectId"
+                        class="primary-button"
+                        @click="removeReferenceFromProject(u)"
+                        :disabled="updatingDb"
                     >
                       Remove reference from DB
                     </button>
@@ -470,7 +490,7 @@ async function removeReferenceFromProject(url) {
           removes the file from storage.
         </p>
         <div
-          style="
+            style="
             display: flex;
             gap: 0.5rem;
             justify-content: flex-end;
@@ -479,9 +499,9 @@ async function removeReferenceFromProject(url) {
         >
           <button class="outline-button" @click="cancelConfirm">Cancel</button>
           <button
-            class="primary-button"
-            @click="doConfirmedDelete"
-            :disabled="confirming"
+              class="primary-button"
+              @click="doConfirmedDelete"
+              :disabled="confirming"
           >
             Yes, delete
           </button>
@@ -549,19 +569,41 @@ async function removeReferenceFromProject(url) {
   border: 1px solid var(--border-color, #eee);
   background: transparent;
 }
+
+/* left area: thumb + meta */
+.file-left {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.thumb {
+  width: 84px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-color, #ddd);
+  background: #f6f6f6;
+  flex: 0 0 84px;
+}
 .file-meta {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 .public-url a {
   color: var(--primary-color, #0ea5e9);
   font-size: 0.85rem;
   text-decoration: none;
+  word-break: break-all;
 }
 .file-actions {
   display: flex;
   gap: 0.5rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 .section {
   margin-bottom: 0.75rem;
@@ -585,5 +627,21 @@ async function removeReferenceFromProject(url) {
   background: var(--primary-color, #0ea5e9);
   color: white;
   border-color: var(--primary-dark, #0891b2);
+}
+
+/* Responsive: make sure long names wrap nicely */
+.fname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  max-width: 420px;
+}
+.embedded-meta a {
+  display: inline-block;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
