@@ -1,10 +1,10 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
-import { useRoute } from "vue-router";
+import {ref, onMounted, computed} from "vue";
+import {useRoute} from "vue-router";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
-import { useAuthStore } from "@/stores/auth.js";
+import {useAuthStore} from "@/stores/auth.js";
 import {useProjectsStore} from "@/stores/projects.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
 
@@ -34,17 +34,17 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
       Category: {{ project.category.name }}
     </p>
 
-    <Carousel v-if="project.images.length > 0" :project="project" />
+    <Carousel v-if="project.images.length > 0" :project="project"/>
     <div class="image-container" v-else>
       <img
-        :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
-        :alt="project.alt || 'project image'"
-        class="project-image"
+          :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
+          :alt="project.alt || 'project image'"
+          class="project-image"
       />
     </div>
 
     <div v-if="isAdmin" class="editImgCont">
-      <EditorImagesManager :projectId="project.id" :slug="project.slug" @changed="onImagesChanged" />
+      <EditorImagesManager :projectId="project.id" :slug="project.slug" @changed="onImagesChanged"/>
     </div>
 
     <p class="description" v-html="project.description"></p>
@@ -54,13 +54,14 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
     </div>
 
     <router-link to="/projects" class="back-button"
-      >← Back to Projects</router-link
+    >← Back to Projects
+    </router-link
     >
 
     <router-link
-      v-if="isAdmin"
-      :to="`/admin/projects/${project.id}/edit`"
-      class="back-button"
+        v-if="isAdmin"
+        :to="`/admin/projects/${project.id}/edit`"
+        class="back-button"
     >
       Edit
     </router-link>

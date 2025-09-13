@@ -1,14 +1,14 @@
 <script setup>
-import { ref, computed, watch } from "vue";
-import { supabase } from "@/supabase.js"; // assumes same import path
-import { useToast } from "vue-toastification";
+import {ref, computed, watch} from "vue";
+import {supabase} from "@/supabase.js"; // assumes same import path
+import {useToast} from "vue-toastification";
 
 const BUCKET = "project-images";
 
 // props
 const props = defineProps({
-  projectId: { type: [String, Number], required: false },
-  slug: { type: String, required: true }, // project slug required to list folder
+  projectId: {type: [String, Number], required: false},
+  slug: {type: String, required: true}, // project slug required to list folder
 });
 
 // emits not strictly required but we keep an event when changes happen
@@ -32,6 +32,7 @@ function open() {
   visible.value = true;
   refresh();
 }
+
 function close() {
   visible.value = false;
 }
@@ -68,9 +69,9 @@ async function fetchStorageFiles() {
   loading.value = true;
   try {
     // list folder (limit tuned to 1000; adjust if you expect more)
-    const { data: list, error } = await supabase.storage
+    const {data: list, error} = await supabase.storage
         .from(BUCKET)
-        .list(folderPath.value, { limit: 1000 });
+        .list(folderPath.value, {limit: 1000});
     if (error) throw error;
     if (!Array.isArray(list)) {
       storageFiles.value = [];
@@ -80,7 +81,7 @@ async function fetchStorageFiles() {
         list.map(async (it) => {
           const path = `${folderPath.value}/${it.name}`;
           // get public url
-          const { data: publicData } = supabase.storage
+          const {data: publicData} = supabase.storage
               .from(BUCKET)
               .getPublicUrl(path);
           const publicUrl =
@@ -109,7 +110,7 @@ async function fetchEmbeddedFromProject() {
   embeddedUrls.value = [];
   if (!props.projectId) return;
   try {
-    const { data, error } = await supabase
+    const {data, error} = await supabase
         .from("projects")
         .select("description")
         .eq("id", props.projectId)
@@ -180,7 +181,7 @@ async function deleteStoragePath(path) {
   if (!path) throw new Error("no path");
   deleting.value[path] = true;
   try {
-    const { error } = await supabase.storage.from(BUCKET).remove([path]);
+    const {error} = await supabase.storage.from(BUCKET).remove([path]);
     if (error) throw error;
     toast.success("Deleted " + path.split("/").pop());
     // refresh list & embedded scan
@@ -242,9 +243,11 @@ function confirmDeleteFile(f) {
     url: f.publicUrl,
   };
 }
+
 function confirmDeleteAll() {
-  confirm.value = { type: "all", name: "all files in folder" };
+  confirm.value = {type: "all", name: "all files in folder"};
 }
+
 function cancelConfirm() {
   confirm.value = null;
 }
@@ -298,7 +301,7 @@ async function removeReferenceFromProject(url) {
   updatingDb.value = true;
   try {
     // fetch row
-    const { data, error } = await supabase
+    const {data, error} = await supabase
         .from("projects")
         .select("description,images")
         .eq("id", props.projectId)
@@ -316,9 +319,9 @@ async function removeReferenceFromProject(url) {
     const idx = imagesArr.indexOf(url);
     if (idx !== -1) imagesArr.splice(idx, 1);
 
-    const { error: updErr } = await supabase
+    const {error: updErr} = await supabase
         .from("projects")
-        .update({ description: desc, images: imagesArr })
+        .update({description: desc, images: imagesArr})
         .eq("id", props.projectId);
     if (updErr) throw updErr;
 
@@ -522,6 +525,7 @@ async function removeReferenceFromProject(url) {
   background: rgba(0, 0, 0, 0.45);
   z-index: 3000;
 }
+
 .modal {
   width: 100%;
   max-width: 840px;
@@ -531,25 +535,30 @@ async function removeReferenceFromProject(url) {
   border: 1px solid var(--border-color, #ddd);
   box-shadow: var(--shadow-lg, 0 6px 30px rgba(0, 0, 0, 0.2));
 }
+
 .modal.small {
   max-width: 420px;
 }
+
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
 }
+
 .close {
   background: transparent;
   border: none;
   cursor: pointer;
   font-size: 1.1rem;
 }
+
 .modal-body {
   max-height: 60vh;
   overflow: auto;
 }
+
 .file-list {
   list-style: none;
   padding: 0;
@@ -558,6 +567,7 @@ async function removeReferenceFromProject(url) {
   flex-direction: column;
   gap: 0.6rem;
 }
+
 .file-row,
 .embedded-row {
   display: flex;
@@ -578,6 +588,7 @@ async function removeReferenceFromProject(url) {
   min-width: 0;
   flex: 1 1 auto;
 }
+
 .thumb {
   width: 84px;
   height: 64px;
@@ -587,34 +598,41 @@ async function removeReferenceFromProject(url) {
   background: #f6f6f6;
   flex: 0 0 84px;
 }
+
 .file-meta {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
 }
+
 .public-url a {
   color: var(--primary-color, #0ea5e9);
   font-size: 0.85rem;
   text-decoration: none;
   word-break: break-all;
 }
+
 .file-actions {
   display: flex;
   gap: 0.5rem;
   white-space: nowrap;
   flex: 0 0 auto;
 }
+
 .section {
   margin-bottom: 0.75rem;
 }
+
 .small {
   max-width: 420px;
   padding: 1rem;
 }
+
 .muted {
   color: var(--text-light, #7b7b7b);
 }
+
 .primary-button,
 .outline-button {
   padding: 6px 10px;
@@ -623,6 +641,7 @@ async function removeReferenceFromProject(url) {
   border: 1px solid var(--border-color, #ddd);
   background: transparent;
 }
+
 .primary-button {
   background: var(--primary-color, #0ea5e9);
   color: white;
@@ -637,6 +656,7 @@ async function removeReferenceFromProject(url) {
   display: inline-block;
   max-width: 420px;
 }
+
 .embedded-meta a {
   display: inline-block;
   max-width: 420px;

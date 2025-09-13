@@ -1,8 +1,8 @@
 <script setup>
-import { reactive, ref, computed, onMounted, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useToast } from "vue-toastification";
-import { supabase } from "@/supabase.js";
+import {reactive, ref, computed, onMounted, watch} from "vue";
+import {useRoute, useRouter} from "vue-router";
+import {useToast} from "vue-toastification";
+import {supabase} from "@/supabase.js";
 import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 import Switch from "@/components/ui/Switch.vue";
 import {useAuthStore} from "@/stores/auth.js";
@@ -75,9 +75,9 @@ const rules = {
   tagsInput: (v) => {
     if (!v) return "";
     const tags = v
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
     if (tags.length > 10) return "Maximum 10 tags allowed.";
     return "";
   },
@@ -114,6 +114,7 @@ function validateField(field) {
     errors[field] = rules[field](value);
   }
 }
+
 function validateAll() {
   let ok = true;
   Object.keys(errors).forEach((k) => {
@@ -122,14 +123,15 @@ function validateAll() {
   });
   return ok;
 }
+
 const isFormValid = computed(() => {
   return (
-    rules.title(title.value) === "" &&
-    rules.slug(slug.value) === "" &&
-    rules.description(description.value) === "" &&
-    rules.tagsInput(tagsInput.value) === "" &&
-    rules.coverFile(coverFile.value) === "" &&
-    rules.imageFiles(imageFiles.value) === ""
+      rules.title(title.value) === "" &&
+      rules.slug(slug.value) === "" &&
+      rules.description(description.value) === "" &&
+      rules.tagsInput(tagsInput.value) === "" &&
+      rules.coverFile(coverFile.value) === "" &&
+      rules.imageFiles(imageFiles.value) === ""
   );
 });
 const auth = useAuthStore();
@@ -171,6 +173,7 @@ const cyrillicMap = {
   ю: "yu",
   я: "ya",
 };
+
 function transliterateCyrillic(str) {
   if (!str) return "";
   return str.replace(/[А-Яа-яЁё]/g, (ch) => {
@@ -178,23 +181,26 @@ function transliterateCyrillic(str) {
     return cyrillicMap[lower] ?? "";
   });
 }
+
 function slugify(input) {
   if (!input) return "";
   let s = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
   s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   s = s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
   return s || Date.now().toString(36);
 }
 
 /* slug auto-sync */
 const slugManual = ref(false);
+
 function onSlugInput(e) {
   slugManual.value = !!(e.target.value && e.target.value.trim());
   validateField("slug");
 }
+
 watch(slug, (val) => {
   if (!val || !val.trim()) slugManual.value = false;
 });
@@ -206,8 +212,8 @@ watch(title, (newTitle) => {
 });
 const computedSlug = computed(() => {
   return slug.value && slug.value.trim()
-    ? slugify(slug.value)
-    : slugify(title.value);
+      ? slugify(slug.value)
+      : slugify(title.value);
 });
 const isSlugManual = computed(() => slugManual.value);
 
@@ -217,11 +223,13 @@ function onCoverChange(e) {
   validateField("coverFile");
   generateCoverPreview();
 }
+
 function onImagesChange(e) {
   imageFiles.value = e.target.files ? Array.from(e.target.files) : [];
   validateField("imageFiles");
   generateImagesPreviews();
 }
+
 async function generateCoverPreview() {
   coverPreview.value = null;
   if (!coverFile.value) return;
@@ -229,6 +237,7 @@ async function generateCoverPreview() {
   r.onload = (ev) => (coverPreview.value = ev.target.result);
   r.readAsDataURL(coverFile.value);
 }
+
 async function generateImagesPreviews() {
   imagesPreviews.value = [];
   for (const f of imageFiles.value) {
@@ -253,32 +262,33 @@ const uploadPercent = computed(() => {
 
 /* ---------- storage helpers ---------- */
 async function uploadFileToStorage(file, remotePath) {
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(remotePath, file, { upsert: true });
+  const {error} = await supabase.storage
+      .from(BUCKET)
+      .upload(remotePath, file, {upsert: true});
   if (error) throw error;
-  const { data: publicData } = supabase.storage
-    .from(BUCKET)
-    .getPublicUrl(remotePath);
+  const {data: publicData} = supabase.storage
+      .from(BUCKET)
+      .getPublicUrl(remotePath);
   const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
   if (!publicUrl)
     throw new Error("Failed to get public URL for uploaded file.");
   return publicUrl;
 }
+
 async function uploadFiles(files, projectSlug, prefix = "img") {
   if (!files || files.length === 0) return [];
   const promises = files.map((file) => {
     const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
     const path = `projects/${projectSlug}/${prefix}_${safeName}`;
     return uploadFileToStorage(file, path)
-      .then((url) => {
-        completedUnits.value += 1;
-        return url;
-      })
-      .catch((err) => {
-        completedUnits.value += 1;
-        throw err;
-      });
+        .then((url) => {
+          completedUnits.value += 1;
+          return url;
+        })
+        .catch((err) => {
+          completedUnits.value += 1;
+          throw err;
+        });
   });
   return Promise.all(promises);
 }
@@ -299,9 +309,9 @@ function extractStoragePath(url) {
     }
     const objIdx = parts.indexOf("object");
     if (
-      objIdx !== -1 &&
-      parts[objIdx + 1] === "public" &&
-      parts[objIdx + 2] === BUCKET
+        objIdx !== -1 &&
+        parts[objIdx + 1] === "public" &&
+        parts[objIdx + 2] === BUCKET
     ) {
       return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
     }
@@ -319,7 +329,7 @@ async function removeStorageObjectByUrl(url) {
     console.warn("Could not detect storage path for URL:", url);
     return false;
   }
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  const {error} = await supabase.storage.from(BUCKET).remove([path]);
   if (error) {
     console.warn("storage remove error", error);
     return false;
@@ -335,11 +345,11 @@ async function fetchProject() {
   }
   loading.value = true;
   try {
-    const { data, error } = await supabase
-      .from("projects")
-      .select("id,slug,title,description,alt,cover_image,images,tags")
-      .eq("id", projectId)
-      .single();
+    const {data, error} = await supabase
+        .from("projects")
+        .select("id,slug,title,description,alt,cover_image,images,tags")
+        .eq("id", projectId)
+        .single();
     if (error) throw error;
 
     title.value = data.title || "";
@@ -348,8 +358,8 @@ async function fetchProject() {
     tagsInput.value = (data.tags || []).join(", ");
 
     existingCover.value = data.cover_image
-      ? { url: data.cover_image, toDelete: false, deleting: false }
-      : null;
+        ? {url: data.cover_image, toDelete: false, deleting: false}
+        : null;
     existingImages.value = (data.images || []).map((u) => ({
       url: u,
       toDelete: false,
@@ -368,18 +378,20 @@ async function fetchProject() {
 
 /* ---------------- mark-for-delete + undo ---------------- */
 const showConfirmDelete = ref(false);
-const deleting = reactive({ url: null, type: null }); // type: 'image'|'cover'
+const deleting = reactive({url: null, type: null}); // type: 'image'|'cover'
 
 function promptDeleteImage(url) {
   deleting.url = url;
   deleting.type = "image";
   showConfirmDelete.value = true;
 }
+
 function promptDeleteCover(url) {
   deleting.url = url;
   deleting.type = "cover";
   showConfirmDelete.value = true;
 }
+
 function cancelDelete() {
   showConfirmDelete.value = false;
   deleting.url = null;
@@ -434,25 +446,25 @@ async function handleUpdate() {
 
   // units: 1 per new file uploaded + 1 per file removed (we count removals as units for progress)
   const deletions =
-    existingImages.value.filter((i) => i.toDelete).length +
-    (existingCover.value?.toDelete ? 1 : 0);
+      existingImages.value.filter((i) => i.toDelete).length +
+      (existingCover.value?.toDelete ? 1 : 0);
   const uploads =
-    (coverFile.value ? 1 : 0) +
-    (imageFiles.value ? imageFiles.value.length : 0);
+      (coverFile.value ? 1 : 0) +
+      (imageFiles.value ? imageFiles.value.length : 0);
   totalUnits.value = deletions + uploads;
   completedUnits.value = 0;
 
   try {
     const projectSlug =
-      slug.value && slug.value.trim()
-        ? slugify(slug.value)
-        : slugify(title.value);
+        slug.value && slug.value.trim()
+            ? slugify(slug.value)
+            : slugify(title.value);
     if (!projectSlug) throw new Error("Invalid project slug.");
 
     const tags = tagsInput.value
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
 
     // 1) process deletions first (so DB images array will be correct)
     // delete cover if marked
@@ -497,16 +509,16 @@ async function handleUpdate() {
 
     // 3) upload new images (parallel)
     const newImagesUrls = await uploadFiles(
-      imageFiles.value,
-      projectSlug,
-      "img",
+        imageFiles.value,
+        projectSlug,
+        "img",
     );
     completedUnits.value += newImagesUrls.length;
 
     // 4) final images array = existingImages + newImagesUrls
     const finalImages = (existingImages.value || [])
-      .map((i) => i.url)
-      .concat(newImagesUrls);
+        .map((i) => i.url)
+        .concat(newImagesUrls);
 
     // 5) update DB row
     const payload = {
@@ -519,12 +531,12 @@ async function handleUpdate() {
       tags: tags,
     };
 
-    const { data, error } = await supabase
-      .from("projects")
-      .update(payload)
-      .eq("id", projectId)
-      .select()
-      .single();
+    const {data, error} = await supabase
+        .from("projects")
+        .update(payload)
+        .eq("id", projectId)
+        .select()
+        .single();
     if (error) throw error;
 
     successMsg.value = "Project updated";
@@ -572,12 +584,12 @@ onMounted(fetchProject);
           <div class="form-field">
             <label for="title">Title</label>
             <input
-              id="title"
-              v-model="title"
-              type="text"
-              placeholder="Project title"
-              :class="{ 'error-input': errors.title }"
-              @blur="validateField('title')"
+                id="title"
+                v-model="title"
+                type="text"
+                placeholder="Project title"
+                :class="{ 'error-input': errors.title }"
+                @blur="validateField('title')"
             />
             <small v-if="errors.title" class="error">{{ errors.title }}</small>
           </div>
@@ -585,13 +597,13 @@ onMounted(fetchProject);
           <div class="form-field">
             <label for="slug">Slug (optional)</label>
             <input
-              id="slug"
-              v-model="slug"
-              @input="onSlugInput"
-              type="text"
-              placeholder="project-slug (auto from title if empty)"
-              :class="{ 'error-input': errors.slug }"
-              @blur="validateField('slug')"
+                id="slug"
+                v-model="slug"
+                @input="onSlugInput"
+                type="text"
+                placeholder="project-slug (auto from title if empty)"
+                :class="{ 'error-input': errors.slug }"
+                @blur="validateField('slug')"
             />
             <div class="slug-row">
               <small v-if="errors.slug" class="error">{{ errors.slug }}</small>
@@ -613,43 +625,53 @@ onMounted(fetchProject);
             />
 
             Show raw editor:
-            <Switch v-model="showRawEditor" label-on-text="Raw" label-off-text="Preview" />
-            <textarea v-if="showRawEditor" rows="15" cols="5" v-model="description">{{ description }}</textarea>
+            <Switch
+                v-model="showRawEditor"
+                label-on-text="Raw"
+                label-off-text="Preview"
+            />
+            <textarea
+                v-if="showRawEditor"
+                rows="15"
+                cols="5"
+                v-model="description"
+            >{{ description }}</textarea
+            >
 
             <small v-if="errors.description" class="error">{{
-              errors.description
-            }}</small>
+                errors.description
+              }}</small>
           </div>
 
           <div class="form-field">
             <label for="tags">Tags (comma separated)</label>
             <input
-              id="tags"
-              v-model="tagsInput"
-              placeholder="HTML, CSS, Vue"
-              :class="{ 'error-input': errors.tagsInput }"
-              @blur="validateField('tagsInput')"
+                id="tags"
+                v-model="tagsInput"
+                placeholder="HTML, CSS, Vue"
+                :class="{ 'error-input': errors.tagsInput }"
+                @blur="validateField('tagsInput')"
             />
             <small v-if="errors.tagsInput" class="error">{{
-              errors.tagsInput
-            }}</small>
+                errors.tagsInput
+              }}</small>
           </div>
 
           <div class="form-field">
             <label>Existing cover</label>
             <div v-if="existingCover" class="preview-wrapper preview-large">
-              <img :src="existingCover.url" class="cover-preview" />
+              <img :src="existingCover.url" class="cover-preview"/>
               <div class="preview-actions">
                 <button
-                  class="outline-button"
-                  @click="promptDeleteCover(existingCover.url)"
-                  :disabled="busy || existingCover.deleting"
+                    class="outline-button"
+                    @click="promptDeleteCover(existingCover.url)"
+                    :disabled="busy || existingCover.deleting"
                 >
                   <span v-if="!existingCover.deleting">Remove cover</span>
                   <span v-else>Removing…</span>
                 </button>
                 <span v-if="existingCover.toDelete" class="muted"
-                  >Marked for deletion</span
+                >Marked for deletion</span
                 >
               </div>
             </div>
@@ -659,62 +681,66 @@ onMounted(fetchProject);
           <div class="form-field full">
             <label for="cover">Replace cover (optional)</label>
             <input
-              id="cover"
-              type="file"
-              accept="image/*"
-              @change="onCoverChange"
+                id="cover"
+                type="file"
+                accept="image/*"
+                @change="onCoverChange"
             />
             <small v-if="errors.coverFile" class="error">{{
-              errors.coverFile
-            }}</small>
+                errors.coverFile
+              }}</small>
 
             <div v-if="coverPreview" class="preview-block">
               <strong>New cover preview:</strong>
               <div class="preview-wrapper preview-large">
                 <img
-                  :src="coverPreview"
-                  alt="cover preview"
-                  class="cover-preview"
+                    :src="coverPreview"
+                    alt="cover preview"
+                    class="cover-preview"
                 />
               </div>
             </div>
           </div>
 
           <div v-if="isAdmin" class="editImgCont">
-            <EditorImagesManager :projectId="projectId" :slug="slug" @changed="onImagesChanged" />
+            <EditorImagesManager
+                :projectId="projectId"
+                :slug="slug"
+                @changed="onImagesChanged"
+            />
           </div>
 
           <div class="form-field full">
             <label>Existing images</label>
             <div
-              v-if="existingImages && existingImages.length"
-              class="preview-list"
+                v-if="existingImages && existingImages.length"
+                class="preview-list"
             >
               <div
-                v-for="(i, idx) in existingImages"
-                :key="i.url"
-                class="preview-item"
+                  v-for="(i, idx) in existingImages"
+                  :key="i.url"
+                  class="preview-item"
               >
-                <img :src="i.url" class="thumb" />
+                <img :src="i.url" class="thumb"/>
                 <div class="preview-actions">
                   <button
-                    class="outline-button"
-                    @click="promptDeleteImage(i.url)"
-                    :disabled="busy || i.deleting"
+                      class="outline-button"
+                      @click="promptDeleteImage(i.url)"
+                      :disabled="busy || i.deleting"
                   >
                     <span v-if="!i.deleting && !i.toDelete">Remove</span>
                     <span v-else-if="i.deleting">Removing…</span>
                     <span v-else>Marked</span>
                   </button>
                   <span v-if="i.toDelete" class="muted"
-                    >Marked for deletion</span
+                  >Marked for deletion</span
                   >
                 </div>
               </div>
             </div>
             <div v-else class="muted">No images</div>
             <small class="muted"
-              >Marked items will be deleted from storage only when you click
+            >Marked items will be deleted from storage only when you click
               Update.</small
             >
           </div>
@@ -722,26 +748,26 @@ onMounted(fetchProject);
           <div class="form-field full">
             <label for="images">Add images</label>
             <input
-              id="images"
-              type="file"
-              accept="image/*"
-              multiple
-              @change="onImagesChange"
+                id="images"
+                type="file"
+                accept="image/*"
+                multiple
+                @change="onImagesChange"
             />
             <small v-if="errors.imageFiles" class="error">{{
-              errors.imageFiles
-            }}</small>
+                errors.imageFiles
+              }}</small>
 
             <div
-              v-if="imagesPreviews && imagesPreviews.length"
-              class="preview-list"
+                v-if="imagesPreviews && imagesPreviews.length"
+                class="preview-list"
             >
               <div
-                v-for="(src, i) in imagesPreviews"
-                :key="i"
-                class="preview-item"
+                  v-for="(src, i) in imagesPreviews"
+                  :key="i"
+                  class="preview-item"
               >
-                <img :src="src" class="thumb" />
+                <img :src="src" class="thumb"/>
               </div>
             </div>
           </div>
@@ -752,8 +778,8 @@ onMounted(fetchProject);
           <div class="progress-label">Progress — {{ uploadPercent }}%</div>
           <div class="progress-bar">
             <div
-              class="progress-fill"
-              :style="{ width: uploadPercent + '%' }"
+                class="progress-fill"
+                :style="{ width: uploadPercent + '%' }"
             ></div>
           </div>
           <div class="progress-sub muted">
@@ -763,18 +789,18 @@ onMounted(fetchProject);
 
         <div class="actions-row">
           <button
-            class="primary-button"
-            @click="handleUpdate"
-            :disabled="busy || !isFormValid"
+              class="primary-button"
+              @click="handleUpdate"
+              :disabled="busy || !isFormValid"
           >
             <span v-if="!busy">Update Project</span>
             <span v-else>Updating…</span>
           </button>
 
           <button
-            class="outline-button"
-            @click="$router.push('/admin/dashboard')"
-            :disabled="busy"
+              class="outline-button"
+              @click="$router.push('/admin/dashboard')"
+              :disabled="busy"
           >
             Cancel
           </button>
@@ -788,10 +814,10 @@ onMounted(fetchProject);
 
       <!-- Confirm mark-for-delete modal -->
       <div
-        v-if="showConfirmDelete"
-        class="modal-backdrop"
-        role="dialog"
-        aria-modal="true"
+          v-if="showConfirmDelete"
+          class="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
       >
         <div class="modal">
           <h4>Mark for deletion?</h4>
@@ -803,16 +829,16 @@ onMounted(fetchProject);
           </p>
           <div class="modal-actions">
             <button
-              class="outline-button"
-              @click="cancelDelete"
-              :disabled="busy"
+                class="outline-button"
+                @click="cancelDelete"
+                :disabled="busy"
             >
               Cancel
             </button>
             <button
-              class="primary-button"
-              @click="confirmMarkForDelete"
-              :disabled="busy"
+                class="primary-button"
+                @click="confirmMarkForDelete"
+                :disabled="busy"
             >
               Yes, mark
             </button>
@@ -852,10 +878,12 @@ onMounted(fetchProject);
   grid-template-columns: 1fr;
   gap: 1rem 1.25rem;
 }
+
 .form-field {
   display: flex;
   flex-direction: column;
 }
+
 .form-field.full {
   grid-column: 1 / -1;
 }
@@ -865,6 +893,7 @@ onMounted(fetchProject);
   .form-grid {
     grid-template-columns: 1fr 1fr;
   }
+
   .form-field.full {
     grid-column: 1 / -1;
   }
@@ -895,11 +924,13 @@ onMounted(fetchProject);
 .muted {
   color: var(--text-light);
 }
+
 .muted-small {
   font-size: 0.9rem;
   color: var(--text-light);
   margin-left: 6px;
 }
+
 .mono {
   font-family: var(--code-font);
 }
@@ -908,13 +939,16 @@ onMounted(fetchProject);
 .preview-block {
   margin-top: 0.75rem;
 }
+
 .preview-wrapper {
   width: 100%;
   margin-top: 0.5rem;
 }
+
 .preview-large {
   max-width: 420px;
 }
+
 .cover-preview {
   width: 100%;
   height: 160px;
@@ -922,18 +956,21 @@ onMounted(fetchProject);
   border-radius: 8px;
   border: 1px solid var(--border-color);
 }
+
 .preview-list {
   display: flex;
   gap: 0.75rem;
   margin-top: 0.5rem;
   flex-wrap: wrap;
 }
+
 .preview-item {
   width: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
+
 .thumb {
   width: 100%;
   height: 80px;
@@ -960,6 +997,7 @@ onMounted(fetchProject);
   background: rgba(0, 0, 0, 0.45);
   z-index: 3000;
 }
+
 .modal {
   width: 100%;
   max-width: 520px;
@@ -969,6 +1007,7 @@ onMounted(fetchProject);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
 }
+
 .modal-actions {
   display: flex;
   gap: 0.5rem;
@@ -980,6 +1019,7 @@ onMounted(fetchProject);
 .progress-wrap {
   margin-top: 0.75rem;
 }
+
 .progress-bar {
   width: 100%;
   height: 10px;
@@ -988,6 +1028,7 @@ onMounted(fetchProject);
   overflow: hidden;
   margin-top: 6px;
 }
+
 .progress-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
@@ -1002,18 +1043,23 @@ onMounted(fetchProject);
   margin-top: 1.5rem;
   align-items: center;
 }
+
 .msg {
   margin-left: auto;
 }
+
 .error {
   color: #c0392b;
 }
+
 .success {
   color: green;
 }
+
 .error-input {
   border-color: #c0392b;
 }
+
 .primary-button[disabled] {
   background-color: #ccc;
   cursor: not-allowed;
@@ -1025,13 +1071,16 @@ onMounted(fetchProject);
     height: 200px;
   }
 }
+
 @media (max-width: 520px) {
   .admin-wrap {
     padding-top: 4rem;
   }
+
   .preview-wrapper {
     max-width: 100%;
   }
+
   .preview-large {
     max-width: 100%;
   }
