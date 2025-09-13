@@ -5,6 +5,8 @@ import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase.js";
 import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 import Switch from "@/components/ui/Switch.vue";
+import {useAuthStore} from "@/stores/auth.js";
+import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
 
 const toast = useToast();
 const router = useRouter();
@@ -130,6 +132,8 @@ const isFormValid = computed(() => {
     rules.imageFiles(imageFiles.value) === ""
   );
 });
+const auth = useAuthStore();
+const isAdmin = computed(() => auth.isAdmin);
 
 /* ---------- slugify w/ Cyrillic ---------- */
 const cyrillicMap = {
@@ -546,6 +550,10 @@ async function handleUpdate() {
   }
 }
 
+function onImagesChanged() {
+  fetchProject();
+}
+
 onMounted(fetchProject);
 </script>
 
@@ -670,6 +678,10 @@ onMounted(fetchProject);
                 />
               </div>
             </div>
+          </div>
+
+          <div v-if="isAdmin" class="editImgCont">
+            <EditorImagesManager :projectId="projectId" :slug="slug" @changed="onImagesChanged" />
           </div>
 
           <div class="form-field full">
