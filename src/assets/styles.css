@@ -154,4 +154,8 @@ section {
     padding-top: 5rem;
     padding-bottom: 3rem;
   }
+
+  .editImgCont {
+    margin-top: 1rem;
+  }
 }

@@ -6,6 +6,7 @@ import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
 import { useAuthStore } from "@/stores/auth.js";
 import {useProjectsStore} from "@/stores/projects.js";
+import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
 
 const store = useProjectsStore();
 const route = useRoute();
@@ -17,6 +18,10 @@ const loadError = computed(() => store.loadingError);
 
 const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
+
+function onImagesChanged() {
+  store.loadProjectByIdOrSlug(projectIdOrSlug);
+}
 
 onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
 </script>
@@ -36,6 +41,10 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
         :alt="project.alt || 'project image'"
         class="project-image"
       />
+    </div>
+
+    <div v-if="isAdmin" class="editImgCont">
+      <EditorImagesManager :projectId="project.id" :slug="project.slug" @changed="onImagesChanged" />
     </div>
 
     <p class="description" v-html="project.description"></p>
