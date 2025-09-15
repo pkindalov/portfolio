@@ -2,6 +2,7 @@
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import { useProjectsStore } from "@/stores/projects.js";
 import projectData from "@/data/projectData.js";
+import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
 import { computed, onMounted } from "vue";
 const store = useProjectsStore();
 const featured = computed(() => {
@@ -27,7 +28,7 @@ onMounted(() => {
           :alt="project.alt"
           :title="project.title"
           :tags="project.tags"
-          :description="project.description"
+          :description="stripPreCodeTagsKeepContent(project.description)"
           :id="project.id"
         />
       </div>

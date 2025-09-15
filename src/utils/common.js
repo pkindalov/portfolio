@@ -1,0 +1,1 @@
+export const stripPreCodeTagsKeepContent = s => s.replace(/<\/?(?:pre|code)\b[^>]*>/gi, '');

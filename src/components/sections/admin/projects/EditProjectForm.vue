@@ -7,6 +7,7 @@ import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 import Switch from "@/components/ui/Switch.vue";
 import {useAuthStore} from "@/stores/auth.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
+import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
 
 const toast = useToast();
 const router = useRouter();
@@ -354,7 +355,7 @@ async function fetchProject() {
 
     title.value = data.title || "";
     slug.value = data.slug || "";
-    description.value = data.description || "";
+    description.value = stripPreCodeTagsKeepContent(data.description) || "";
     tagsInput.value = (data.tags || []).join(", ");
 
     existingCover.value = data.cover_image

@@ -7,6 +7,7 @@ import Tag from "@/components/ui/Tag.vue";
 import {useAuthStore} from "@/stores/auth.js";
 import {useProjectsStore} from "@/stores/projects.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
+import { stripPreCodeTagsKeepContent } from "@/utils/common.js";
 
 const store = useProjectsStore();
 const route = useRoute();
@@ -46,8 +47,7 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
     <div v-if="isAdmin" class="editImgCont">
       <EditorImagesManager :projectId="project.id" :slug="project.slug" @changed="onImagesChanged"/>
     </div>
-
-    <p class="description" v-html="project.description"></p>
+    <div class="description" v-html="stripPreCodeTagsKeepContent(project.description)"></div>
 
     <div class="tags">
       <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>

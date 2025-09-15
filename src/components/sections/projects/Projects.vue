@@ -4,6 +4,7 @@ import projectData from "@/data/projectData";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {useProjectsStore} from "@/stores/projects.js";
+import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -81,7 +82,7 @@ onMounted( () => {
           :alt="project.alt"
           :title="project.title"
           :tags="project.tags"
-          :description="project.description"
+          :description="stripPreCodeTagsKeepContent(project.description)"
           :id="project.id"
         />
       </div>
