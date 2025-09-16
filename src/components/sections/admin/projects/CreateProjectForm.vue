@@ -267,6 +267,35 @@ onBeforeUnmount(() => {
       <small v-if="projects.errors.tagsInput" class="error">{{ projects.errors.tagsInput }}</small>
     </div>
 
+
+    <!-- Draft toggle -->
+    <div class="form-group">
+      <label for="isDraft" class="draft-label">Save as draft</label>
+
+      <div class="draft-row">
+        <!-- accessible native checkbox (visually hidden but available to assistive tech if needed) -->
+        <input
+            id="isDraft"
+            type="checkbox"
+            v-model="projects.isDraft"
+            class="sr-only"
+            aria-hidden="false"
+        />
+
+        <!-- prettier, reusable switch UI (you already import Switch) -->
+        <Switch
+            v-model="projects.isDraft"
+            label-on-text="Draft"
+            label-off-text="Public"
+        />
+
+        <small class="muted draft-note">
+          When enabled, this project will be saved as a draft and won't appear in public listings.
+        </small>
+      </div>
+    </div>
+
+
     <!-- Cover -->
     <div class="form-group">
       <label for="cover">Cover image</label>
@@ -523,5 +552,37 @@ onBeforeUnmount(() => {
 .success { color:green; }
 .error-input { border-color:#c0392b; }
 .primary-button[disabled] { background-color:#ccc; cursor:not-allowed; }
+
+
+.draft-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.draft-label {
+  font-weight: 600;
+}
+
+/* visually-hidden helper for accessible inputs */
+.sr-only {
+  position: absolute !important;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap;
+}
+
+/* small helper text under the toggle */
+.draft-note {
+  display: block;
+  margin-left: 0;
+  color: var(--text-light);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
 
 </style>

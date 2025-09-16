@@ -135,6 +135,7 @@ export const useProjectsStore = defineStore("projects", {
         slug: "",
         description: "",
         tagsInput: "",
+        isDraft: false,
         coverFile: null,
         coverPreview: null,
         imageFiles: [],
@@ -527,6 +528,7 @@ export const useProjectsStore = defineStore("projects", {
                     cover_image: coverUrl || null,
                     images: imagesUrls,
                     tags,
+                    isDraft: this.isDraft,
                 };
 
                 // insert row

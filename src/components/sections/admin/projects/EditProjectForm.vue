@@ -21,6 +21,7 @@ const title = ref("");
 const slug = ref("");
 const description = ref("");
 const tagsInput = ref("");
+const isDraft = ref(false);
 
 // new uploaded files
 const coverFile = ref(null);
@@ -348,7 +349,7 @@ async function fetchProject() {
   try {
     const {data, error} = await supabase
         .from("projects")
-        .select("id,slug,title,description,alt,cover_image,images,tags")
+        .select("id,slug,title,description,alt,cover_image,images,tags, isDraft")
         .eq("id", projectId)
         .single();
     if (error) throw error;
@@ -357,6 +358,7 @@ async function fetchProject() {
     slug.value = data.slug || "";
     description.value = stripPreCodeTagsKeepContent(data.description) || "";
     tagsInput.value = (data.tags || []).join(", ");
+    isDraft.value = data.isDraft || false;
 
     existingCover.value = data.cover_image
         ? {url: data.cover_image, toDelete: false, deleting: false}
@@ -521,6 +523,7 @@ async function handleUpdate() {
         .map((i) => i.url)
         .concat(newImagesUrls);
 
+
     // 5) update DB row
     const payload = {
       slug: projectSlug,
@@ -530,6 +533,7 @@ async function handleUpdate() {
       cover_image: coverUrl || null,
       images: finalImages,
       tags: tags,
+      isDraft: !!isDraft.value,
     };
 
     const {data, error} = await supabase
@@ -656,6 +660,33 @@ onMounted(fetchProject);
             <small v-if="errors.tagsInput" class="error">{{
                 errors.tagsInput
               }}</small>
+          </div>
+
+          <!-- Draft toggle -->
+          <div class="form-group">
+            <label for="isDraft" class="draft-label">Save as draft</label>
+
+            <div class="draft-row">
+              <!-- accessible native checkbox (visually hidden but available to assistive tech if needed) -->
+              <input
+                  id="isDraft"
+                  type="checkbox"
+                  v-model="isDraft"
+                  class="sr-only"
+                  aria-hidden="false"
+              />
+
+              <!-- prettier, reusable switch UI (you already import Switch) -->
+              <Switch
+                  v-model="isDraft"
+                  label-on-text="Draft"
+                  label-off-text="Public"
+              />
+
+              <small class="muted draft-note">
+                When enabled, this project will be saved as a draft and won't appear in public listings.
+              </small>
+            </div>
           </div>
 
           <div class="form-field">
@@ -1085,5 +1116,36 @@ onMounted(fetchProject);
   .preview-large {
     max-width: 100%;
   }
+}
+
+.draft-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.draft-label {
+  font-weight: 600;
+}
+
+/* visually-hidden helper for accessible inputs */
+.sr-only {
+  position: absolute !important;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap;
+}
+
+/* small helper text under the toggle */
+.draft-note {
+  display: block;
+  margin-left: 0;
+  color: var(--text-light);
+  font-size: 0.85rem;
+  margin-top: 4px;
 }
 </style>
