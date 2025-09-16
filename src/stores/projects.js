@@ -731,12 +731,14 @@ export const useProjectsStore = defineStore("projects", {
                             .from("projects")
                             .select(fields, {count: "exact"})
                             .or(orExpr)
+                            .eq("isDraft", false)
                             .order("created_at", {ascending: false})
                             .range(from, to);
                     } else {
                         query = supabase
                             .from("projects")
                             .select(fields, {count: "exact"})
+                            .eq("isDraft", false)
                             .order("created_at", {ascending: false})
                             .range(from, to);
                     }
@@ -744,6 +746,7 @@ export const useProjectsStore = defineStore("projects", {
                     query = supabase
                         .from("projects")
                         .select(fields, {count: "exact"})
+                        .eq("isDraft", false)
                         .order("created_at", {ascending: false})
                         .range(from, to);
                 }
@@ -909,11 +912,13 @@ export const useProjectsStore = defineStore("projects", {
                     queryResult = await supabase
                         .from("projects")
                         .select("id, slug, title, description, alt, cover_image, images, tags, created_at")
+                        .eq("isDraft", false)
                         .limit(count);
                 } else {
                     queryResult = await supabase
                         .from("projects")
-                        .select("id, slug, title, description, alt, cover_image, images, tags, created_at");
+                        .select("id, slug, title, description, alt, cover_image, images, tags, created_at")
+                        .eq("isDraft", false);
                 }
 
                 const {data, error} = queryResult;

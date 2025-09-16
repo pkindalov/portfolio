@@ -25,7 +25,10 @@ async function fetchProjectsCount() {
   loadingCount.value = true;
   try {
     // request count in a robust way and log response
-    const { data, error, count } = await supabase.from("projects").select("id", { count: "exact" }).limit(0);
+    const { data, error, count } = await supabase.from("projects")
+                                                  .select("id", { count: "exact" })
+                                                  .eq("isDraft", false)
+                                                  .limit(0);
     console.debug("[dashboard] count response", { data, error, count });
     if (error) throw error;
     projectsCount.value = typeof count === "number" ? count : 0;
