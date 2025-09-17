@@ -1,3 +1,101 @@
+<script setup>
+import {ref, computed, onMounted, watch} from "vue";
+import {useRouter} from "vue-router";
+import {useToast} from "vue-toastification";
+import {useProjectsStore} from "@/stores/projects";
+import Switch from "@/components/ui/Switch.vue";
+
+const router = useRouter();
+const toast = useToast();
+const projectsStore = useProjectsStore();
+
+/* local UI state */
+const searchQuery = ref("");
+const showDeleteModal = ref(false);
+const projectToDelete = ref(null);
+
+/* pagination local */
+const currentPage = ref(1);
+const itemsPerPage = ref(10);
+
+const totalPages = computed(() =>
+    Math.max(1, Math.ceil(projectsStore.totalItems / itemsPerPage.value))
+);
+
+const visiblePageNumbers = computed(() => {
+  const total = totalPages.value;
+  const current = currentPage.value;
+  const maxButtons = 7;
+  if (total <= maxButtons) return Array.from({length: total}, (_, i) => i + 1);
+
+  let start = Math.max(1, current - 3);
+  let end = Math.min(total, current + 3);
+
+  if (start === 1) end = start + maxButtons - 1;
+  if (end === total) start = Math.max(1, end - maxButtons + 1);
+
+  return Array.from({length: end - start + 1}, (_, i) => start + i);
+});
+
+/* lifecycle */
+onMounted(() => {
+  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
+});
+
+/* reload when paging size or page changes */
+watch([currentPage, itemsPerPage], () => {
+  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
+});
+
+/* search */
+async function runSearch() {
+  currentPage.value = 1;
+  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value);
+}
+
+/* navigation */
+function goCreate() {
+  router.push("/admin/create-project");
+}
+
+function goEdit(id) {
+  router.push(`/admin/projects/${id}/edit`);
+}
+
+/* delete modal flow (UI only) */
+function promptDeleteProject(project) {
+  projectToDelete.value = project;
+  showDeleteModal.value = true;
+}
+
+function cancelDelete() {
+  projectToDelete.value = null;
+  showDeleteModal.value = false;
+}
+
+async function confirmDelete() {
+  if (!projectToDelete.value) return;
+  showDeleteModal.value = false;
+
+  const res = await projectsStore.deleteProject(projectToDelete.value, {
+    currentPage: currentPage.value,
+    itemsPerPage: itemsPerPage.value,
+    search: searchQuery.value,
+  });
+
+  if (res.ok) {
+    const lastPage = Math.max(1, Math.ceil(projectsStore.totalItems / itemsPerPage.value));
+    if (currentPage.value > lastPage) {
+      currentPage.value = lastPage;
+    }
+    projectToDelete.value = null;
+  } else {
+    toast.error("Delete failed: " + (res.message || ""));
+    projectToDelete.value = null;
+  }
+}
+</script>
+
 <template>
   <div class="admin-wrap">
     <div class="admin-card">
@@ -147,99 +245,6 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted, watch } from "vue";
-import { useRouter } from "vue-router";
-import { useToast } from "vue-toastification";
-import { useProjectsStore } from "@/stores/projects";
-
-const router = useRouter();
-const toast = useToast();
-const projectsStore = useProjectsStore();
-
-/* local UI state */
-const searchQuery = ref("");
-const showDeleteModal = ref(false);
-const projectToDelete = ref(null);
-
-/* pagination local */
-const currentPage = ref(1);
-const itemsPerPage = ref(10);
-
-const totalPages = computed(() =>
-    Math.max(1, Math.ceil(projectsStore.totalItems / itemsPerPage.value))
-);
-
-const visiblePageNumbers = computed(() => {
-  const total = totalPages.value;
-  const current = currentPage.value;
-  const maxButtons = 7;
-  if (total <= maxButtons) return Array.from({ length: total }, (_, i) => i + 1);
-
-  let start = Math.max(1, current - 3);
-  let end = Math.min(total, current + 3);
-
-  if (start === 1) end = start + maxButtons - 1;
-  if (end === total) start = Math.max(1, end - maxButtons + 1);
-
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-});
-
-/* lifecycle */
-onMounted(() => {
-  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
-});
-
-/* reload when paging size or page changes */
-watch([currentPage, itemsPerPage], () => {
-  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
-});
-
-/* search */
-async function runSearch() {
-  currentPage.value = 1;
-  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value);
-}
-
-/* navigation */
-function goCreate() {
-  router.push("/admin/create-project");
-}
-function goEdit(id) {
-  router.push(`/admin/projects/${id}/edit`);
-}
-
-/* delete modal flow (UI only) */
-function promptDeleteProject(project) {
-  projectToDelete.value = project;
-  showDeleteModal.value = true;
-}
-function cancelDelete() {
-  projectToDelete.value = null;
-  showDeleteModal.value = false;
-}
-async function confirmDelete() {
-  if (!projectToDelete.value) return;
-  showDeleteModal.value = false;
-
-  const res = await projectsStore.deleteProject(projectToDelete.value, {
-    currentPage: currentPage.value,
-    itemsPerPage: itemsPerPage.value,
-    search: searchQuery.value,
-  });
-
-  if (res.ok) {
-    const lastPage = Math.max(1, Math.ceil(projectsStore.totalItems / itemsPerPage.value));
-    if (currentPage.value > lastPage) {
-      currentPage.value = lastPage;
-    }
-    projectToDelete.value = null;
-  } else {
-    toast.error("Delete failed: " + (res.message || ""));
-    projectToDelete.value = null;
-  }
-}
-</script>
 
 <style scoped>
 .admin-wrap {
@@ -249,6 +254,7 @@ async function confirmDelete() {
   padding-left: 1rem;
   padding-right: 1rem;
 }
+
 .admin-card {
   background: var(--card-bg);
   padding: 1.25rem;
@@ -256,27 +262,32 @@ async function confirmDelete() {
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
 }
+
 .admin-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
 }
+
 .header-left {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
+
 .header-right {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
+
 .search-area {
   display: flex;
   gap: 0.6rem;
   align-items: center;
 }
+
 .search-input {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
@@ -284,25 +295,30 @@ async function confirmDelete() {
   min-width: 220px;
   background: transparent;
 }
+
 .page-size-select {
   padding: 0.45rem 0.6rem;
   border-radius: 6px;
   border: 1px solid var(--border-color);
   background: transparent;
 }
+
 .create-btn {
   padding: 0.5rem 0.8rem;
 }
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
 }
+
 @media (min-width: 900px) {
   .dashboard-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
 .project-card-admin {
   display: flex;
   gap: 1rem;
@@ -312,6 +328,7 @@ async function confirmDelete() {
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-sm);
 }
+
 .cover-area {
   width: 160px;
   min-width: 160px;
@@ -319,6 +336,7 @@ async function confirmDelete() {
   align-items: center;
   justify-content: center;
 }
+
 .cover-thumb {
   width: 100%;
   height: 100px;
@@ -326,6 +344,7 @@ async function confirmDelete() {
   border-radius: 8px;
   border: 1px solid var(--border-color);
 }
+
 .no-cover {
   width: 100%;
   height: 100px;
@@ -337,29 +356,35 @@ async function confirmDelete() {
   border-radius: 6px;
   border: 1px dashed var(--border-color);
 }
+
 .card-body {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
+
 .meta {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
+
 .title {
   font-size: 1.05rem;
 }
+
 .mono {
   font-family: var(--code-font);
   color: var(--text-light);
 }
+
 .tags {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
+
 .tag {
   background: rgba(14, 165, 233, 0.08);
   color: var(--primary-color);
@@ -367,12 +392,14 @@ async function confirmDelete() {
   border-radius: 999px;
   font-size: 0.85rem;
 }
+
 .card-actions {
   margin-top: auto;
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
+
 .primary-button {
   background: var(--primary-color);
   color: white;
@@ -381,6 +408,7 @@ async function confirmDelete() {
   border: none;
   cursor: pointer;
 }
+
 .outline-button {
   background: transparent;
   padding: 0.45rem 0.7rem;
@@ -388,9 +416,11 @@ async function confirmDelete() {
   border: 1px solid var(--border-color);
   cursor: pointer;
 }
+
 .muted {
   color: var(--text-light);
 }
+
 /* modal */
 .modal-backdrop {
   position: fixed;
@@ -401,6 +431,7 @@ async function confirmDelete() {
   background: rgba(0, 0, 0, 0.45);
   z-index: 3000;
 }
+
 .modal {
   width: 100%;
   max-width: 520px;
@@ -410,30 +441,36 @@ async function confirmDelete() {
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
 }
+
 .modal-actions {
   display: flex;
   gap: 0.5rem;
   justify-content: flex-end;
   margin-top: 1rem;
 }
+
 /* pagination */
 .pagination-wrap {
   margin-top: 1rem;
 }
+
 .pagination {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
 .page-btn {
   min-width: 38px;
 }
+
 .active-page {
   background: var(--primary-color);
   color: white;
   border-color: var(--primary-color);
 }
+
 .pagination-info {
   margin-left: 1rem;
   font-size: 0.95rem;
