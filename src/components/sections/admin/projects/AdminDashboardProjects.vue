@@ -13,6 +13,7 @@ const projectsStore = useProjectsStore();
 const searchQuery = ref("");
 const showDeleteModal = ref(false);
 const projectToDelete = ref(null);
+const isDraft = ref(false);
 
 /* pagination local */
 const currentPage = ref(1);
@@ -39,18 +40,18 @@ const visiblePageNumbers = computed(() => {
 
 /* lifecycle */
 onMounted(() => {
-  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
+  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
 /* reload when paging size or page changes */
-watch([currentPage, itemsPerPage], () => {
-  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value);
+watch([currentPage, itemsPerPage, isDraft], () => {
+  projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
 /* search */
 async function runSearch() {
   currentPage.value = 1;
-  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value);
+  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value, isDraft.value);
 }
 
 /* navigation */
@@ -132,9 +133,12 @@ async function confirmDelete() {
         </div>
       </div>
 
+      <div class="showDraftOptionCont">
+       <Switch v-model="isDraft" label-on-text="Hide Drafts" label-off-text="Show Drafts" />
+      </div>
+
       <div v-if="projectsStore.isLoading" class="muted">Loading…</div>
       <div v-else-if="!projectsStore.projects.length" class="muted">No projects found.</div>
-
       <div v-else class="dashboard-grid">
         <div
             v-for="project in projectsStore.projects"
@@ -474,5 +478,9 @@ async function confirmDelete() {
 .pagination-info {
   margin-left: 1rem;
   font-size: 0.95rem;
+}
+
+.showDraftOptionCont {
+  margin-bottom: .4rem;
 }
 </style>

@@ -710,7 +710,7 @@ export const useProjectsStore = defineStore("projects", {
         },
 
         /* ---------- fetchProjects ---------- */
-        async fetchProjects(page = 1, itemsPerPage = 10, search = "") {
+        async fetchProjects(page = 1, itemsPerPage = 10, search = "", isDraft = false) {
             this.isLoading = true;
             this.listErrorMessage = null;
             try {
@@ -731,14 +731,14 @@ export const useProjectsStore = defineStore("projects", {
                             .from("projects")
                             .select(fields, {count: "exact"})
                             .or(orExpr)
-                            .eq("isDraft", false)
+                            .eq("isDraft", isDraft)
                             .order("created_at", {ascending: false})
                             .range(from, to);
                     } else {
                         query = supabase
                             .from("projects")
                             .select(fields, {count: "exact"})
-                            .eq("isDraft", false)
+                            .eq("isDraft", isDraft)
                             .order("created_at", {ascending: false})
                             .range(from, to);
                     }
@@ -746,7 +746,7 @@ export const useProjectsStore = defineStore("projects", {
                     query = supabase
                         .from("projects")
                         .select(fields, {count: "exact"})
-                        .eq("isDraft", false)
+                        .eq("isDraft", isDraft)
                         .order("created_at", {ascending: false})
                         .range(from, to);
                 }
