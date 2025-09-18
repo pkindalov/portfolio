@@ -662,31 +662,15 @@ onMounted(fetchProject);
               }}</small>
           </div>
 
-          <!-- Draft toggle -->
           <div class="form-group">
-            <label for="isDraft" class="draft-label">Save as draft</label>
-
-            <div class="draft-row">
-              <!-- accessible native checkbox (visually hidden but available to assistive tech if needed) -->
-              <input
-                  id="isDraft"
-                  type="checkbox"
-                  v-model="isDraft"
-                  class="sr-only"
-                  aria-hidden="false"
-              />
-
-              <!-- prettier, reusable switch UI (you already import Switch) -->
-              <Switch
-                  v-model="isDraft"
-                  label-on-text="Draft"
-                  label-off-text="Public"
-              />
-
-              <small class="muted draft-note">
-                When enabled, this project will be saved as a draft and won't appear in public listings.
-              </small>
-            </div>
+            <p>
+              <label for="isDraft">Save as draft</label>
+            </p>
+            <Switch
+                v-model="isDraft"
+                label-on-text="Draft"
+                label-off-text="Public"
+            />
           </div>
 
           <div class="form-field">
