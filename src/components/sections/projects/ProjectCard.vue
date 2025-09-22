@@ -1,9 +1,13 @@
 <script setup>
 import Tag from "@/components/ui/Tag.vue";
+import projectDefaultImg from "@/assets/images/projects_default.jpg";
 
 defineProps({
   id: Number,
-  img: String,
+  img: {
+    type: String,
+    default: projectDefaultImg
+  },
   alt: String,
   title: String,
   tags: Array,

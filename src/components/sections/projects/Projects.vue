@@ -4,7 +4,7 @@ import projectData from "@/data/projectData";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {useProjectsStore} from "@/stores/projects.js";
-import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
+import Search from "@/components/ui/Search.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -18,6 +18,9 @@ const sbProjects = computed(() => {
 const rawPage = route.query.page;
 const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
 const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
+const itemsPerPage = ref(10);
+const isSearching = ref(false);
+const displayedProjects = ref([...projectData, ...sbProjects.value]);
 
 watch(
   () => route.query.page,
@@ -27,6 +30,10 @@ watch(
     currentPage.value = isNaN(pageNumber) ? 1 : pageNumber;
   },
 );
+
+watch(sbProjects, (newVal) => {
+  if (!isSearching.value) displayedProjects.value = [...projectData, ...newVal]
+})
 
 const goToPage = function (page) {
   const actualPageNum = Math.min(Math.max(page, 1), totalPages.value);
@@ -42,13 +49,13 @@ const combinedProjects = computed(() => {
 });
 
 const totalPages = computed(() =>
-  Math.max(1, Math.ceil(combinedProjects.value.length / projectsPerPage.value)),
-);
+    Math.max(1, Math.ceil(displayedProjects.value.length / projectsPerPage.value))
+)
 
 const paginatedProjects = computed(() => {
-  const start = (currentPage.value - 1) * projectsPerPage.value;
-  return combinedProjects.value.slice(start, start + projectsPerPage.value);
-});
+  const start = (currentPage.value - 1) * projectsPerPage.value
+  return displayedProjects.value.slice(start, start + projectsPerPage.value)
+})
 
 const nextPage = function () {
   goToPage(currentPage.value + 1);
@@ -58,16 +65,42 @@ const prevPage = function () {
   goToPage(currentPage.value - 1);
 };
 
+const initialFetch = async function() {
+  if (isSearching.value) return;
+  await store.fetchProjectsByCount();
+  displayedProjects.value = [...projectData, ...sbProjects.value]
+}
+
+const onSearch = function (results) {
+  isSearching.value = true;
+  currentPage.value = 1;
+  displayedProjects.value = results;
+}
+
+const clearSearch = async function() {
+  isSearching.value = false;
+  currentPage.value = 1;
+  await initialFetch();
+}
+
 /* initial load */
 onMounted( () => {
-   store.fetchProjectsByCount();
+  initialFetch();
 });
 </script>
 
 <template>
   <section id="projects" class="projects">
     <div class="container">
-      <h2 class="section-title">Featured Projects</h2>
+<!--      <h2 class="section-title">All Projects</h2>-->
+      <Search
+          :currentPage="currentPage"
+          :totalPages="totalPages"
+          :itemsPerPage="itemsPerPage"
+          :search="(...args) => store.fetchProjects(...args)"
+          @search="onSearch"
+          @clear="clearSearch"
+      />
 
       <div v-if="sbLoading" class="muted">Loading projects from server…</div>
       <div v-else-if="sbError" class="muted" style="color: #c0392b">
@@ -82,7 +115,7 @@ onMounted( () => {
           :alt="project.alt"
           :title="project.title"
           :tags="project.tags"
-          :description="stripPreCodeTagsKeepContent(project.description)"
+          :description="project.description"
           :id="project.id"
         />
       </div>

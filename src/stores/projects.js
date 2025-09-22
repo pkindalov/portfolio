@@ -716,7 +716,7 @@ export const useProjectsStore = defineStore("projects", {
             try {
                 const from = (page - 1) * itemsPerPage;
                 const to = from + itemsPerPage - 1;
-                const fields = "id,slug,title,cover_image,images,tags,created_at";
+                const fields = "id,slug,title,cover_image,images,tags, description, created_at";
 
                 const raw = (search || "").trim();
                 let query;
@@ -725,7 +725,7 @@ export const useProjectsStore = defineStore("projects", {
                     if (safe.length > 0) {
                         const likeTerm = `%${safe}%`;
                         const tagsElem = buildTagsElement(safe);
-                        const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
+                        const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm}, description.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
 
                         query = supabase
                             .from("projects")
@@ -755,6 +755,7 @@ export const useProjectsStore = defineStore("projects", {
                 if (error) throw error;
                 this.projects = Array.isArray(data) ? data : [];
                 this.totalItems = typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+                return this.projects;
             } catch (err) {
                 console.error("fetchProjects error", err);
                 this.listErrorMessage = err?.message ?? "Failed to load projects";

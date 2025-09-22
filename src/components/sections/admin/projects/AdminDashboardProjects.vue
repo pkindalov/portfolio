@@ -379,7 +379,6 @@ async function confirmDelete() {
 }
 
 .mono {
-  font-family: var(--code-font);
   color: var(--text-light);
 }
 
