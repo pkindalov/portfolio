@@ -98,6 +98,7 @@ onMounted( () => {
           :totalPages="totalPages"
           :itemsPerPage="itemsPerPage"
           :search="(...args) => store.fetchProjects(...args)"
+          :buttonSearch="true"
           @search="onSearch"
           @clear="clearSearch"
       />

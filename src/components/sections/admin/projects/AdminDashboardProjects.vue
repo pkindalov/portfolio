@@ -4,6 +4,7 @@ import {useRouter} from "vue-router";
 import {useToast} from "vue-toastification";
 import {useProjectsStore} from "@/stores/projects";
 import Switch from "@/components/ui/Switch.vue";
+import Search from "@/components/ui/Search.vue";
 
 const router = useRouter();
 const toast = useToast();
@@ -14,6 +15,7 @@ const searchQuery = ref("");
 const showDeleteModal = ref(false);
 const projectToDelete = ref(null);
 const isDraft = ref(false);
+const isSearching = ref(false);
 
 /* pagination local */
 const currentPage = ref(1);
@@ -38,23 +40,20 @@ const visiblePageNumbers = computed(() => {
   return Array.from({length: end - start + 1}, (_, i) => start + i);
 });
 
-/* lifecycle */
+const initialFetch = async function() {
+  if (isSearching.value) return;
+  await projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
+}
+
 onMounted(() => {
   projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
-/* reload when paging size or page changes */
 watch([currentPage, itemsPerPage, isDraft], () => {
   projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
-/* search */
-async function runSearch() {
-  currentPage.value = 1;
-  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value, isDraft.value);
-}
 
-/* navigation */
 function goCreate() {
   router.push("/admin/create-project");
 }
@@ -63,7 +62,6 @@ function goEdit(id) {
   router.push(`/admin/projects/${id}/edit`);
 }
 
-/* delete modal flow (UI only) */
 function promptDeleteProject(project) {
   projectToDelete.value = project;
   showDeleteModal.value = true;
@@ -95,6 +93,19 @@ async function confirmDelete() {
     projectToDelete.value = null;
   }
 }
+
+const onSearch = function (results) {
+  isSearching.value = true;
+  currentPage.value = 1;
+  projectsStore.projects = results;
+}
+
+const clearSearch = async function() {
+  isSearching.value = false;
+  currentPage.value = 1;
+  await initialFetch();
+}
+
 </script>
 
 <template>
@@ -107,13 +118,15 @@ async function confirmDelete() {
 
         <div class="header-right">
           <div class="search-area">
-            <input
-                v-model="searchQuery"
-                @keydown.enter.prevent="runSearch"
-                placeholder="Search title, slug, tags..."
-                class="search-input"
+            <Search
+                :currentPage="currentPage"
+                :totalPages="totalPages"
+                :itemsPerPage="itemsPerPage"
+                :search="(...args) => projectsStore.fetchProjects(...args)"
+                :buttonSearch="false"
+                @search="onSearch"
+                @clear="clearSearch"
             />
-            <button class="outline-button" @click="runSearch">Search</button>
 
             <select
                 v-model.number="itemsPerPage"
@@ -223,7 +236,6 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <!-- delete modal (UI local) -->
     <div
         v-if="showDeleteModal"
         class="modal-backdrop"
@@ -289,15 +301,7 @@ async function confirmDelete() {
 .search-area {
   display: flex;
   gap: 0.6rem;
-  align-items: center;
-}
-
-.search-input {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  min-width: 220px;
-  background: transparent;
+  align-items: flex-start;
 }
 
 .page-size-select {

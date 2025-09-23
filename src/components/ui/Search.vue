@@ -20,6 +20,11 @@ const props = defineProps({
     type: Number,
     required: false,
     default: 10,
+  },
+  buttonSearch: {
+    type: Boolean,
+    default: false,
+    required: false,
   }
 });
 
@@ -47,6 +52,7 @@ const handleSearch = async function () {
         placeholder="Search title, slug, tags..."
         class="search-input"
     />
+    <button v-if="buttonSearch" class="outline-button" @click="handleSearch">Search</button>
   </div>
 </template>
 
@@ -64,5 +70,13 @@ const handleSearch = async function () {
   border-radius: 6px;
   min-width: 220px;
   background: transparent;
+}
+
+.outline-button {
+  background: transparent;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
 }
 </style>
