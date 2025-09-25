@@ -74,14 +74,20 @@ const initialFetch = async function() {
 const onSearch = function (results) {
   isSearching.value = true;
   currentPage.value = 1;
-  displayedProjects.value = results;
+  router.replace({ query: { ...route.query, page: currentPage.value } });
+  displayedProjects.value = Array.isArray(results) ? results : [];
 }
 
 const clearSearch = async function() {
   isSearching.value = false;
   currentPage.value = 1;
+  await router.replace({query: {...route.query, page: currentPage.value}});
   await initialFetch();
 }
+
+// add near other declarations in Projects.vue
+const doSearch = (...args) => store.fetchProjects(...args);
+
 
 /* initial load */
 onMounted( () => {
@@ -97,7 +103,7 @@ onMounted( () => {
           :currentPage="currentPage"
           :totalPages="totalPages"
           :itemsPerPage="itemsPerPage"
-          :search="(...args) => store.fetchProjects(...args)"
+          :search="doSearch"
           :buttonSearch="true"
           @search="onSearch"
           @clear="clearSearch"

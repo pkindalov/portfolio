@@ -713,56 +713,82 @@ export const useProjectsStore = defineStore("projects", {
         async fetchProjects(page = 1, itemsPerPage = 10, search = "", isDraft = false) {
             this.isLoading = true;
             this.listErrorMessage = null;
+
+            // Normalize inputs
+            page = Number(page) || 1;
+            itemsPerPage = Number(itemsPerPage) || 10;
+            if (itemsPerPage <= 0) itemsPerPage = 10;
+
             try {
-                const from = (page - 1) * itemsPerPage;
-                const to = from + itemsPerPage - 1;
                 const fields = "id,slug,title,cover_image,images,tags, description, created_at";
-
                 const raw = (search || "").trim();
-                let query;
-                if (raw) {
-                    const safe = sanitizeTerm(raw);
-                    if (safe.length > 0) {
-                        const likeTerm = `%${safe}%`;
-                        const tagsElem = buildTagsElement(safe);
-                        const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm}, description.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
-
-                        query = supabase
-                            .from("projects")
-                            .select(fields, {count: "exact"})
-                            .or(orExpr)
-                            .eq("isDraft", isDraft)
-                            .order("created_at", {ascending: false})
-                            .range(from, to);
-                    } else {
-                        query = supabase
-                            .from("projects")
-                            .select(fields, {count: "exact"})
-                            .eq("isDraft", isDraft)
-                            .order("created_at", {ascending: false})
-                            .range(from, to);
+                const buildBase = (query) => {
+                    query = query.eq("isDraft", isDraft);
+                    if (raw) {
+                        const safe = sanitizeTerm(raw);
+                        if (safe.length > 0) {
+                            const likeTerm = `%${safe}%`;
+                            const tagsElem = buildTagsElement(safe);
+                            const orExpr = `title.ilike.${likeTerm},slug.ilike.${likeTerm}, description.ilike.${likeTerm},tags.cs.{${tagsElem}}`;
+                            query = query.or(orExpr);
+                        }
                     }
-                } else {
-                    query = supabase
-                        .from("projects")
-                        .select(fields, {count: "exact"})
-                        .eq("isDraft", isDraft)
-                        .order("created_at", {ascending: false})
-                        .range(from, to);
+                    return query;
+                };
+
+                let countRes = await buildBase(
+                    supabase.from("projects").select("id", { count: "exact", head: true })
+                );
+
+                if (countRes?.error) {
+                    throw countRes.error;
                 }
 
-                const {data = [], error = null, count = 0} = (await query) ?? {};
-                if (error) throw error;
-                this.projects = Array.isArray(data) ? data : [];
-                this.totalItems = typeof count === "number" ? count : Array.isArray(data) ? data.length : 0;
+                const total = typeof countRes?.count === "number" ? countRes.count : 0;
+                this.totalItems = total;
+
+                // No matches -> short-circuit (no need for a data query)
+                if (total === 0) {
+                    this.projects = [];
+                    return this.projects;
+                }
+
+                // 2) Compute safe page number (clamp into valid range)
+                const maxPage = Math.max(1, Math.ceil(total / itemsPerPage));
+                const safePage = Math.min(Math.max(1, page), maxPage);
+
+                const from = (safePage - 1) * itemsPerPage;
+                const to = from + itemsPerPage - 1;
+
+                // 3) Data request with same filters but now using range
+                let dataQuery = buildBase(
+                    supabase
+                        .from("projects")
+                        .select(fields, { count: "exact" }) // count here is optional but kept
+                        .order("created_at", { ascending: false })
+                        .range(from, to)
+                );
+
+                const dataRes = (await dataQuery) ?? {};
+                if (dataRes.error) {
+                    throw dataRes.error;
+                }
+
+                this.projects = Array.isArray(dataRes.data) ? dataRes.data : [];
+                // keep totalItems from the count query as truth; fallback to count if needed
+                this.totalItems = typeof countRes.count === "number" ? countRes.count : this.projects.length;
                 return this.projects;
             } catch (err) {
                 console.error("fetchProjects error", err);
                 this.listErrorMessage = err?.message ?? "Failed to load projects";
+                this.projects = [];
+                this.totalItems = 0;
+                return this.projects;
             } finally {
                 this.isLoading = false;
             }
         },
+
 
         /* ---------- deleteProject (folder-first + fallback) ---------- */
         getProjectFolderFromStoragePath(pathOrUrl) {

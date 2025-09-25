@@ -1,5 +1,5 @@
 <script setup>
-import {ref} from "vue";
+import { ref } from "vue";
 
 const props = defineProps({
   search: {
@@ -28,31 +28,48 @@ const props = defineProps({
   }
 });
 
-const results = ref([]);
 const emit = defineEmits(["search", "clear"]);
+const results = ref([]);
 const searchQuery = ref("");
+const loading = ref(false); // prevent duplicate concurrent searches
 
+// Note: always request page=1 for a new search to keep server/client in sync.
 const handleSearch = async function () {
-  if (!searchQuery.value.trim()) {
+  const term = (searchQuery.value || "").trim();
+  if (!term) {
     emit("clear");
     return;
   }
 
-  results.value = await props.search(props.currentPage, props.itemsPerPage, searchQuery.value, false);
-  emit('search', results.value);
-}
-
+  if (loading.value) return; // already searching -> skip duplicate call
+  loading.value = true;
+  try {
+    // force page=1 for new searches
+    results.value = await props.search(1, props.itemsPerPage, term, false);
+    emit("search", results.value);
+  } catch (err) {
+    // optional: emit error or show toast from here
+    console.warn("Search failed", err);
+    results.value = [];
+    emit("search", results.value);
+  } finally {
+    loading.value = false;
+  }
+};
 </script>
 
 <template>
   <div class="search-area">
     <input
         v-model="searchQuery"
-        @keydown.enter.prevent="() => handleSearch()"
+        @keydown.enter.prevent="handleSearch"
         placeholder="Search title, slug, tags..."
         class="search-input"
     />
-    <button v-if="buttonSearch" class="outline-button" @click="handleSearch">Search</button>
+    <button v-if="buttonSearch" class="outline-button" @click="handleSearch" :disabled="loading">
+      <span v-if="loading">Searching…</span>
+      <span v-else>Search</span>
+    </button>
   </div>
 </template>
 
