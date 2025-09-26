@@ -15,20 +15,27 @@ const sbProjects = computed(() => {
       : projectData.slice(0, 3);
 });
 
+// parse initial page safely
 const rawPage = route.query.page;
 const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
 const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
 const itemsPerPage = ref(10);
 const isSearching = ref(false);
+
+// parse initial search keyword safely (route.query.search may be array)
+const rawSearch = route.query.search;
+const initialKeyword = Array.isArray(rawSearch) ? rawSearch[0] : rawSearch || "";
+const keyword = ref(initialKeyword);
+
 const displayedProjects = ref([...projectData, ...sbProjects.value]);
 
 watch(
-  () => route.query.page,
-  (newPage) => {
-    const page = Array.isArray(newPage) ? newPage[0] : newPage;
-    const pageNumber = parseInt(page);
-    currentPage.value = isNaN(pageNumber) ? 1 : pageNumber;
-  },
+    () => route.query.page,
+    (newPage) => {
+      const page = Array.isArray(newPage) ? newPage[0] : newPage;
+      const pageNumber = parseInt(page);
+      currentPage.value = isNaN(pageNumber) ? 1 : pageNumber;
+    },
 );
 
 watch(sbProjects, (newVal) => {
@@ -44,9 +51,9 @@ const projectsPerPage = ref(3);
 const sbLoading = ref(false);
 const sbError = ref(null);
 
-const combinedProjects = computed(() => {
-  return [...projectData, ...sbProjects.value];
-});
+// const combinedProjects = computed(() => {
+//   return [...projectData, ...sbProjects.value];
+// });
 
 const totalPages = computed(() =>
     Math.max(1, Math.ceil(displayedProjects.value.length / projectsPerPage.value))
@@ -71,35 +78,56 @@ const initialFetch = async function() {
   displayedProjects.value = [...projectData, ...sbProjects.value]
 }
 
-const onSearch = function (results) {
+// stable search function to pass to Search
+const doSearch = (...args) => store.fetchProjects(...args);
+
+const onSearch = function (payload) {
+  // payload is { data: [...], keyword: 'term' }
+  const data = Array.isArray(payload) ? payload : (payload?.data ?? []);
+  const kw = payload?.keyword ?? (typeof payload === "string" ? payload : keyword.value);
+
   isSearching.value = true;
   currentPage.value = 1;
-  router.replace({ query: { ...route.query, page: currentPage.value } });
-  displayedProjects.value = Array.isArray(results) ? results : [];
+  keyword.value = kw;
+
+  // update URL with search term and reset page to 1
+  router.replace({ query: { ...route.query, search: kw, page: currentPage.value } });
+  displayedProjects.value = Array.isArray(data) ? data : [];
 }
 
 const clearSearch = async function() {
   isSearching.value = false;
   currentPage.value = 1;
-  await router.replace({query: {...route.query, page: currentPage.value}});
+
+  // remove the 'search' query param from URL
+  const newQuery = { ...route.query };
+  delete newQuery.search;
+  newQuery.page = currentPage.value;
+  await router.replace({ query: newQuery });
+
   await initialFetch();
+  keyword.value = "";
 }
 
-// add near other declarations in Projects.vue
-const doSearch = (...args) => store.fetchProjects(...args);
-
-
-/* initial load */
-onMounted( () => {
-  initialFetch();
+/* initial load — if there's a search query in the URL, perform it */
+onMounted( async () => {
+  if (keyword.value) {
+    // perform initial search from URL
+    isSearching.value = true;
+    currentPage.value = 1;
+    const data = await doSearch(1, itemsPerPage.value, keyword.value, false);
+    displayedProjects.value = Array.isArray(data) ? data : [];
+  } else {
+    await initialFetch();
+  }
 });
 </script>
 
 <template>
   <section id="projects" class="projects">
     <div class="container">
-<!--      <h2 class="section-title">All Projects</h2>-->
       <Search
+          :keyword="keyword"
           :currentPage="currentPage"
           :totalPages="totalPages"
           :itemsPerPage="itemsPerPage"
@@ -116,14 +144,14 @@ onMounted( () => {
 
       <div class="projects-grid">
         <ProjectCard
-          v-for="project in paginatedProjects"
-          :key="project.id + '-' + (project.slug ?? '')"
-          :img="project.img"
-          :alt="project.alt"
-          :title="project.title"
-          :tags="project.tags"
-          :description="project.description"
-          :id="project.id"
+            v-for="project in paginatedProjects"
+            :key="project.id + '-' + (project.slug ?? '')"
+            :img="project.img"
+            :alt="project.alt"
+            :title="project.title"
+            :tags="project.tags"
+            :description="project.description"
+            :id="project.id"
         />
       </div>
 

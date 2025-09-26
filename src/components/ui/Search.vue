@@ -1,10 +1,15 @@
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
 
 const props = defineProps({
   search: {
     type: Function,
     required: true,
+  },
+  keyword: {
+    type: String,
+    required: false,
+    default: "",
   },
   currentPage: {
     type: Number,
@@ -30,8 +35,16 @@ const props = defineProps({
 
 const emit = defineEmits(["search", "clear"]);
 const results = ref([]);
-const searchQuery = ref("");
+const searchQuery = ref(props.keyword || "");
 const loading = ref(false); // prevent duplicate concurrent searches
+
+// Keep internal input in sync with prop changes (so URL updates reflect in the input)
+watch(
+    () => props.keyword,
+    (v) => {
+      searchQuery.value = v || "";
+    }
+);
 
 // Note: always request page=1 for a new search to keep server/client in sync.
 const handleSearch = async function () {
@@ -46,12 +59,11 @@ const handleSearch = async function () {
   try {
     // force page=1 for new searches
     results.value = await props.search(1, props.itemsPerPage, term, false);
-    emit("search", results.value);
+    emit("search", { data: results.value, keyword: term });
   } catch (err) {
-    // optional: emit error or show toast from here
     console.warn("Search failed", err);
     results.value = [];
-    emit("search", results.value);
+    emit("search", { data: results.value, keyword: term });
   } finally {
     loading.value = false;
   }
