@@ -3,12 +3,14 @@ import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {useProjectsStore} from "@/stores/projects.js";
+import { useProjectsStore } from "@/stores/projects.js";
 import Search from "@/components/ui/Search.vue";
+import Pagination from "@/components/ui/Pagination.vue";
 
 const route = useRoute();
 const router = useRouter();
 const store = useProjectsStore();
+
 const sbProjects = computed(() => {
   return Array.isArray(store.featuredProjects) && store.featuredProjects.length
       ? store.featuredProjects
@@ -27,6 +29,7 @@ const rawSearch = route.query.search;
 const initialKeyword = Array.isArray(rawSearch) ? rawSearch[0] : rawSearch || "";
 const keyword = ref(initialKeyword);
 
+// displayed projects combines local data + server-fetched featured projects
 const displayedProjects = ref([...projectData, ...sbProjects.value]);
 
 watch(
@@ -39,8 +42,8 @@ watch(
 );
 
 watch(sbProjects, (newVal) => {
-  if (!isSearching.value) displayedProjects.value = [...projectData, ...newVal]
-})
+  if (!isSearching.value) displayedProjects.value = [...projectData, ...newVal];
+});
 
 const goToPage = function (page) {
   const actualPageNum = Math.min(Math.max(page, 1), totalPages.value);
@@ -51,38 +54,27 @@ const projectsPerPage = ref(3);
 const sbLoading = ref(false);
 const sbError = ref(null);
 
-// const combinedProjects = computed(() => {
-//   return [...projectData, ...sbProjects.value];
-// });
-
 const totalPages = computed(() =>
     Math.max(1, Math.ceil(displayedProjects.value.length / projectsPerPage.value))
-)
+);
 
 const paginatedProjects = computed(() => {
-  const start = (currentPage.value - 1) * projectsPerPage.value
-  return displayedProjects.value.slice(start, start + projectsPerPage.value)
-})
+  const start = (currentPage.value - 1) * projectsPerPage.value;
+  return displayedProjects.value.slice(start, start + projectsPerPage.value);
+});
 
-const nextPage = function () {
-  goToPage(currentPage.value + 1);
-};
 
-const prevPage = function () {
-  goToPage(currentPage.value - 1);
-};
-
-const initialFetch = async function() {
+const initialFetch = async function () {
   if (isSearching.value) return;
   await store.fetchProjectsByCount();
-  displayedProjects.value = [...projectData, ...sbProjects.value]
-}
+  displayedProjects.value = [...projectData, ...sbProjects.value];
+};
 
 // stable search function to pass to Search
 const doSearch = (...args) => store.fetchProjects(...args);
 
+// handle search results: Search emits { data, keyword }
 const onSearch = function (payload) {
-  // payload is { data: [...], keyword: 'term' }
   const data = Array.isArray(payload) ? payload : (payload?.data ?? []);
   const kw = payload?.keyword ?? (typeof payload === "string" ? payload : keyword.value);
 
@@ -93,9 +85,9 @@ const onSearch = function (payload) {
   // update URL with search term and reset page to 1
   router.replace({ query: { ...route.query, search: kw, page: currentPage.value } });
   displayedProjects.value = Array.isArray(data) ? data : [];
-}
+};
 
-const clearSearch = async function() {
+const clearSearch = async function () {
   isSearching.value = false;
   currentPage.value = 1;
 
@@ -107,10 +99,10 @@ const clearSearch = async function() {
 
   await initialFetch();
   keyword.value = "";
-}
+};
 
 /* initial load — if there's a search query in the URL, perform it */
-onMounted( async () => {
+onMounted(async () => {
   if (keyword.value) {
     // perform initial search from URL
     isSearching.value = true;
@@ -156,11 +148,8 @@ onMounted( async () => {
       </div>
 
       <div class="pagination-controls">
-        <button @click="prevPage" :disabled="currentPage === 1">Prev</button>
+        <Pagination :page="currentPage" :totalPages="totalPages" @change="goToPage" />
         <span>Page {{ currentPage }} of {{ totalPages }}</span>
-        <button @click="nextPage" :disabled="currentPage === totalPages">
-          Next
-        </button>
       </div>
     </div>
   </section>
