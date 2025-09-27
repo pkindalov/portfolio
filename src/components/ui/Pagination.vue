@@ -1,15 +1,15 @@
 <script setup>
-import { computed } from "vue";
+import {computed} from "vue";
 
 const props = defineProps({
   // current page (1-based)
-  page: { type: Number, required: true },
+  page: {type: Number, required: true},
 
   // total pages (>= 1)
-  totalPages: { type: Number, required: true },
+  totalPages: {type: Number, required: true},
 
   // optional disable
-  disabled: { type: Boolean, default: false },
+  disabled: {type: Boolean, default: false},
 });
 
 const emit = defineEmits(["change"]);
@@ -32,6 +32,7 @@ function setPage(newPage) {
 function goToPrev() {
   setPage(currentPageValue.value - 1);
 }
+
 function goToNext() {
   setPage(currentPageValue.value + 1);
 }

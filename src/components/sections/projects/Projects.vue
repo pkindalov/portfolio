@@ -1,9 +1,9 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
-import { computed, ref, watch, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useProjectsStore } from "@/stores/projects.js";
+import {computed, ref, watch, onMounted} from "vue";
+import {useRoute, useRouter} from "vue-router";
+import {useProjectsStore} from "@/stores/projects.js";
 import Search from "@/components/ui/Search.vue";
 import Pagination from "@/components/ui/Pagination.vue";
 
@@ -47,7 +47,7 @@ watch(sbProjects, (newVal) => {
 
 const goToPage = function (page) {
   const actualPageNum = Math.min(Math.max(page, 1), totalPages.value);
-  router.replace({ query: { ...route.query, page: actualPageNum } });
+  router.replace({query: {...route.query, page: actualPageNum}});
 };
 
 const projectsPerPage = ref(3);
@@ -83,7 +83,7 @@ const onSearch = function (payload) {
   keyword.value = kw;
 
   // update URL with search term and reset page to 1
-  router.replace({ query: { ...route.query, search: kw, page: currentPage.value } });
+  router.replace({query: {...route.query, search: kw, page: currentPage.value}});
   displayedProjects.value = Array.isArray(data) ? data : [];
 };
 
@@ -92,10 +92,10 @@ const clearSearch = async function () {
   currentPage.value = 1;
 
   // remove the 'search' query param from URL
-  const newQuery = { ...route.query };
+  const newQuery = {...route.query};
   delete newQuery.search;
   newQuery.page = currentPage.value;
-  await router.replace({ query: newQuery });
+  await router.replace({query: newQuery});
 
   await initialFetch();
   keyword.value = "";
@@ -148,7 +148,7 @@ onMounted(async () => {
       </div>
 
       <div class="pagination-controls">
-        <Pagination :page="currentPage" :totalPages="totalPages" @change="goToPage" />
+        <Pagination :page="currentPage" :totalPages="totalPages" @change="goToPage"/>
         <span>Page {{ currentPage }} of {{ totalPages }}</span>
       </div>
     </div>
