@@ -1,79 +1,171 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
-import {computed, ref, watch, onMounted} from "vue";
-import {useRoute, useRouter} from "vue-router";
-import {useProjectsStore} from "@/stores/projects.js";
+import { computed, ref, watch, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useProjectsStore } from "@/stores/projects.js";
 import Search from "@/components/ui/Search.vue";
 import Pagination from "@/components/ui/Pagination.vue";
+import FilterSort from "@/components/sections/projects/FilterSort.vue";
 
 const route = useRoute();
 const router = useRouter();
 const store = useProjectsStore();
 
-const sbProjects = computed(() => {
-  return Array.isArray(store.featuredProjects) && store.featuredProjects.length
-      ? store.featuredProjects
-      : projectData.slice(0, 3);
-});
+const sbProjects = computed(() =>
+    Array.isArray(store.featuredProjects) && store.featuredProjects.length
+        ? store.featuredProjects
+        : projectData.slice(0, 3)
+);
 
-// parse initial page safely
 const rawPage = route.query.page;
 const initialPage = Array.isArray(rawPage) ? +rawPage[0] : +rawPage;
 const currentPage = ref(isNaN(initialPage) ? 1 : initialPage);
 const itemsPerPage = ref(10);
-const isSearching = ref(false);
+const projectsPerPage = ref(3);
 
-// parse initial search keyword safely (route.query.search may be array)
 const rawSearch = route.query.search;
 const initialKeyword = Array.isArray(rawSearch) ? rawSearch[0] : rawSearch || "";
 const keyword = ref(initialKeyword);
 
-// displayed projects combines local data + server-fetched featured projects
+const isSearching = ref(false);
 const displayedProjects = ref([...projectData, ...sbProjects.value]);
-
-watch(
-    () => route.query.page,
-    (newPage) => {
-      const page = Array.isArray(newPage) ? newPage[0] : newPage;
-      const pageNumber = parseInt(page);
-      currentPage.value = isNaN(pageNumber) ? 1 : pageNumber;
-    },
-);
 
 watch(sbProjects, (newVal) => {
   if (!isSearching.value) displayedProjects.value = [...projectData, ...newVal];
 });
 
-const goToPage = function (page) {
-  const actualPageNum = Math.min(Math.max(page, 1), totalPages.value);
-  router.replace({query: {...route.query, page: actualPageNum}});
-};
+watch(
+    () => route.query.page,
+    (newPage) => {
+      const pageRaw = Array.isArray(newPage) ? newPage[0] : newPage;
+      const parsed = parseInt(pageRaw);
+      currentPage.value = isNaN(parsed) ? 1 : parsed;
+    }
+);
 
-const projectsPerPage = ref(3);
+
 const sbLoading = ref(false);
 const sbError = ref(null);
 
-const totalPages = computed(() =>
-    Math.max(1, Math.ceil(displayedProjects.value.length / projectsPerPage.value))
-);
+function extractUniqueTags(projects) {
+  const tagSet = new Set();
+  for (const project of projects || []) {
+    const tagsField = project.tags;
+    if (Array.isArray(tagsField)) {
+      for (const tagItem of tagsField) if (tagItem) tagSet.add(String(tagItem));
+    } else if (typeof tagsField === "string" && tagsField.length) {
+      const trimmed = tagsField.replace(/^\{|\}$/g, "");
+      trimmed.split(",").map(x => x.trim()).filter(Boolean).forEach(x => tagSet.add(x));
+    }
+  }
+  return Array.from(tagSet).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
 
-const paginatedProjects = computed(() => {
-  const start = (currentPage.value - 1) * projectsPerPage.value;
-  return displayedProjects.value.slice(start, start + projectsPerPage.value);
+function extractUniqueYears(projects) {
+  const yearSet = new Set();
+  for (const project of projects || []) {
+    if (!project.created_at) continue;
+    const dt = new Date(project.created_at);
+    if (!Number.isNaN(dt.getTime())) yearSet.add(dt.getFullYear());
+  }
+  return Array.from(yearSet).sort((a, b) => b - a);
+}
+
+const combinedProjects = computed(() => [...projectData, ...sbProjects.value]);
+const availableTags = computed(() => extractUniqueTags(combinedProjects.value));
+const availableYears = computed(() => extractUniqueYears(combinedProjects.value));
+
+const initialFilterTag = route.query.tag ? (Array.isArray(route.query.tag) ? route.query.tag[0] : route.query.tag) : "all";
+const initialFilterYear = route.query.year ? (Array.isArray(route.query.year) ? route.query.year[0] : route.query.year) : "all";
+const initialFilterSortKey = route.query.sort ? (Array.isArray(route.query.sort) ? route.query.sort[0] : route.query.sort) : "created_desc";
+
+const filters = ref({
+  tag: initialFilterTag,
+  year: initialFilterYear,
+  sortKey: initialFilterSortKey
 });
 
 
-const initialFetch = async function () {
-  if (isSearching.value) return;
-  await store.fetchProjectsByCount();
-  displayedProjects.value = [...projectData, ...sbProjects.value];
-};
+const sourceProjects = computed(() => (isSearching.value ? displayedProjects.value : combinedProjects.value));
 
-// stable search function to pass to Search
+const filteredProjects = computed(() => {
+  let workingList = Array.isArray(sourceProjects.value) ? sourceProjects.value.slice() : [];
+
+  // Tag filter
+  if (filters.value.tag && filters.value.tag !== "all") {
+    const wantedTagLower = String(filters.value.tag).toLowerCase();
+    workingList = workingList.filter((project) => {
+      const tagsField = Array.isArray(project.tags)
+          ? project.tags
+          : (typeof project.tags === "string" ? project.tags.replace(/^\{|\}$/g, "").split(",") : []);
+      return tagsField.some(tagItem => String(tagItem).toLowerCase() === wantedTagLower);
+    });
+  }
+
+  // Year filter
+  if (filters.value.year && filters.value.year !== "all") {
+    const wantedYearNumber = Number(filters.value.year);
+    workingList = workingList.filter((project) => {
+      if (!project.created_at) return false;
+      const dateObj = new Date(project.created_at);
+      return !Number.isNaN(dateObj.getTime()) && dateObj.getFullYear() === wantedYearNumber;
+    });
+  }
+
+  // Sorting
+  const currentSortKey = filters.value.sortKey || "created_desc";
+  switch (currentSortKey) {
+    case "created_asc":
+      workingList.sort((a, b) => (new Date(a.created_at || 0)) - (new Date(b.created_at || 0)));
+      break;
+    case "created_desc":
+      workingList.sort((a, b) => (new Date(b.created_at || 0)) - (new Date(a.created_at || 0)));
+      break;
+    case "title_asc":
+      workingList.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, { sensitivity: "base" }));
+      break;
+    case "title_desc":
+      workingList.sort((a, b) => String(b.title || "").localeCompare(String(a.title || ""), undefined, { sensitivity: "base" }));
+      break;
+    default:
+      break;
+  }
+
+  return workingList;
+});
+
+// --- pagination from filteredProjects ---
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredProjects.value.length / projectsPerPage.value)));
+
+const paginatedProjects = computed(() => {
+  const startIndex = (currentPage.value - 1) * projectsPerPage.value;
+  return filteredProjects.value.slice(startIndex, startIndex + projectsPerPage.value);
+});
+
+// --- update URL with filters and reset page ---
+function applyFiltersToUrlAndResetPage(newFilters) {
+  const newQuery = { ...route.query };
+  newQuery.page = 1;
+  if (newFilters.tag && newFilters.tag !== "all") newQuery.tag = newFilters.tag; else delete newQuery.tag;
+  if (newFilters.year && newFilters.year !== "all") newQuery.year = newFilters.year; else delete newQuery.year;
+  if (newFilters.sortKey && newFilters.sortKey !== "created_desc") newQuery.sort = newFilters.sortKey; else delete newQuery.sort;
+  router.replace({ query: newQuery });
+  currentPage.value = 1;
+}
+
+function onFilterChange(payload) {
+  filters.value = { ...filters.value, ...payload };
+  applyFiltersToUrlAndResetPage(filters.value);
+}
+
+function onFilterClear() {
+  filters.value = { tag: "all", year: "all", sortKey: "created_desc" };
+  applyFiltersToUrlAndResetPage(filters.value);
+}
+
+// --- SEARCH integration ---
 const doSearch = (...args) => store.fetchProjects(...args);
-
-// handle search results: Search emits { data, keyword }
 const onSearch = function (payload) {
   const data = Array.isArray(payload) ? payload : (payload?.data ?? []);
   const kw = payload?.keyword ?? (typeof payload === "string" ? payload : keyword.value);
@@ -82,8 +174,7 @@ const onSearch = function (payload) {
   currentPage.value = 1;
   keyword.value = kw;
 
-  // update URL with search term and reset page to 1
-  router.replace({query: {...route.query, search: kw, page: currentPage.value}});
+  router.replace({ query: { ...route.query, search: kw, page: currentPage.value } });
   displayedProjects.value = Array.isArray(data) ? data : [];
 };
 
@@ -91,26 +182,26 @@ const clearSearch = async function () {
   isSearching.value = false;
   currentPage.value = 1;
 
-  // remove the 'search' query param from URL
-  const newQuery = {...route.query};
+  const newQuery = { ...route.query };
   delete newQuery.search;
   newQuery.page = currentPage.value;
-  await router.replace({query: newQuery});
+  await router.replace({ query: newQuery });
 
-  await initialFetch();
+  await store.fetchProjectsByCount();
+  displayedProjects.value = [...projectData, ...sbProjects.value];
   keyword.value = "";
 };
 
-/* initial load — if there's a search query in the URL, perform it */
+// --- initial load ---
 onMounted(async () => {
   if (keyword.value) {
-    // perform initial search from URL
     isSearching.value = true;
     currentPage.value = 1;
     const data = await doSearch(1, itemsPerPage.value, keyword.value, false);
     displayedProjects.value = Array.isArray(data) ? data : [];
   } else {
-    await initialFetch();
+    await store.fetchProjectsByCount();
+    displayedProjects.value = [...projectData, ...sbProjects.value];
   }
 });
 </script>
@@ -127,6 +218,15 @@ onMounted(async () => {
           :buttonSearch="true"
           @search="onSearch"
           @clear="clearSearch"
+      />
+
+      <!-- filter/sort -->
+      <FilterSort
+          :availableTags="availableTags"
+          :availableYears="availableYears"
+          :initialFilters="filters.value"
+          @change="onFilterChange"
+          @clear="onFilterClear"
       />
 
       <div v-if="sbLoading" class="muted">Loading projects from server…</div>
@@ -148,7 +248,11 @@ onMounted(async () => {
       </div>
 
       <div class="pagination-controls">
-        <Pagination :page="currentPage" :totalPages="totalPages" @change="goToPage"/>
+        <Pagination
+            :page="currentPage"
+            :totalPages="totalPages"
+            @change="(newPageNumber) => { currentPage = newPageNumber; router.replace({ query: { ...route.query, page: newPageNumber } }); }"
+        />
         <span>Page {{ currentPage }} of {{ totalPages }}</span>
       </div>
     </div>
