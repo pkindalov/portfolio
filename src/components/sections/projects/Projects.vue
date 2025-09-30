@@ -65,9 +65,8 @@ const extractUniqueTags = function (projects) {
 const extractUniqueYears = function (projects) {
   const yearSet = new Set();
   for (const project of projects || []) {
-    if (!project.created_at) continue;
-    const dt = new Date(project.created_at);
-    if (!Number.isNaN(dt.getTime())) yearSet.add(dt.getFullYear());
+    if (!project.year) continue;
+    if (!Number.isNaN(project.year)) yearSet.add(project.year);
   }
   return Array.from(yearSet).sort((a, b) => b - a);
 }
@@ -107,9 +106,8 @@ const filteredProjects = computed(() => {
   if (filters.value.year && filters.value.year !== "all") {
     const wantedYearNumber = Number(filters.value.year);
     workingList = workingList.filter((project) => {
-      if (!project.created_at) return false;
-      const dateObj = new Date(project.created_at);
-      return !Number.isNaN(dateObj.getTime()) && dateObj.getFullYear() === wantedYearNumber;
+      if (!project.year) return false;
+      return project.year === wantedYearNumber;
     });
   }
 
@@ -117,10 +115,10 @@ const filteredProjects = computed(() => {
   const currentSortKey = filters.value.sortKey || "created_desc";
   switch (currentSortKey) {
     case "created_asc":
-      workingList.sort((a, b) => (new Date(a.created_at || 0)) - (new Date(b.created_at || 0)));
+      workingList.sort((a, b) => (a.year || 0) - (b.year || 0));
       break;
     case "created_desc":
-      workingList.sort((a, b) => (new Date(b.created_at || 0)) - (new Date(a.created_at || 0)));
+      workingList.sort((a, b) => (b.year || 0) - (a.year || 0));
       break;
     case "title_asc":
       workingList.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, {sensitivity: "base"}));

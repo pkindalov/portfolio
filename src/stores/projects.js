@@ -938,13 +938,13 @@ export const useProjectsStore = defineStore("projects", {
                 if (count && Number.isFinite(count)) {
                     queryResult = await supabase
                         .from("projects")
-                        .select("id, slug, title, description, alt, cover_image, images, tags, created_at")
+                        .select("id, slug, title, description, alt, cover_image, images, tags, year")
                         .eq("isDraft", false)
                         .limit(count);
                 } else {
                     queryResult = await supabase
                         .from("projects")
-                        .select("id, slug, title, description, alt, cover_image, images, tags, created_at")
+                        .select("id, slug, title, description, alt, cover_image, images, tags, year")
                         .eq("isDraft", false);
                 }
 
@@ -959,6 +959,7 @@ export const useProjectsStore = defineStore("projects", {
                         title: row.title ?? "(untitled)",
                         tags: Array.isArray(row.tags) ? row.tags : [],
                         description: row.description ?? "",
+                        year: row.year ? row.year : new Date().getFullYear(),
                         _raw: row,
                     }))
                     : [];
