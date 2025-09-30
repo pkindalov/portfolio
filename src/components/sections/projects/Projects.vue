@@ -1,9 +1,9 @@
 <script setup>
 import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
 import projectData from "@/data/projectData";
-import { computed, ref, watch, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useProjectsStore } from "@/stores/projects.js";
+import {computed, ref, watch, onMounted} from "vue";
+import {useRoute, useRouter} from "vue-router";
+import {useProjectsStore} from "@/stores/projects.js";
 import Search from "@/components/ui/Search.vue";
 import Pagination from "@/components/ui/Pagination.vue";
 import FilterSort from "@/components/sections/projects/FilterSort.vue";
@@ -48,7 +48,7 @@ watch(
 const sbLoading = ref(false);
 const sbError = ref(null);
 
-function extractUniqueTags(projects) {
+const extractUniqueTags = function (projects) {
   const tagSet = new Set();
   for (const project of projects || []) {
     const tagsField = project.tags;
@@ -59,10 +59,10 @@ function extractUniqueTags(projects) {
       trimmed.split(",").map(x => x.trim()).filter(Boolean).forEach(x => tagSet.add(x));
     }
   }
-  return Array.from(tagSet).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  return Array.from(tagSet).sort((a, b) => a.localeCompare(b, undefined, {sensitivity: "base"}));
 }
 
-function extractUniqueYears(projects) {
+const extractUniqueYears = function (projects) {
   const yearSet = new Set();
   for (const project of projects || []) {
     if (!project.created_at) continue;
@@ -123,10 +123,10 @@ const filteredProjects = computed(() => {
       workingList.sort((a, b) => (new Date(b.created_at || 0)) - (new Date(a.created_at || 0)));
       break;
     case "title_asc":
-      workingList.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, { sensitivity: "base" }));
+      workingList.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, {sensitivity: "base"}));
       break;
     case "title_desc":
-      workingList.sort((a, b) => String(b.title || "").localeCompare(String(a.title || ""), undefined, { sensitivity: "base" }));
+      workingList.sort((a, b) => String(b.title || "").localeCompare(String(a.title || ""), undefined, {sensitivity: "base"}));
       break;
     default:
       break;
@@ -144,23 +144,23 @@ const paginatedProjects = computed(() => {
 });
 
 // --- update URL with filters and reset page ---
-function applyFiltersToUrlAndResetPage(newFilters) {
-  const newQuery = { ...route.query };
+const applyFiltersToUrlAndResetPage = function (newFilters) {
+  const newQuery = {...route.query};
   newQuery.page = 1;
   if (newFilters.tag && newFilters.tag !== "all") newQuery.tag = newFilters.tag; else delete newQuery.tag;
   if (newFilters.year && newFilters.year !== "all") newQuery.year = newFilters.year; else delete newQuery.year;
   if (newFilters.sortKey && newFilters.sortKey !== "created_desc") newQuery.sort = newFilters.sortKey; else delete newQuery.sort;
-  router.replace({ query: newQuery });
+  router.replace({query: newQuery});
   currentPage.value = 1;
 }
 
-function onFilterChange(payload) {
-  filters.value = { ...filters.value, ...payload };
+const onFilterChange = function (payload) {
+  filters.value = {...filters.value, ...payload};
   applyFiltersToUrlAndResetPage(filters.value);
 }
 
-function onFilterClear() {
-  filters.value = { tag: "all", year: "all", sortKey: "created_desc" };
+const onFilterClear = function () {
+  filters.value = {tag: "all", year: "all", sortKey: "created_desc"};
   applyFiltersToUrlAndResetPage(filters.value);
 }
 
@@ -174,7 +174,7 @@ const onSearch = function (payload) {
   currentPage.value = 1;
   keyword.value = kw;
 
-  router.replace({ query: { ...route.query, search: kw, page: currentPage.value } });
+  router.replace({query: {...route.query, search: kw, page: currentPage.value}});
   displayedProjects.value = Array.isArray(data) ? data : [];
 };
 
@@ -182,10 +182,10 @@ const clearSearch = async function () {
   isSearching.value = false;
   currentPage.value = 1;
 
-  const newQuery = { ...route.query };
+  const newQuery = {...route.query};
   delete newQuery.search;
   newQuery.page = currentPage.value;
-  await router.replace({ query: newQuery });
+  await router.replace({query: newQuery});
 
   await store.fetchProjectsByCount();
   displayedProjects.value = [...projectData, ...sbProjects.value];

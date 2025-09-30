@@ -1,11 +1,11 @@
 <script setup>
-import { ref, watch } from "vue";
+import {ref, watch} from "vue";
 
 const props = defineProps({
-  availableTags: { type: Array, default: () => [] },
-  availableYears: { type: Array, default: () => [] },
-  initialFilters: { type: Object, default: () => ({ tag: "all", year: "all", sortKey: "created_desc" }) },
-  disabled: { type: Boolean, default: false },
+  availableTags: {type: Array, default: () => []},
+  availableYears: {type: Array, default: () => []},
+  initialFilters: {type: Object, default: () => ({tag: "all", year: "all", sortKey: "created_desc"})},
+  disabled: {type: Boolean, default: false},
 });
 
 const emit = defineEmits(["change", "clear"]);
@@ -21,10 +21,10 @@ watch(
       selectedYear.value = newVal?.year ?? "all";
       selectedSort.value = newVal?.sortKey ?? "created_desc";
     },
-    { deep: true }
+    {deep: true}
 );
 
-function emitChange() {
+const emitChange = function () {
   emit("change", {
     tag: selectedTag.value,
     year: selectedYear.value,
@@ -32,7 +32,7 @@ function emitChange() {
   });
 }
 
-function clearFilters() {
+const clearFilters = function () {
   selectedTag.value = "all";
   selectedYear.value = "all";
   selectedSort.value = "created_desc";
