@@ -103,7 +103,7 @@ const filteredProjects = computed(() => {
   }
 
   // Year filter
-  if (filters.value.year && filters.value.year !== "all") {
+  if (filters.value.year &&  filters.value.year !== "all") {
     const wantedYearNumber = Number(filters.value.year);
     workingList = workingList.filter((project) => {
       if (!project.year) return false;
@@ -222,7 +222,7 @@ onMounted(async () => {
       <FilterSort
           :availableTags="availableTags"
           :availableYears="availableYears"
-          :initialFilters="filters.value"
+          :initialFilters="filters"
           @change="onFilterChange"
           @clear="onFilterClear"
       />
@@ -232,6 +232,7 @@ onMounted(async () => {
         Failed to load remote projects: {{ sbError }}
       </div>
 
+      <h1 v-if="initialFilterYear && initialFilterYear !=='all'">Projects for {{initialFilterYear}}</h1>
       <div class="projects-grid">
         <ProjectCard
             v-for="project in paginatedProjects"

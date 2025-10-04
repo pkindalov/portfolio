@@ -8,6 +8,7 @@ import Switch from "@/components/ui/Switch.vue";
 import {useAuthStore} from "@/stores/auth.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
 import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
+import PickNumberByRange from "@/components/ui/PickNumberByRange.vue";
 
 const toast = useToast();
 const router = useRouter();
@@ -22,6 +23,7 @@ const slug = ref("");
 const description = ref("");
 const tagsInput = ref("");
 const isDraft = ref(false);
+const projectYear = ref(null);
 
 // new uploaded files
 const coverFile = ref(null);
@@ -349,7 +351,7 @@ async function fetchProject() {
   try {
     const {data, error} = await supabase
         .from("projects")
-        .select("id,slug,title,description,alt,cover_image,images,tags, isDraft")
+        .select("id,slug,title,description,alt,cover_image,images,tags, year, isDraft")
         .eq("id", projectId)
         .single();
     if (error) throw error;
@@ -359,6 +361,7 @@ async function fetchProject() {
     description.value = stripPreCodeTagsKeepContent(data.description) || "";
     tagsInput.value = (data.tags || []).join(", ");
     isDraft.value = data.isDraft || false;
+    projectYear.value = data.year || new Date().getFullYear();
 
     existingCover.value = data.cover_image
         ? {url: data.cover_image, toDelete: false, deleting: false}
@@ -534,6 +537,7 @@ async function handleUpdate() {
       images: finalImages,
       tags: tags,
       isDraft: !!isDraft.value,
+      year: projectYear.value
     };
 
     const {data, error} = await supabase
@@ -569,6 +573,10 @@ async function handleUpdate() {
 
 function onImagesChanged() {
   fetchProject();
+}
+
+const pickYear = function (year) {
+  projectYear.value = Number.isFinite(year) ? year : new Date().getFullYear();
 }
 
 onMounted(fetchProject);
@@ -647,6 +655,7 @@ onMounted(fetchProject);
                 errors.description
               }}</small>
           </div>
+
 
           <div class="form-field">
             <label for="tags">Tags (comma separated)</label>
@@ -759,6 +768,10 @@ onMounted(fetchProject);
             >Marked items will be deleted from storage only when you click
               Update.</small
             >
+          </div>
+
+          <div class="form-group form-field full">
+            <PickNumberByRange :end="1990" :start="2040" :default-selected="projectYear" :disabled="false" @emitPickNumber="pickYear" id="pickYear"  name="pickYear"/>
           </div>
 
           <div class="form-field full">

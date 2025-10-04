@@ -12,6 +12,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
 import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 import Switch from "@/components/ui/Switch.vue";
+import PickNumberByRange from "@/components/ui/PickNumberByRange.vue";
 
 const projects = useProjectsStore();
 const router = useRouter();
@@ -195,6 +196,10 @@ function handleCancel() {
   router.push("/admin/dashboard");
 }
 
+const pickYear = function (year) {
+  projects.year = Number.isFinite(year) ? year : new Date().getFullYear();
+}
+
 onBeforeUnmount(() => {
   editor?.destroy && editor.destroy();
 });
@@ -255,6 +260,11 @@ onBeforeUnmount(() => {
         <small class="muted">Uploading image…</small>
       </div>
     </div>
+
+    <div class="form-group">
+      <PickNumberByRange :end="1990" :start="2040" :default-selected="projects.year" :disabled="false" @emitPickNumber="pickYear" id="pickYear"  name="pickYear"/>
+    </div>
+
     <div class="form-group">
       <label for="tags">Tags (comma separated)</label>
       <input
@@ -363,6 +373,7 @@ onBeforeUnmount(() => {
   margin-bottom: 1rem;
 }
 .form-group input,
+.form-group select,
 .form-group textarea {
   padding: 0.75rem 1rem;
   border: 1px solid var(--border-color);
@@ -372,6 +383,7 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 .form-group input:focus,
+.form-group select:focus,
 .form-group textarea:focus {
   outline: none;
   border-color: var(--primary-color);
