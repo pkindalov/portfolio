@@ -72,11 +72,13 @@ const extractUniqueYears = function (projects) {
 }
 
 const combinedProjects = computed(() => [...projectData, ...sbProjects.value]);
-const availableTags = computed(() => extractUniqueTags(combinedProjects.value));
-const availableYears = computed(() => extractUniqueYears(combinedProjects.value));
+const sourceProjects = computed(() => (isSearching.value ? displayedProjects.value : combinedProjects.value));
 
+const availableTags = computed(() => extractUniqueTags(sourceProjects.value));
+const availableYears = computed(() => extractUniqueYears(sourceProjects.value));
 const initialFilterTag = route.query.tag ? (Array.isArray(route.query.tag) ? route.query.tag[0] : route.query.tag) : "all";
 const initialFilterYear = route.query.year ? (Array.isArray(route.query.year) ? route.query.year[0] : route.query.year) : "all";
+
 const initialFilterSortKey = route.query.sort ? (Array.isArray(route.query.sort) ? route.query.sort[0] : route.query.sort) : "created_desc";
 
 const filters = ref({
@@ -84,9 +86,6 @@ const filters = ref({
   year: initialFilterYear,
   sortKey: initialFilterSortKey
 });
-
-
-const sourceProjects = computed(() => (isSearching.value ? displayedProjects.value : combinedProjects.value));
 
 const filteredProjects = computed(() => {
   let workingList = Array.isArray(sourceProjects.value) ? sourceProjects.value.slice() : [];

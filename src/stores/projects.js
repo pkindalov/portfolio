@@ -722,7 +722,7 @@ export const useProjectsStore = defineStore("projects", {
             if (itemsPerPage <= 0) itemsPerPage = 10;
 
             try {
-                const fields = "id,slug,title,cover_image,images,tags, description, created_at";
+                const fields = "id,slug,title,cover_image,images,tags, description, year";
                 const raw = (search || "").trim();
                 const buildBase = (query) => {
                     query = query.eq("isDraft", isDraft);
@@ -767,7 +767,7 @@ export const useProjectsStore = defineStore("projects", {
                     supabase
                         .from("projects")
                         .select(fields, { count: "exact" }) // count here is optional but kept
-                        .order("created_at", { ascending: false })
+                        .order("year", { ascending: false })
                         .range(from, to)
                 );
 
@@ -1066,6 +1066,7 @@ function normalizeRow(row) {
         img: row.cover_image ?? (Array.isArray(row.images) && row.images[0]) ?? null,
         images: Array.isArray(row.images) ? row.images : [],
         tags: Array.isArray(row.tags) ? row.tags : [],
+        year: row.year ? row.year : new Date().getFullYear(),
         _source: "supabase",
         category: {
             id: row.category_id ?? null,
