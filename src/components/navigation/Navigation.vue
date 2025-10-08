@@ -81,12 +81,6 @@ async function exitAdmin() {
 
       <nav class="nav-links">
         <router-link
-          to="/"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/') }"
-          >Home</router-link
-        >
-        <router-link
           to="/projects"
           class="nav-link"
           :class="{ active: isActiveRoute('/projects') }"
@@ -166,9 +160,6 @@ async function exitAdmin() {
       </button>
 
       <div :class="['mobile-menu', { active: menuOpen }]">
-        <router-link to="/" class="mobile-nav-link" @click="closeMobileMenu"
-          >Home</router-link
-        >
         <router-link
           to="/projects"
           class="mobile-nav-link"
