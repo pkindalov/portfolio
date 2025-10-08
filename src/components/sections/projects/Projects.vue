@@ -245,14 +245,13 @@ onMounted(async () => {
         />
       </div>
 
-      <div class="pagination-controls">
         <Pagination
             :page="currentPage"
             :totalPages="totalPages"
+            :showPageText="false"
             @change="(newPageNumber) => { currentPage = newPageNumber; router.replace({ query: { ...route.query, page: newPageNumber } }); }"
         />
-        <span>Page {{ currentPage }} of {{ totalPages }}</span>
-      </div>
+<!--        <span>Page {{ currentPage }} of {{ totalPages }}</span>-->
     </div>
   </section>
 </template>
@@ -281,30 +280,5 @@ onMounted(async () => {
   }
 }
 
-.pagination-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 1rem;
-}
 
-.pagination-controls button {
-  background-color: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius);
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.pagination-controls button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pagination-controls span {
-  font-size: 0.95rem;
-  color: var(--text-light);
-}
 </style>
