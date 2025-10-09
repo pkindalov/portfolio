@@ -477,8 +477,26 @@ const clearSearch = async function() {
 }
 
 /* modal: keep padding on small devices */
-.modal-backdrop { padding: 1rem; }
-.modal { box-sizing: border-box; }
+.modal-backdrop {
+  padding: 1rem;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3000;
+}
+.modal {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  background: white;
+  padding: 1.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
 
 /* small touch target improvements */
 button, select { -webkit-tap-highlight-color: transparent; }
