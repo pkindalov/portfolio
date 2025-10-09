@@ -11,12 +11,19 @@ const menuOpen = ref(false);
 const adminDropdownOpen = ref(false);
 const adminDropdownRef = ref(null);
 
+const mobileAdminOpen = ref(false);
+
 function toggleMobileMenu() {
   menuOpen.value = !menuOpen.value;
+  // if closing menu, also close any mobile admin submenus
+  if (!menuOpen.value) {
+    mobileAdminOpen.value = false;
+  }
 }
 function closeMobileMenu() {
   menuOpen.value = false;
   adminDropdownOpen.value = false;
+  mobileAdminOpen.value = false;
 }
 function toggleAdminDropdown(evt) {
   evt?.stopPropagation?.();
@@ -26,14 +33,20 @@ function closeAdminDropdown() {
   adminDropdownOpen.value = false;
 }
 
+function toggleMobileAdmin(evt) {
+  evt?.stopPropagation?.();
+  mobileAdminOpen.value = !mobileAdminOpen.value;
+}
+
 function handleDocumentClick(e) {
   if (
-    adminDropdownOpen.value &&
-    adminDropdownRef.value &&
-    !adminDropdownRef.value.contains(e.target)
+      adminDropdownOpen.value &&
+      adminDropdownRef.value &&
+      !adminDropdownRef.value.contains(e.target)
   ) {
     closeAdminDropdown();
   }
+  // if menu is open and clicked outside of it, close (for desktop clicks)
 }
 
 const scrolled = ref(false);
@@ -44,20 +57,35 @@ function handleScroll() {
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);
   document.addEventListener("click", handleDocumentClick);
+  window.addEventListener("keydown", handleKeydown);
   handleScroll();
 });
 onUnmounted(() => {
   window.removeEventListener("scroll", handleScroll);
   document.removeEventListener("click", handleDocumentClick);
+  window.removeEventListener("keydown", handleKeydown);
 });
 
+function handleKeydown(e) {
+  if (e.key === "Escape") {
+    // close mobile menu and admin menus
+    closeMobileMenu();
+  }
+}
+
+// improved route active check — supports wildcard suffix '*' for startsWith
 function isActiveRoute(path) {
+  if (!path) return false;
+  if (path.endsWith("*")) {
+    const base = path.slice(0, -1);
+    return route.path.startsWith(base);
+  }
   return route.path === path;
 }
 
 const isAdmin = computed(() => !!auth.isAdmin);
 const displayName = computed(
-  () => auth.profile?.full_name || auth.user?.email || "Admin",
+    () => auth.profile?.full_name || auth.user?.email || "Admin",
 );
 
 async function exitAdmin() {
@@ -81,64 +109,66 @@ async function exitAdmin() {
 
       <nav class="nav-links">
         <router-link
-          to="/projects"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/projects') }"
-          >Projects</router-link
+            to="/projects"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/projects') }"
+        >Projects</router-link
         >
         <router-link
-          to="/skills"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/skills') }"
-          >Skills</router-link
+            to="/skills"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/skills') }"
+        >Skills</router-link
         >
         <router-link
-          to="/about"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/about') }"
-          >About</router-link
+            to="/about"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/about') }"
+        >About</router-link
         >
         <router-link
-          to="/contact"
-          class="nav-link"
-          :class="{ active: isActiveRoute('/contact') }"
-          >Contact</router-link
+            to="/contact"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/contact') }"
+        >Contact</router-link
         >
 
         <div
-          v-if="isAdmin"
-          ref="adminDropdownRef"
-          class="nav-link admin-dropdown admin-dropdown__nav-link"
-          :class="{ active: adminDropdownOpen }"
-          @click.stop="toggleAdminDropdown"
+            v-if="isAdmin"
+            ref="adminDropdownRef"
+            class="nav-link admin-dropdown admin-dropdown__nav-link"
+            :class="{ active: adminDropdownOpen }"
+            @click.stop="toggleAdminDropdown"
+            role="button"
+            tabindex="0"
         >
           {{ displayName }} ▼
           <div
-            v-show="adminDropdownOpen"
-            class="dropdown-menu dropdown-menu__window"
-            @click.stop
+              v-show="adminDropdownOpen"
+              class="dropdown-menu dropdown-menu__window"
+              @click.stop
           >
             <router-link
-              to="/admin/dashboard"
-              class="dropdown-item dropdown-menu__btn-link--default"
-              @click="
+                to="/admin/dashboard"
+                class="dropdown-item dropdown-menu__btn-link--default"
+                @click="
                 closeMobileMenu();
                 closeAdminDropdown();
               "
-              >Dashboard</router-link
+            >Dashboard</router-link
             >
             <router-link
-              to="/admin/create-category"
-              class="dropdown-item dropdown-menu__btn-link--default"
-              @click="
+                to="/admin/create-category"
+                class="dropdown-item dropdown-menu__btn-link--default"
+                @click="
                 closeMobileMenu();
                 closeAdminDropdown();
               "
-              >Project Categories</router-link
+            >Project Categories</router-link
             >
             <button
-              class="dropdown-item dropdown-menu__btn-link--admin"
-              @click="exitAdmin"
+                class="dropdown-item dropdown-menu__btn-link--admin"
+                @click="exitAdmin"
             >
               Exit Admin
             </button>
@@ -151,60 +181,93 @@ async function exitAdmin() {
       </button>
 
       <button
-        class="mobile-menu-button"
-        :class="{ active: menuOpen }"
-        @click="toggleMobileMenu"
-        aria-label="Toggle menu"
+          class="mobile-menu-button"
+          :class="{ active: menuOpen }"
+          @click="toggleMobileMenu"
+          aria-label="Toggle menu"
       >
         <span></span><span></span><span></span>
       </button>
 
-      <div :class="['mobile-menu', { active: menuOpen }]">
-        <router-link
-          to="/projects"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
+      <!-- Overlay for mobile menu -->
+      <div :class="['menu-overlay', { active: menuOpen }]" @click="closeMobileMenu"></div>
+
+      <div :class="['mobile-menu', { active: menuOpen }]" @click.stop>
+        <!-- Top section: primary nav -->
+        <div class="mobile-menu-section">
+          <router-link
+              to="/projects"
+              class="mobile-nav-link"
+              :class="{ active: isActiveRoute('/projects') }"
+              @click="closeMobileMenu"
           >Projects</router-link
-        >
-        <router-link
-          to="/skills"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
+          >
+          <router-link
+              to="/skills"
+              class="mobile-nav-link"
+              :class="{ active: isActiveRoute('/skills') }"
+              @click="closeMobileMenu"
           >Skills</router-link
-        >
-        <router-link
-          to="/about"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
+          >
+          <router-link
+              to="/about"
+              class="mobile-nav-link"
+              :class="{ active: isActiveRoute('/about') }"
+              @click="closeMobileMenu"
           >About</router-link
-        >
-        <router-link
-          to="/contact"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
+          >
+          <router-link
+              to="/contact"
+              class="mobile-nav-link"
+              :class="{ active: isActiveRoute('/contact') }"
+              @click="closeMobileMenu"
           >Contact</router-link
-        >
-        <router-link
-          v-if="isAdmin"
-          to="/admin/dashboard"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
-          >Admin Dashboard</router-link
-        >
-        <router-link
-          v-if="isAdmin"
-          to="/admin/create-category"
-          class="mobile-nav-link"
-          @click="closeMobileMenu"
-          >Project Categories</router-link
-        >
+          >
+        </div>
+
+        <!-- Admin section for mobile -->
+        <div v-if="isAdmin" class="mobile-menu-section mobile-admin-section">
+          <button
+              class="mobile-nav-link mobile-admin-toggle"
+              :aria-expanded="mobileAdminOpen"
+              @click="toggleMobileAdmin"
+          >
+            {{ displayName }} <span class="caret" :class="{ open: mobileAdminOpen }">▾</span>
+          </button>
+
+          <div v-show="mobileAdminOpen" class="mobile-admin-children">
+            <router-link
+                to="/admin/dashboard"
+                class="mobile-nav-sublink"
+                :class="{ active: isActiveRoute('/admin*') }"
+                @click="closeMobileMenu"
+            >Admin Dashboard</router-link
+            >
+            <router-link
+                to="/admin/create-category"
+                class="mobile-nav-sublink"
+                :class="{ active: isActiveRoute('/admin/create-category') }"
+                @click="closeMobileMenu"
+            >Project Categories</router-link
+            >
+            <button class="mobile-nav-sublink mobile-exit-btn" @click="exitAdmin">
+              Exit Admin
+            </button>
+          </div>
+        </div>
+
+        <!-- CTA at bottom of mobile menu -->
+        <div class="mobile-menu-section mobile-cta">
+          <button class="mobile-cta-button" @click="$router.push('/contact'); closeMobileMenu();">
+            Get in Touch
+          </button>
+        </div>
       </div>
     </div>
   </header>
 </template>
 
 <style scoped>
-/* (your styles unchanged) */
 .navbar {
   position: fixed;
   top: 0;
@@ -284,6 +347,7 @@ async function exitAdmin() {
   color: var(--text-light);
   position: relative;
   transition: var(--transition);
+  cursor: pointer;
 }
 
 .nav-link::after {
@@ -348,32 +412,134 @@ async function exitAdmin() {
   top: 0;
   right: -100%;
   width: 80%;
-  max-width: 300px;
+  max-width: 340px;
   height: 100vh;
   background-color: white;
-  z-index: 1000;
+  z-index: 1001;
   display: flex;
   flex-direction: column;
-  padding: 6rem 2rem 2rem;
-  box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+  padding: 6rem 1.5rem 2rem;
+  box-shadow: -5px 0 15px rgba(0, 0, 0, 0.08);
   transition: right 0.3s ease;
+  overflow-y: auto;
 }
 
 .mobile-menu.active {
   right: 0;
 }
 
-.mobile-nav-link {
-  padding: 1rem 0;
-  font-size: 1.2rem;
-  font-weight: 500;
+.mobile-menu-section {
   border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Primary mobile links */
+.mobile-nav-link {
+  display: block;
+  padding: 0.9rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  border-bottom: 1px solid transparent;
   transition: var(--transition);
+  text-decoration: none;
 }
 
 .mobile-nav-link:hover {
   color: var(--primary-color);
-  transform: translateX(5px);
+  transform: translateX(6px);
+}
+
+.mobile-nav-link.active {
+  color: var(--primary-color);
+}
+
+/* Admin section in mobile */
+.mobile-admin-section {
+  padding-top: 0.2rem;
+}
+
+.mobile-admin-toggle {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0.8rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.caret {
+  transition: transform 0.2s ease;
+  font-size: 0.9rem;
+  color: var(--text-light);
+}
+.caret.open {
+  transform: rotate(-180deg);
+}
+
+/* mobile admin children (sublinks) */
+.mobile-admin-children {
+  padding-left: 0.5rem;
+  margin-top: 0.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-nav-sublink {
+  padding: 0.6rem 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text-dark);
+  width: 100%;
+}
+
+.mobile-nav-sublink:hover {
+  color: var(--primary-color);
+  transform: translateX(6px);
+}
+
+.mobile-nav-sublink.active {
+  color: var(--primary-color);
+}
+
+.mobile-exit-btn {
+  text-align: left;
+  background: var(--primary-color);
+  color: white;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  margin-top: 0.5rem;
+  cursor: pointer;
+  border: none;
+  font-weight: 700;
+}
+
+/* CTA at bottom of mobile menu */
+.mobile-cta {
+  margin-top: auto;
+  border-top: 1px solid var(--border-color);
+  padding-top: 1rem;
+}
+
+.mobile-cta-button {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: var(--border-radius);
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--primary-color);
+  color: white;
 }
 
 /* Menu Button Animation */
@@ -396,13 +562,13 @@ async function exitAdmin() {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 990;
+  background-color: rgba(0, 0, 0, 0.45);
+  z-index: 1000;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.3s ease,
-    visibility 0.3s ease;
+      opacity 0.3s ease,
+      visibility 0.3s ease;
 }
 
 .menu-overlay.active {
@@ -469,6 +635,11 @@ async function exitAdmin() {
     display: block;
   }
   .mobile-menu-button {
+    display: none;
+  }
+  /* hide mobile elements on desktop */
+  .mobile-menu,
+  .menu-overlay {
     display: none;
   }
 }
