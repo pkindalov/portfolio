@@ -22,6 +22,7 @@ export default [
       { name: "Firebase", percent: 50 },
       { name: "PHPStorm", percent: 80 },
       { name: "WebStorm", percent: 80 },
+      { name: "HeidiSQL", percent: 70 },
       { name: "VS Code", percent: 95 },
       { name: "Linear", percent: 60 },
       { name: "Trello", percent: 80 },
