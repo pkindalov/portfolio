@@ -7,7 +7,7 @@ import Tag from "@/components/ui/Tag.vue";
 import {useAuthStore} from "@/stores/auth.js";
 import {useProjectsStore} from "@/stores/projects.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
-import { stripPreCodeTagsKeepContent } from "@/utils/common.js";
+import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
 
 const store = useProjectsStore();
 const route = useRoute();
@@ -24,7 +24,13 @@ function onImagesChanged() {
   store.loadProjectByIdOrSlug(projectIdOrSlug);
 }
 
-onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
+onMounted(() => {
+  try {
+    store.loadProjectByIdOrSlug(projectIdOrSlug);
+  } catch (e) {
+    store.project = null;
+  }
+});
 </script>
 
 <template>
@@ -68,11 +74,13 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
   </section>
 
 
-  <section v-else-if="loading">Loading…</section>
-  <section v-else-if="loadError">{{ loadError }}</section>
-  <section v-else>
-    Project not found.
-    <router-link to="/projects">Check other project</router-link>
+  <section>
+    <p v-if="loading">Loading…</p>
+    <p v-if="loadError">{{ loadError }}</p>
+    <p v-if="!project">
+      Project not found.
+      <router-link to="/projects">Check other project</router-link>
+    </p>
   </section>
 
 </template>
