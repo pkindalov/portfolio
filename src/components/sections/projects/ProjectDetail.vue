@@ -67,9 +67,14 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
     </router-link>
   </section>
 
-  <p v-else-if="loading">Loading…</p>
-  <p v-else-if="loadError">{{ loadError }}</p>
-  <p v-else>Project not found.</p>
+
+  <section v-else-if="loading">Loading…</section>
+  <section v-else-if="loadError">{{ loadError }}</section>
+  <section v-else>
+    Project not found.
+    <router-link to="/projects">Check other project</router-link>
+  </section>
+
 </template>
 
 <style scoped>
@@ -147,4 +152,99 @@ onMounted(() => store.loadProjectByIdOrSlug(projectIdOrSlug))
 .project-image:hover {
   transform: scale(1.02);
 }
+
+section:not(.project-detail) {
+  max-width: 1150px;
+  margin: 10rem auto;
+  padding: 1.25rem 1rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #fbfdff);
+  border: 1px solid rgba(14, 165, 233, 0.06);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  text-align: center;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  position: relative;
+  animation: fadeIn 220ms ease;
+}
+
+/* subtle icon before the message (keeps markup unchanged) */
+section:not(.project-detail)::before {
+  content: "🔎";
+  font-size: 2rem;
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+/* slightly larger, bolder main text */
+section:not(.project-detail) {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* secondary line style if some messages are longer */
+section:not(.project-detail) {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Loading specific tweak: make the text lighter and italic */
+section:not(.project-detail):first-of-type {
+  /* This targets the first fallback in DOM order (your Loading… element) */
+  font-style: italic;
+  color: #374151;
+}
+
+/* small helper to make error-looking messages feel distinct when they occur:
+   if an error string exists, its text content will likely be longer; make it normal weight */
+section:not(.project-detail):nth-of-type(2) {
+  /* this will commonly target the loadError slot (2nd fallback) */
+  font-weight: 500;
+  color: #b91c1c; /* a subtle error color */
+  border: 1px solid rgba(185, 28, 28, 0.08);
+  background: linear-gradient(180deg, #fff7f7, #fffafa);
+}
+
+/* "Project not found." styling — keep it friendly */
+section:not(.project-detail):last-of-type {
+  /* last fallback (usually Project not found) */
+  background: linear-gradient(180deg, #fff, #fbfbff);
+  border: 1px solid rgba(99, 102, 241, 0.06); /* subtle indigo hint */
+  color: #111827;
+  padding: 1.5rem 1.25rem;
+  font-size: 1.15rem;
+  border-radius: 14px;
+}
+
+/* small responsive adjustments */
+@media (max-width: 640px) {
+  section:not(.project-detail) {
+    margin: 5rem 1rem;
+    padding: 1rem;
+    font-size: 1rem;
+  }
+
+  section:not(.project-detail)::before {
+    font-size: 1.6rem;
+  }
+}
+
+/* tiny fade-in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 </style>
