@@ -14,6 +14,7 @@ import AdminEditProjectView from "@/views/admin/projects/AdminEditProjectView.vu
 import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
 import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardProjectsView.vue";
 import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategoryView.vue";
+import NotFoundView from "@/views/NotFoundView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
@@ -31,6 +32,7 @@ const routes = [
   { path: "/admin/dashboard", name: "AdminDashboard", component: AdminDashboardView, meta: { requiresAdmin: true } },
   { path: "/admin/projects", name: "AdminDashboardProjects", component: AdminDashboardProjectsView, meta: { requiresAdmin: true } },
   { path: "/admin/create-category", name: "AdminCreateCategory", component: AdminCreateCategoryView, meta: { requiresAdmin: true } },
+  { path: "/:pathMatch(.*)*", name: "NotFound", component: NotFoundView },
 ];
 
 const router = createRouter({
