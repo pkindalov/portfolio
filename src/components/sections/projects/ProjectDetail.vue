@@ -77,10 +77,9 @@ onMounted(() => {
   <section>
     <p v-if="loading">Loading…</p>
     <p v-if="loadError">{{ loadError }}</p>
-    <p v-if="!project">
-      Project not found.
-      <router-link to="/projects">Check other project</router-link>
-    </p>
+    <div v-if="!project">
+        <router-link class="back-button" to="/projects">Check other project</router-link>
+    </div>
   </section>
 
 </template>
