@@ -49,7 +49,7 @@ onMounted(() => {
   projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
-watch([currentPage, itemsPerPage, isDraft], () => {
+watch([currentPage, itemsPerPage, isDraft, searchQuery], () => {
   projectsStore.fetchProjects(currentPage.value, itemsPerPage.value, searchQuery.value, isDraft.value);
 });
 
@@ -95,17 +95,12 @@ async function confirmDelete() {
 }
 
 const onSearch = async function (payload) {
-  // payload is { data, keyword } from Search component
-  const results = payload?.data ?? [];
+  // payload is { data, keyword } from the Search component
   const keyword = payload?.keyword ?? "";
-
   isSearching.value = true;
   searchQuery.value = keyword;
   currentPage.value = 1;
-
   await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value, isDraft.value);
-  projectsStore.projects = Array.isArray(results) ? results : [];
-  projectsStore.totalItems = Array.isArray(results) ? results.length : 0;
 };
 
 const clearSearch = async function() {
@@ -133,6 +128,7 @@ const clearSearch = async function() {
                 :itemsPerPage="itemsPerPage"
                 :search="(...args) => projectsStore.fetchProjects(...args)"
                 :buttonSearch="false"
+                :keyword="searchQuery"
                 @search="onSearch"
                 @clear="clearSearch"
             />
