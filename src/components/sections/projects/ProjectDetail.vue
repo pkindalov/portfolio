@@ -74,7 +74,7 @@ onMounted(() => {
   </section>
 
 
-  <section>
+  <section v-if="loading || loadError || !project">
     <p v-if="loading">Loading…</p>
     <p v-if="loadError">{{ loadError }}</p>
     <div v-if="!project">
