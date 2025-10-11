@@ -94,14 +94,23 @@ async function confirmDelete() {
   }
 }
 
-const onSearch = function (results) {
+const onSearch = async function (payload) {
+  // payload is { data, keyword } from Search component
+  const results = payload?.data ?? [];
+  const keyword = payload?.keyword ?? "";
+
   isSearching.value = true;
+  searchQuery.value = keyword;
   currentPage.value = 1;
-  projectsStore.projects = results;
-}
+
+  await projectsStore.fetchProjects(1, itemsPerPage.value, searchQuery.value, isDraft.value);
+  projectsStore.projects = Array.isArray(results) ? results : [];
+  projectsStore.totalItems = Array.isArray(results) ? results.length : 0;
+};
 
 const clearSearch = async function() {
   isSearching.value = false;
+  searchQuery.value = "";
   currentPage.value = 1;
   await initialFetch();
 }
