@@ -579,6 +579,14 @@ const pickYear = function (year) {
   projectYear.value = Number.isFinite(year) ? year : new Date().getFullYear();
 }
 
+function openSavedPreview() {
+  if(!projectId) {
+    toast.error("Project ID is missing. Project must be saved as a draft first");
+    return
+  }
+  window.open(`/projects/preview/${encodeURIComponent(projectId)}`, "_blank");
+}
+
 onMounted(fetchProject);
 </script>
 
@@ -592,7 +600,6 @@ onMounted(fetchProject);
       <div v-if="loading" class="muted">Loading project…</div>
 
       <div v-else>
-        <!-- grid layout for nicer form spacing -->
         <div class="form-grid">
           <div class="form-field">
             <label for="title">Title</label>
@@ -824,6 +831,15 @@ onMounted(fetchProject);
           >
             <span v-if="!busy">Update Project</span>
             <span v-else>Updating…</span>
+          </button>
+
+          <button
+              class="outline-button"
+              @click="openSavedPreview"
+              :disabled="busy"
+              title="Open saved draft preview (project must be saved first)"
+          >
+            Preview (saved)
           </button>
 
           <button
@@ -1104,6 +1120,14 @@ onMounted(fetchProject);
 @media (max-width: 520px) {
   .admin-wrap {
     padding-top: 4rem;
+  }
+
+  .form-field{
+    max-width: 16rem;
+  }
+
+  .actions-row{
+    flex-direction: column;
   }
 
   .preview-wrapper {

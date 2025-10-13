@@ -15,6 +15,7 @@ import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
 import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardProjectsView.vue";
 import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategoryView.vue";
 import NotFoundView from "@/views/NotFoundView.vue";
+import ProjectPreview from "@/views/admin/projects/ProjectPreview.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
@@ -24,6 +25,7 @@ const routes = [
   { path: "/contact", name: "Contact", component: ContactView },
 
   { path: "/projects/:id", name: "project-details", component: ProjectDetailView },
+  { path: "/projects/preview/:id", name: "project-review", component: ProjectPreview },
   { path: "/projects/page/:page(\\d+)", name: "ProjectsPage", component: ProjectsView, props: true },
 
   { path: "/admin/login", name: "AdminLogin", component: AdminLoginView },
