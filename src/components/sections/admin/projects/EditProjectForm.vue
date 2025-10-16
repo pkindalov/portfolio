@@ -9,6 +9,7 @@ import {useAuthStore} from "@/stores/auth.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
 import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
 import PickNumberByRange from "@/components/ui/PickNumberByRange.vue";
+import SelectCategory from "@/components/sections/admin/projects/categories/SelectCategory.vue";
 
 const toast = useToast();
 const router = useRouter();
@@ -24,6 +25,7 @@ const description = ref("");
 const tagsInput = ref("");
 const isDraft = ref(false);
 const projectYear = ref(null);
+const categoryId = ref(0);
 
 // new uploaded files
 const coverFile = ref(null);
@@ -351,7 +353,7 @@ async function fetchProject() {
   try {
     const {data, error} = await supabase
         .from("projects")
-        .select("id,slug,title,description,alt,cover_image,images,tags, year, isDraft")
+        .select("id,slug,title,description,alt,cover_image,images,tags, year, category_id, isDraft")
         .eq("id", projectId)
         .single();
     if (error) throw error;
@@ -362,6 +364,7 @@ async function fetchProject() {
     tagsInput.value = (data.tags || []).join(", ");
     isDraft.value = data.isDraft || false;
     projectYear.value = data.year || new Date().getFullYear();
+    categoryId.value = data.category_id || 0;
 
     existingCover.value = data.cover_image
         ? {url: data.cover_image, toDelete: false, deleting: false}
@@ -537,7 +540,8 @@ async function handleUpdate() {
       images: finalImages,
       tags: tags,
       isDraft: !!isDraft.value,
-      year: projectYear.value
+      year: projectYear.value,
+      category_id: categoryId.value,
     };
 
     const {data, error} = await supabase
@@ -577,6 +581,10 @@ function onImagesChanged() {
 
 const pickYear = function (year) {
   projectYear.value = Number.isFinite(year) ? year : new Date().getFullYear();
+}
+
+const selectCategory = function (category) {
+  categoryId.value = Number.isFinite(category) ? +category : null;
 }
 
 function openSavedPreview() {
@@ -779,6 +787,10 @@ onMounted(fetchProject);
 
           <div class="form-group form-field full">
             <PickNumberByRange :end="1990" :start="2040" :default-selected="projectYear" :disabled="false" @emitPickNumber="pickYear" id="pickYear"  name="pickYear"/>
+          </div>
+
+          <div class="form-group form-field full">
+            <SelectCategory id="selectCategory" :default-selected="categoryId" name="selectCategory" @emitSelectedCategory="selectCategory" />
           </div>
 
           <div class="form-field full">

@@ -135,6 +135,7 @@ export const useProjectsStore = defineStore("projects", {
         slug: "",
         description: "",
         tagsInput: "",
+        categoryId: null,
         year: new Date().getFullYear(),
         isDraft: false,
         coverFile: null,
@@ -530,6 +531,7 @@ export const useProjectsStore = defineStore("projects", {
                     images: imagesUrls,
                     tags,
                     isDraft: this.isDraft,
+                    category_id: this.categoryId,
                     year: this.year,
                 };
 

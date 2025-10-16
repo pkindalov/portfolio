@@ -22,6 +22,26 @@ export const useCategoriesStore = defineStore("categories", {
     },
   },
   actions: {
+    async getAllCategories() {
+      this.loading = true;
+      this.error = null;
+
+      try {
+        const {data, error} = await supabase
+            .from("project_categories")
+            .select("id,name", {count: "exact"})
+            .order("name", {ascending: true});
+
+        if (error) throw error;
+        this.categories = data ?? [];
+        return {data};
+      } catch (err) {
+        this.error = err?.message ?? String(err);
+        return {error: this.error};
+      } finally {
+        this.loading = false;
+      }
+    },
     // page: 1-based, perPage default 10
     async fetchAll(page = 1, perPage = 10) {
       this.loading = true;

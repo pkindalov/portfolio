@@ -13,6 +13,7 @@ import DOMPurify from "dompurify";
 import RichTextEditor from "@/components/ui/RichTextEditor.vue";
 import Switch from "@/components/ui/Switch.vue";
 import PickNumberByRange from "@/components/ui/PickNumberByRange.vue";
+import SelectCategory from "@/components/sections/admin/projects/categories/SelectCategory.vue";
 
 const projects = useProjectsStore();
 const router = useRouter();
@@ -200,6 +201,10 @@ const pickYear = function (year) {
   projects.year = Number.isFinite(year) ? year : new Date().getFullYear();
 }
 
+const selectCategory = function (category) {
+  projects.categoryId = Number.isFinite(category) ? +category : null;
+}
+
 onBeforeUnmount(() => {
   editor?.destroy && editor.destroy();
 });
@@ -263,6 +268,10 @@ onBeforeUnmount(() => {
 
     <div class="form-group">
       <PickNumberByRange :end="1990" :start="2040" :default-selected="projects.year" :disabled="false" @emitPickNumber="pickYear" id="pickYear"  name="pickYear"/>
+    </div>
+
+    <div class="form-group">
+      <SelectCategory id="selectCategory" :default-selected="0" name="selectCategory" @emitSelectedCategory="selectCategory" />
     </div>
 
     <div class="form-group">
