@@ -662,9 +662,8 @@ onMounted(fetchProject);
                 v-if="showRawEditor"
                 rows="15"
                 cols="5"
-                v-model="description"
-            >{{ description }}</textarea
-            >
+                v-model.lazy="description"
+            >{{ description }}</textarea>
 
             <small v-if="errors.description" class="error">{{
                 errors.description
