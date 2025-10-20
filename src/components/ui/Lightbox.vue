@@ -1,10 +1,10 @@
 <script setup>
-import { ref, watch, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import {ref, watch, computed, onMounted, onBeforeUnmount, nextTick} from 'vue';
 
 const props = defineProps({
-  modelValue: { type: Boolean, default: false }, // v-model
-  images: { type: Array, default: () => [] },    // string or { src, fullSrc?, srcset?, alt? }
-  startIndex: { type: Number, default: 0 }
+  modelValue: {type: Boolean, default: false}, // v-model
+  images: {type: Array, default: () => []},    // string or { src, fullSrc?, srcset?, alt? }
+  startIndex: {type: Number, default: 0}
 });
 const emit = defineEmits(['update:modelValue', 'opened', 'closed']);
 
@@ -31,12 +31,22 @@ let isPanning = false;
 /* normalize images */
 const imagesNormalized = computed(() =>
     (props.images || []).map(i => {
-      if (typeof i === 'string') return { src: i, fullSrc: '', srcset: '', alt: '' };
-      return { src: i.src || '', fullSrc: i.fullSrc || i.full || i.fullsrc || '', srcset: i.srcset || '', alt: i.alt || '' };
+      if (typeof i === 'string') return {src: i, fullSrc: '', srcset: '', alt: ''};
+      return {
+        src: i.src || '',
+        fullSrc: i.fullSrc || i.full || i.fullsrc || '',
+        srcset: i.srcset || '',
+        alt: i.alt || ''
+      };
     })
 );
 
-const currentItem = computed(() => imagesNormalized.value[indexLocal.value] || { src: '', fullSrc: '', srcset: '', alt: '' });
+const currentItem = computed(() => imagesNormalized.value[indexLocal.value] || {
+  src: '',
+  fullSrc: '',
+  srcset: '',
+  alt: ''
+});
 const currentSrc = computed(() => currentItem.value.src || '');
 const currentFull = computed(() => currentItem.value.fullSrc || '');
 const currentSrcset = computed(() => currentItem.value.srcset || '');
@@ -79,10 +89,15 @@ watch(() => props.images, () => {
 watch(indexLocal, () => {
   doResetZoom();
   loading.value = true;
-  nextTick().then(() => {});
+  nextTick().then(() => {
+  });
 });
-onMounted(() => { if (visibleLocal.value) openActions(); });
-onBeforeUnmount(() => { closeActions(); });
+onMounted(() => {
+  if (visibleLocal.value) openActions();
+});
+onBeforeUnmount(() => {
+  closeActions();
+});
 
 function clampIndexInitial(i, images) {
   const total = Array.isArray(images) ? images.length : 0;
@@ -92,15 +107,49 @@ function clampIndexInitial(i, images) {
   if (idx >= total) return total - 1;
   return idx;
 }
-function clampIndex(i, images) { return clampIndexInitial(i, images); }
 
-function onImageLoad() { loading.value = false; nextTick(() => clampTranslate()); }
-function openActions() { loading.value = true; document.body.style.overflow = 'hidden'; window.addEventListener('keydown', keyHandler); emit('opened'); }
-function closeActions() { document.body.style.overflow = ''; window.removeEventListener('keydown', keyHandler); emit('closed'); }
-function close() { visibleLocal.value = false; emit('update:modelValue', false); }
-function prev() { if (imagesNormalized.value.length <= 1) return; indexLocal.value = (indexLocal.value - 1 + imagesNormalized.value.length) % imagesNormalized.value.length; }
-function next() { if (imagesNormalized.value.length <= 1) return; indexLocal.value = (indexLocal.value + 1) % imagesNormalized.value.length; }
-function keyHandler(ev) { if (!visibleLocal.value) return; if (ev.key === 'Escape') close(); else if (ev.key === 'ArrowLeft') prev(); else if (ev.key === 'ArrowRight') next(); }
+function clampIndex(i, images) {
+  return clampIndexInitial(i, images);
+}
+
+function onImageLoad() {
+  loading.value = false;
+  nextTick(() => clampTranslate());
+}
+
+function openActions() {
+  loading.value = true;
+  document.body.style.overflow = 'hidden';
+  window.addEventListener('keydown', keyHandler);
+  emit('opened');
+}
+
+function closeActions() {
+  document.body.style.overflow = '';
+  window.removeEventListener('keydown', keyHandler);
+  emit('closed');
+}
+
+function close() {
+  visibleLocal.value = false;
+  emit('update:modelValue', false);
+}
+
+function prev() {
+  if (imagesNormalized.value.length <= 1) return;
+  indexLocal.value = (indexLocal.value - 1 + imagesNormalized.value.length) % imagesNormalized.value.length;
+}
+
+function next() {
+  if (imagesNormalized.value.length <= 1) return;
+  indexLocal.value = (indexLocal.value + 1) % imagesNormalized.value.length;
+}
+
+function keyHandler(ev) {
+  if (!visibleLocal.value) return;
+  if (ev.key === 'Escape') close(); else if (ev.key === 'ArrowLeft') prev(); else if (ev.key === 'ArrowRight') next();
+}
+
 function setScaleCentered(newScale, centerX = null, centerY = null) {
   newScale = Math.max(minScale, Math.min(newScale, maxScale));
   if (newScale === scale.value) return;
@@ -117,9 +166,26 @@ function setScaleCentered(newScale, centerX = null, centerY = null) {
   scale.value = newScale;
   clampTranslate();
 }
-function doZoomIn() { setScaleCentered(Math.min(maxScale, scale.value * 1.5)); }
-function doZoomOut() { setScaleCentered(Math.max(minScale, scale.value / 1.5)); }
-function doResetZoom() { scale.value = 1; translateX.value = 0; translateY.value = 0; lastTouchDistance = null; pointers.clear(); lastPan = null; startSwipe = null; isPanning = false; }
+
+function doZoomIn() {
+  setScaleCentered(Math.min(maxScale, scale.value * 1.5));
+}
+
+function doZoomOut() {
+  setScaleCentered(Math.max(minScale, scale.value / 1.5));
+}
+
+function doResetZoom() {
+  scale.value = 1;
+  translateX.value = 0;
+  translateY.value = 0;
+  lastTouchDistance = null;
+  pointers.clear();
+  lastPan = null;
+  startSwipe = null;
+  isPanning = false;
+}
+
 function clampTranslate() {
   if (!imgEl.value || !imageWrap.value) return;
   const imgRect = imgEl.value.getBoundingClientRect();
@@ -141,30 +207,38 @@ function clampTranslate() {
 }
 
 
-function distanceBetween(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx*dx + dy*dy); }
+function distanceBetween(a, b) {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
 function onPointerDown(ev) {
-  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
   ev.target.setPointerCapture && ev.target.setPointerCapture(ev.pointerId);
   if (pointers.size === 2) {
-    const pts = Array.from(pointers.values()); lastTouchDistance = distanceBetween(pts[0], pts[1]); startSwipe = null; isPanning = false;
+    const pts = Array.from(pointers.values());
+    lastTouchDistance = distanceBetween(pts[0], pts[1]);
+    startSwipe = null;
+    isPanning = false;
   } else {
-    lastPan = { x: ev.clientX, y: ev.clientY };
+    lastPan = {x: ev.clientX, y: ev.clientY};
     // record start swipe including startScale
-    startSwipe = { x: ev.clientX, y: ev.clientY, t: Date.now(), startScale: scale.value };
+    startSwipe = {x: ev.clientX, y: ev.clientY, t: Date.now(), startScale: scale.value};
     isPanning = false;
   }
 }
 
 function onPointerMove(ev) {
   if (!pointers.has(ev.pointerId)) return;
-  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
 
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
     const dist = distanceBetween(pts[0], pts[1]);
     if (lastTouchDistance) {
       const ratio = dist / lastTouchDistance;
-      const midX = (pts[0].x + pts[1].x) / 2; const midY = (pts[0].y + pts[1].y) / 2;
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
       setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * ratio)), midX, midY);
       lastTouchDistance = dist;
     } else lastTouchDistance = dist;
@@ -179,7 +253,7 @@ function onPointerMove(ev) {
     if (!isPanning && Math.hypot(dx, dy) > 3) isPanning = true;
     translateX.value += dx;
     translateY.value += dy;
-    lastPan = { x: p.x, y: p.y };
+    lastPan = {x: p.x, y: p.y};
     clampTranslate();
   }
 }
@@ -210,7 +284,10 @@ function onPointerUp(ev) {
   }
 
   pointers.delete(ev.pointerId);
-  try { ev.target.releasePointerCapture && ev.target.releasePointerCapture(ev.pointerId); } catch (e) {}
+  try {
+    ev.target.releasePointerCapture && ev.target.releasePointerCapture(ev.pointerId);
+  } catch (e) {
+  }
   if (pointers.size < 2) lastTouchDistance = null;
   if (pointers.size === 0) lastPan = null;
   if (pointers.size === 0) startSwipe = null;
@@ -221,11 +298,15 @@ function onPointerUp(ev) {
 function onTouchStart(ev) {
   const touches = ev.touches;
   if (touches.length === 2) {
-    lastTouchDistance = distanceBetween({ x: touches[0].clientX, y: touches[0].clientY }, { x: touches[1].clientX, y: touches[1].clientY });
-    startSwipe = null; isPanning = true;
+    lastTouchDistance = distanceBetween({x: touches[0].clientX, y: touches[0].clientY}, {
+      x: touches[1].clientX,
+      y: touches[1].clientY
+    });
+    startSwipe = null;
+    isPanning = true;
   } else if (touches.length === 1) {
-    lastPan = { x: touches[0].clientX, y: touches[0].clientY };
-    startSwipe = { x: touches[0].clientX, y: touches[0].clientY, t: Date.now(), startScale: scale.value };
+    lastPan = {x: touches[0].clientX, y: touches[0].clientY};
+    startSwipe = {x: touches[0].clientX, y: touches[0].clientY, t: Date.now(), startScale: scale.value};
     isPanning = false;
   }
   const now = Date.now();
@@ -240,14 +321,18 @@ function onTouchStart(ev) {
 function onTouchMove(ev) {
   const touches = ev.touches;
   if (touches.length === 2) {
-    const a = { x: touches[0].clientX, y: touches[0].clientY }; const b = { x: touches[1].clientX, y: touches[1].clientY };
+    const a = {x: touches[0].clientX, y: touches[0].clientY};
+    const b = {x: touches[1].clientX, y: touches[1].clientY};
     const dist = distanceBetween(a, b);
     if (lastTouchDistance) {
-      const ratio = dist / lastTouchDistance; const midX = (a.x + b.x) / 2; const midY = (a.y + b.y) / 2;
+      const ratio = dist / lastTouchDistance;
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
       setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * ratio)), midX, midY);
       lastTouchDistance = dist;
     } else lastTouchDistance = dist;
-    startSwipe = null; isPanning = true;
+    startSwipe = null;
+    isPanning = true;
   } else if (touches.length === 1 && lastPan) {
     const t = touches[0];
     const dx = t.clientX - lastPan.x;
@@ -255,7 +340,7 @@ function onTouchMove(ev) {
     if (!isPanning && Math.hypot(dx, dy) > 3) isPanning = true;
     translateX.value += dx;
     translateY.value += dy;
-    lastPan = { x: t.clientX, y: t.clientY };
+    lastPan = {x: t.clientX, y: t.clientY};
     clampTranslate();
   }
 }
@@ -289,14 +374,17 @@ function onTouchEnd(ev) {
 
 /* double-click / double-tap */
 function onDoubleClick(ev) {
-  const x = ev.clientX; const y = ev.clientY;
+  const x = ev.clientX;
+  const y = ev.clientY;
   if (scale.value <= 1) setScaleCentered(2, x, y); else doResetZoom();
 }
 
 /* wheel zoom */
 function onWheel(ev) {
-  const delta = -ev.deltaY; const factor = delta > 0 ? 1.12 : 0.88;
-  const cx = ev.clientX; const cy = ev.clientY;
+  const delta = -ev.deltaY;
+  const factor = delta > 0 ? 1.12 : 0.88;
+  const cx = ev.clientX;
+  const cy = ev.clientY;
   setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * factor)), cx, cy);
 }
 </script>
@@ -311,7 +399,8 @@ function onWheel(ev) {
           class="lb-nav lb-prev"
           @click.stop.prevent="prev"
           aria-label="Previous image"
-      >‹</button>
+      >‹
+      </button>
 
       <div
           class="lb-image-wrap"
@@ -345,7 +434,10 @@ function onWheel(ev) {
           <button class="zoom-btn reset" @click.stop.prevent="doResetZoom" :disabled="scale === 1">Reset</button>
         </div>
 
-        <div class="lb-counter" v-if="imagesNormalized.length > 1">{{ indexLocal + 1 }} / {{ imagesNormalized.length }}</div>
+        <div class="lb-counter" v-if="imagesNormalized.length > 1">{{ indexLocal + 1 }} / {{
+            imagesNormalized.length
+          }}
+        </div>
       </div>
 
       <button
@@ -353,37 +445,177 @@ function onWheel(ev) {
           class="lb-nav lb-next"
           @click.stop.prevent="next"
           aria-label="Next image"
-      >›</button>
+      >›
+      </button>
     </div>
   </div>
 </template>
 
 <style scoped>
 .lb-overlay {
-  position: fixed; inset: 0; background: rgba(8,10,15,0.85); z-index: 1200;
-  display: flex; align-items: center; justify-content: center; padding: 1rem;
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 10, 15, 0.85);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
 }
-.lb-content { display: flex; align-items: center; gap: 1rem; max-width: 1200px; width: 100%; justify-content: center; position: relative; }
+
+.lb-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1200px;
+  width: 100%;
+  justify-content: center;
+  position: relative;
+}
+
 .lb-image-wrap {
-  width: calc(100% - 160px); max-width: 100%; max-height: 90vh; display: flex; align-items: center; justify-content: center;
-  position: relative; overflow: hidden; background: transparent; border-radius: 8px; touch-action: none;
+  width: calc(100% - 160px);
+  max-width: 100%;
+  max-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 8px;
+  touch-action: none;
 }
-.lb-image { max-width: 100%; max-height: 90vh; object-fit: contain; border-radius: 8px; box-shadow: 0 18px 40px rgba(2,6,23,0.6); background: #111; user-select: none; -webkit-user-drag: none; will-change: transform; cursor: grab; }
-.lb-image:active { cursor: grabbing; }
-.lb-spinner { position: absolute; color: #fff; background: rgba(0,0,0,0.45); padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.95rem; }
-.lb-nav { background: rgba(255,255,255,0.06); border: none; color: #fff; font-size: 2rem; width: 48px; height: 48px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.lb-close { position: absolute; top: 1rem; right: 1rem; background: rgba(255,255,255,0.06); border: none; color: #fff; font-size: 1.05rem; padding: 0.4rem 0.6rem; border-radius: 6px; cursor: pointer; z-index: 1210; }
-.lb-counter { position: absolute; bottom: 0.6rem; right: 0.6rem; background: rgba(0,0,0,0.45); color: #fff; padding: 0.25rem 0.55rem; border-radius: 999px; font-size: 0.85rem; }
-.lb-zoom-controls { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.4rem; z-index: 1210; }
-.zoom-btn { background: rgba(0,0,0,0.5); color: #fff; border: none; padding: 0.35rem 0.55rem; border-radius: 6px; font-size: 0.95rem; cursor: pointer; }
-.zoom-btn:disabled { opacity: 0.45; cursor: not-allowed; } .zoom-btn.reset { background: rgba(255,255,255,0.06); color: #fff; }
+
+.lb-image {
+  max-width: 100%;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.6);
+  background: #111;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  cursor: grab;
+}
+
+.lb-image:active {
+  cursor: grabbing;
+}
+
+.lb-spinner {
+  position: absolute;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.lb-nav {
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  color: #fff;
+  font-size: 2rem;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lb-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  color: #fff;
+  font-size: 1.05rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  z-index: 1210;
+}
+
+.lb-counter {
+  position: absolute;
+  bottom: 0.6rem;
+  right: 0.6rem;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.lb-zoom-controls {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  gap: 0.4rem;
+  z-index: 1210;
+}
+
+.zoom-btn {
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border: none;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.zoom-btn.reset {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
 
 @media (max-width: 640px) {
-  .lb-overlay { padding: 0.25rem; }
-  .lb-image-wrap { width: 100vw; height: 100vh; max-height: 100vh; max-width: 100vw; border-radius: 0; }
-  .lb-image { max-width: none; max-height: none; width: auto; height: auto; }
-  .lb-nav { width: 40px; height: 40px; font-size: 1.4rem; }
-  .lb-close { top: 0.6rem; right: 0.6rem; }
-  .lb-zoom-controls { top: 0.4rem; left: 0.4rem; gap: 0.25rem; }
+  .lb-overlay {
+    padding: 0.25rem;
+  }
+
+  .lb-image-wrap {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    max-width: 100vw;
+    border-radius: 0;
+  }
+
+  .lb-image {
+    max-width: none;
+    max-height: none;
+    width: auto;
+    height: auto;
+  }
+
+  .lb-nav {
+    width: 40px;
+    height: 40px;
+    font-size: 1.4rem;
+  }
+
+  .lb-close {
+    top: 0.6rem;
+    right: 0.6rem;
+  }
+
+  .lb-zoom-controls {
+    top: 0.4rem;
+    left: 0.4rem;
+    gap: 0.25rem;
+  }
 }
 </style>
