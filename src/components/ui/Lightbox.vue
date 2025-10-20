@@ -1,10 +1,10 @@
 <script setup>
-import {ref, watch, computed, onMounted, onBeforeUnmount, nextTick} from 'vue';
+import { ref, watch, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 
 const props = defineProps({
-  modelValue: {type: Boolean, default: false}, // v-model
-  images: {type: Array, default: () => []},    // string or { src, fullSrc?, srcset?, alt? }
-  startIndex: {type: Number, default: 0}
+  modelValue: { type: Boolean, default: false },
+  images: { type: Array, default: () => [] },
+  startIndex: { type: Number, default: 0 }
 });
 const emit = defineEmits(['update:modelValue', 'opened', 'closed']);
 
@@ -25,36 +25,35 @@ let lastTouchDistance = null;
 let lastPan = null;
 let lastTapTime = 0;
 
-let startSwipe = null; // { x, y, t, startScale }
+/* we do NOT navigate by swiping anymore -- keep only panning */
 let isPanning = false;
 
-/* normalize images */
 const imagesNormalized = computed(() =>
     (props.images || []).map(i => {
-      if (typeof i === 'string') return {src: i, fullSrc: '', srcset: '', alt: ''};
-      return {
-        src: i.src || '',
-        fullSrc: i.fullSrc || i.full || i.fullsrc || '',
-        srcset: i.srcset || '',
-        alt: i.alt || ''
-      };
+      if (typeof i === 'string') return { src: i, fullSrc: '', srcset: '', alt: '' };
+      return { src: i.src || '', fullSrc: i.fullSrc || i.full || i.fullsrc || '', srcset: i.srcset || '', alt: i.alt || '' };
     })
 );
 
-const currentItem = computed(() => imagesNormalized.value[indexLocal.value] || {
-  src: '',
-  fullSrc: '',
-  srcset: '',
-  alt: ''
-});
+const currentItem = computed(() => imagesNormalized.value[indexLocal.value] || { src: '', fullSrc: '', srcset: '', alt: '' });
 const currentSrc = computed(() => currentItem.value.src || '');
 const currentFull = computed(() => currentItem.value.fullSrc || '');
 const currentSrcset = computed(() => currentItem.value.srcset || '');
 const currentAlt = computed(() => currentItem.value.alt || `Image ${indexLocal.value + 1}`);
 
-// prefer higher-res when zooming
-const displaySrc = computed(() => (scale.value > 1 && currentFull.value) ? currentFull.value : (currentSrc.value || currentFull.value || ''));
+// show higher-res when zooming if available
+// Prefer a higher-res source when zoomed OR when we explicitly requested the fullSrc
+const displaySrc = computed(() => {
+  // if we explicitly set usingFullSrc, use it
+  if (usingFullSrc.value && currentFull.value) return currentFull.value;
+  // fallback behavior: if zoomed and full is available prefer full
+  if (scale.value > 1 && currentFull.value) return currentFull.value;
+  // otherwise use normal src
+  return currentSrc.value || currentFull.value || '';
+});
+
 const displaySrcSet = computed(() => currentSrcset.value || '');
+const usingFullSrc = ref(false);
 
 const imageStyle = computed(() => ({
   transform: `translate(${translateX.value}px, ${translateY.value}px) scale(${scale.value})`,
@@ -64,12 +63,8 @@ const imageStyle = computed(() => ({
 
 const showZoomControls = true;
 
-/* dynamic touch-action for wrapper:
-   when zoomed -> none (we handle all gestures)
-   when not zoomed -> none too so we control pan immediately (user requested direct drag)
-*/
+// wrapper touch-action: we handle gestures and panning directly, so keep 'none'
 const wrapTouchAction = computed(() => 'none');
-
 
 watch(() => props.modelValue, (v) => {
   visibleLocal.value = !!v;
@@ -89,15 +84,21 @@ watch(() => props.images, () => {
 watch(indexLocal, () => {
   doResetZoom();
   loading.value = true;
-  nextTick().then(() => {
+  nextTick().then(() => {});
+});
+onMounted(() => { if (visibleLocal.value) openActions(); });
+onBeforeUnmount(() => { closeActions(); });
+
+/* helpers */
+function preloadImage(src) {
+  if (!src) return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve(); // resolve on error to avoid blocking
+    img.src = src;
   });
-});
-onMounted(() => {
-  if (visibleLocal.value) openActions();
-});
-onBeforeUnmount(() => {
-  closeActions();
-});
+}
 
 function clampIndexInitial(i, images) {
   const total = Array.isArray(images) ? images.length : 0;
@@ -107,29 +108,24 @@ function clampIndexInitial(i, images) {
   if (idx >= total) return total - 1;
   return idx;
 }
-
-function clampIndex(i, images) {
-  return clampIndexInitial(i, images);
-}
+function clampIndex(i, images) { return clampIndexInitial(i, images); }
 
 function onImageLoad() {
   loading.value = false;
+  resetFit();
   nextTick(() => clampTranslate());
 }
-
 function openActions() {
   loading.value = true;
   document.body.style.overflow = 'hidden';
   window.addEventListener('keydown', keyHandler);
   emit('opened');
 }
-
 function closeActions() {
   document.body.style.overflow = '';
   window.removeEventListener('keydown', keyHandler);
   emit('closed');
 }
-
 function close() {
   visibleLocal.value = false;
   emit('update:modelValue', false);
@@ -139,15 +135,15 @@ function prev() {
   if (imagesNormalized.value.length <= 1) return;
   indexLocal.value = (indexLocal.value - 1 + imagesNormalized.value.length) % imagesNormalized.value.length;
 }
-
 function next() {
   if (imagesNormalized.value.length <= 1) return;
   indexLocal.value = (indexLocal.value + 1) % imagesNormalized.value.length;
 }
-
 function keyHandler(ev) {
   if (!visibleLocal.value) return;
-  if (ev.key === 'Escape') close(); else if (ev.key === 'ArrowLeft') prev(); else if (ev.key === 'ArrowRight') next();
+  if (ev.key === 'Escape') close();
+  else if (ev.key === 'ArrowLeft') prev();
+  else if (ev.key === 'ArrowRight') next();
 }
 
 function setScaleCentered(newScale, centerX = null, centerY = null) {
@@ -167,14 +163,32 @@ function setScaleCentered(newScale, centerX = null, centerY = null) {
   clampTranslate();
 }
 
-function doZoomIn() {
-  setScaleCentered(Math.min(maxScale, scale.value * 1.5));
+async function doZoomIn() {
+  const targetScale = Math.min(maxScale, scale.value * 1.5);
+
+  // if there's a higher-res 'full' source and we haven't started using it,
+  // preload it first, then switch to it before actually applying the scale
+  if (currentFull.value && !usingFullSrc.value) {
+    loading.value = true; // show spinner while loading
+    try {
+      await preloadImage(currentFull.value);
+    } finally {
+      // switch to full source (DOM will update to use it)
+      usingFullSrc.value = true;
+      // small tick so the new src gets applied in DOM
+      await nextTick();
+      loading.value = false;
+    }
+    // now apply the zoom (image already loaded or at least requested)
+    setScaleCentered(targetScale);
+    return;
+  }
+
+  // no full-src or already using full, just zoom
+  setScaleCentered(targetScale);
 }
 
-function doZoomOut() {
-  setScaleCentered(Math.max(minScale, scale.value / 1.5));
-}
-
+function doZoomOut() { setScaleCentered(Math.max(minScale, scale.value / 1.5)); }
 function doResetZoom() {
   scale.value = 1;
   translateX.value = 0;
@@ -182,8 +196,19 @@ function doResetZoom() {
   lastTouchDistance = null;
   pointers.clear();
   lastPan = null;
-  startSwipe = null;
   isPanning = false;
+
+  // go back to normal src when resetting zoom
+  usingFullSrc.value = false;
+}
+
+/* reset fit makes sure the first display fits modal bounds (avoid oversized start) */
+function resetFit() {
+  // reset transform so browser computes dimensions reliably
+  scale.value = 1;
+  translateX.value = 0;
+  translateY.value = 0;
+  // no further action required — CSS ensures max-width/max-height:100% causing image to fit
 }
 
 function clampTranslate() {
@@ -194,43 +219,37 @@ function clampTranslate() {
   const effW = imgRect.width * scale.value;
   const effH = imgRect.height * scale.value;
 
-  // when image is smaller than wrapper, allow some small movement but clamp to avoid huge blank gaps
-  const extraX = Math.max(0, (effW - wrapRect.width) / 2);
-  const extraY = Math.max(0, (effH - wrapRect.height) / 2);
-
-  // allow a small "drag buffer" even when effW < wrapRect.width so user can nudge image slightly
+  // when image smaller than wrapper allow small drag buffer
   const buffer = Math.min(40, Math.abs((wrapRect.width - effW) / 2));
-  const maxX = Math.max(0, extraX) + buffer;
-  const maxY = Math.max(0, extraY) + buffer;
+
+  const maxX = Math.max(0, (effW - wrapRect.width) / 2) + buffer;
+  const maxY = Math.max(0, (effH - wrapRect.height) / 2) + buffer;
+
   translateX.value = Math.max(-maxX, Math.min(translateX.value, maxX));
   translateY.value = Math.max(-maxY, Math.min(translateY.value, maxY));
 }
 
+/* pointer & touch handlers (pinch-to-zoom, drag-to-pan) */
+/* Note: no flick/swipe navigation: dragging will only pan the image. */
 
-function distanceBetween(a, b) {
-  const dx = a.x - b.x, dy = a.y - b.y;
-  return Math.sqrt(dx * dx + dy * dy);
-}
+function distanceBetween(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx*dx + dy*dy); }
 
 function onPointerDown(ev) {
-  pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   ev.target.setPointerCapture && ev.target.setPointerCapture(ev.pointerId);
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
     lastTouchDistance = distanceBetween(pts[0], pts[1]);
-    startSwipe = null;
-    isPanning = false;
+    isPanning = true;
   } else {
-    lastPan = {x: ev.clientX, y: ev.clientY};
-    // record start swipe including startScale
-    startSwipe = {x: ev.clientX, y: ev.clientY, t: Date.now(), startScale: scale.value};
+    lastPan = { x: ev.clientX, y: ev.clientY };
     isPanning = false;
   }
 }
 
 function onPointerMove(ev) {
   if (!pointers.has(ev.pointerId)) return;
-  pointers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
@@ -242,71 +261,36 @@ function onPointerMove(ev) {
       setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * ratio)), midX, midY);
       lastTouchDistance = dist;
     } else lastTouchDistance = dist;
-    startSwipe = null;
     isPanning = true;
   } else if (pointers.size === 1 && lastPan) {
-    // Always pan with single-finger drag (even if scale === 1)
     const p = pointers.values().next().value;
     const dx = p.x - lastPan.x;
     const dy = p.y - lastPan.y;
-    // small movement threshold before marking as panning to avoid accidental tiny shifts
+    // small movement threshold
     if (!isPanning && Math.hypot(dx, dy) > 3) isPanning = true;
     translateX.value += dx;
     translateY.value += dy;
-    lastPan = {x: p.x, y: p.y};
+    lastPan = { x: p.x, y: p.y };
     clampTranslate();
   }
 }
 
 function onPointerUp(ev) {
-  // determine flick navigation only if gesture started unzoomed and ended unzoomed and was a quick flick
-  if (startSwipe && startSwipe.startScale === 1 && scale.value === 1) {
-    const dx = ev.clientX - startSwipe.x;
-    const dy = ev.clientY - startSwipe.y;
-    const absX = Math.abs(dx), absY = Math.abs(dy);
-    const timeDelta = Math.max(1, Date.now() - startSwipe.t); // avoid divide by zero
-    const velocity = absX / timeDelta; // px per ms
-
-    // require reasonably fast flick and mostly-horizontal
-    const velocityThreshold = 0.5; // px/ms => ~500 px/s
-    const distanceThreshold = 40; // minimum distance
-
-    if (velocity > velocityThreshold && absX > absY * 1.5 && absX > distanceThreshold) {
-      if (dx < 0) next(); else prev();
-    } else {
-      // not a flick -> keep the pan position (user wanted to drag the image)
-      // but softly snap back if we're outside allowed area
-      clampTranslate();
-    }
-  } else {
-    // if not candidate for flick navigation, ensure panning clamps
-    clampTranslate();
-  }
-
   pointers.delete(ev.pointerId);
-  try {
-    ev.target.releasePointerCapture && ev.target.releasePointerCapture(ev.pointerId);
-  } catch (e) {
-  }
+  try { ev.target.releasePointerCapture && ev.target.releasePointerCapture(ev.pointerId); } catch (e) {}
   if (pointers.size < 2) lastTouchDistance = null;
   if (pointers.size === 0) lastPan = null;
-  if (pointers.size === 0) startSwipe = null;
   isPanning = false;
 }
 
-/* Touch handlers (mobile) */
+/* touch handlers for mobile (same behavior) */
 function onTouchStart(ev) {
   const touches = ev.touches;
   if (touches.length === 2) {
-    lastTouchDistance = distanceBetween({x: touches[0].clientX, y: touches[0].clientY}, {
-      x: touches[1].clientX,
-      y: touches[1].clientY
-    });
-    startSwipe = null;
+    lastTouchDistance = distanceBetween({ x: touches[0].clientX, y: touches[0].clientY }, { x: touches[1].clientX, y: touches[1].clientY });
     isPanning = true;
   } else if (touches.length === 1) {
-    lastPan = {x: touches[0].clientX, y: touches[0].clientY};
-    startSwipe = {x: touches[0].clientX, y: touches[0].clientY, t: Date.now(), startScale: scale.value};
+    lastPan = { x: touches[0].clientX, y: touches[0].clientY };
     isPanning = false;
   }
   const now = Date.now();
@@ -321,8 +305,8 @@ function onTouchStart(ev) {
 function onTouchMove(ev) {
   const touches = ev.touches;
   if (touches.length === 2) {
-    const a = {x: touches[0].clientX, y: touches[0].clientY};
-    const b = {x: touches[1].clientX, y: touches[1].clientY};
+    const a = { x: touches[0].clientX, y: touches[0].clientY };
+    const b = { x: touches[1].clientX, y: touches[1].clientY };
     const dist = distanceBetween(a, b);
     if (lastTouchDistance) {
       const ratio = dist / lastTouchDistance;
@@ -331,7 +315,6 @@ function onTouchMove(ev) {
       setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * ratio)), midX, midY);
       lastTouchDistance = dist;
     } else lastTouchDistance = dist;
-    startSwipe = null;
     isPanning = true;
   } else if (touches.length === 1 && lastPan) {
     const t = touches[0];
@@ -340,51 +323,26 @@ function onTouchMove(ev) {
     if (!isPanning && Math.hypot(dx, dy) > 3) isPanning = true;
     translateX.value += dx;
     translateY.value += dy;
-    lastPan = {x: t.clientX, y: t.clientY};
+    lastPan = { x: t.clientX, y: t.clientY };
     clampTranslate();
   }
 }
 
 function onTouchEnd(ev) {
-  // Handle flick only when gesture started unzoomed
-  if (startSwipe && startSwipe.startScale === 1 && scale.value === 1) {
-    const changed = ev.changedTouches && ev.changedTouches[0];
-    if (changed) {
-      const dx = changed.clientX - startSwipe.x;
-      const dy = changed.clientY - startSwipe.y;
-      const absX = Math.abs(dx), absY = Math.abs(dy);
-      const timeDelta = Math.max(1, Date.now() - startSwipe.t);
-      const velocity = absX / timeDelta;
-      const velocityThreshold = 0.5;
-      const distanceThreshold = 40;
-      if (velocity > velocityThreshold && absX > absY * 1.5 && absX > distanceThreshold) {
-        if (dx < 0) next(); else prev();
-        startSwipe = null;
-        isPanning = false;
-        return;
-      }
-    }
-  }
-
   if (ev.touches.length < 2) lastTouchDistance = null;
   if (ev.touches.length === 0) lastPan = null;
-  if (ev.touches.length === 0) startSwipe = null;
   isPanning = false;
 }
 
-/* double-click / double-tap */
 function onDoubleClick(ev) {
-  const x = ev.clientX;
-  const y = ev.clientY;
+  const x = ev.clientX; const y = ev.clientY;
   if (scale.value <= 1) setScaleCentered(2, x, y); else doResetZoom();
 }
 
-/* wheel zoom */
 function onWheel(ev) {
   const delta = -ev.deltaY;
   const factor = delta > 0 ? 1.12 : 0.88;
-  const cx = ev.clientX;
-  const cy = ev.clientY;
+  const cx = ev.clientX; const cy = ev.clientY;
   setScaleCentered(Math.max(minScale, Math.min(maxScale, scale.value * factor)), cx, cy);
 }
 </script>
@@ -394,14 +352,6 @@ function onWheel(ev) {
     <button class="lb-close" @click="close" aria-label="Close (Esc)">✕</button>
 
     <div class="lb-content">
-      <button
-          v-if="imagesNormalized.length > 1"
-          class="lb-nav lb-prev"
-          @click.stop.prevent="prev"
-          aria-label="Previous image"
-      >‹
-      </button>
-
       <div
           class="lb-image-wrap"
           ref="imageWrap"
@@ -428,30 +378,40 @@ function onWheel(ev) {
         />
         <div v-if="loading" class="lb-spinner">Loading…</div>
 
-        <div class="lb-zoom-controls" v-if="showZoomControls">
+        <!-- top-left zoom controls (handy on large screens) -->
+        <div class="lb-zoom-controls top" v-if="showZoomControls">
           <button class="zoom-btn" @click.stop.prevent="doZoomOut" :disabled="scale <= minScale">−</button>
           <button class="zoom-btn" @click.stop.prevent="doZoomIn" :disabled="scale >= maxScale">+</button>
           <button class="zoom-btn reset" @click.stop.prevent="doResetZoom" :disabled="scale === 1">Reset</button>
         </div>
-
-        <div class="lb-counter" v-if="imagesNormalized.length > 1">{{ indexLocal + 1 }} / {{
-            imagesNormalized.length
-          }}
-        </div>
       </div>
 
-      <button
-          v-if="imagesNormalized.length > 1"
-          class="lb-nav lb-next"
-          @click.stop.prevent="next"
-          aria-label="Next image"
-      >›
-      </button>
+      <!-- footer: arrows, counter, and duplicated zoom controls (always visible) -->
+      <div class="lb-footer" role="toolbar" aria-label="Image controls">
+        <div class="footer-left">
+          <button class="lb-nav lb-prev" @click.stop.prevent="prev" aria-label="Previous image" :disabled="imagesNormalized.length <= 1">‹</button>
+        </div>
+
+        <div class="footer-center">
+          <div class="lb-counter" v-if="imagesNormalized.length > 0">{{ indexLocal + 1 }} / {{ imagesNormalized.length }}</div>
+        </div>
+
+        <div class="footer-right">
+          <div class="lb-zoom-controls bottom" v-if="showZoomControls">
+            <button class="zoom-btn" @click.stop.prevent="doZoomOut" :disabled="scale <= minScale">−</button>
+            <button class="zoom-btn" @click.stop.prevent="doZoomIn" :disabled="scale >= maxScale">+</button>
+            <button class="zoom-btn reset" @click.stop.prevent="doResetZoom" :disabled="scale === 1">Reset</button>
+          </div>
+
+          <button class="lb-nav lb-next" @click.stop.prevent="next" aria-label="Next image" :disabled="imagesNormalized.length <= 1">›</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* overlay */
 .lb-overlay {
   position: fixed;
   inset: 0;
@@ -460,99 +420,63 @@ function onWheel(ev) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.5rem;
 }
 
+/* content wrapper */
 .lb-content {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 1200px;
   width: 100%;
-  justify-content: center;
+  max-width: 1200px;
+  max-height: 100vh;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
+/* image area */
 .lb-image-wrap {
-  width: calc(100% - 160px);
-  max-width: 100%;
-  max-height: 90vh;
+  width: 100%;
+  /* desktop: leave gaps for footer space; mobile: see media query */
+  max-height: calc(100vh - 96px);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   overflow: hidden;
   background: transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   touch-action: none;
 }
 
+/* image sizing: ensure it fits the container initially */
 .lb-image {
   max-width: 100%;
-  max-height: 90vh;
+  max-height: 100%;
   object-fit: contain;
   border-radius: 8px;
-  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.6);
+  box-shadow: 0 18px 40px rgba(2,6,23,0.6);
   background: #111;
   user-select: none;
   -webkit-user-drag: none;
   will-change: transform;
   cursor: grab;
 }
+.lb-image:active { cursor: grabbing; }
 
-.lb-image:active {
-  cursor: grabbing;
-}
-
+/* spinner */
 .lb-spinner {
   position: absolute;
   color: #fff;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0,0,0,0.45);
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
   font-size: 0.95rem;
 }
 
-.lb-nav {
-  background: rgba(255, 255, 255, 0.06);
-  border: none;
-  color: #fff;
-  font-size: 2rem;
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.lb-close {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: none;
-  color: #fff;
-  font-size: 1.05rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
-  cursor: pointer;
-  z-index: 1210;
-}
-
-.lb-counter {
-  position: absolute;
-  bottom: 0.6rem;
-  right: 0.6rem;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-}
-
-.lb-zoom-controls {
+/* top-left zoom controls */
+.lb-zoom-controls.top {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
@@ -561,61 +485,98 @@ function onWheel(ev) {
   z-index: 1210;
 }
 
+/* footer region */
+.lb-footer {
+  width: calc(100% - 1rem);
+  max-width: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  box-shadow: 0 6px 18px rgba(2,6,23,0.12);
+}
+
+/* footer sections */
+.footer-left, .footer-center, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* nav buttons (now in footer) */
+.lb-nav {
+  background: rgba(255,255,255,0.06);
+  border: none;
+  color: #fff;
+  font-size: 1.6rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lb-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* counter */
+.lb-counter {
+  color: #fff;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.45);
+  font-size: 0.95rem;
+}
+
+/* bottom zoom controls (duplicate) */
+.lb-zoom-controls.bottom { display:flex; gap:0.4rem; align-items:center; }
+
+/* zoom buttons */
 .zoom-btn {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0,0,0,0.5);
   color: #fff;
   border: none;
-  padding: 0.35rem 0.55rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 6px;
   font-size: 0.95rem;
   cursor: pointer;
 }
+.zoom-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.zoom-btn.reset { background: rgba(255,255,255,0.06); color: #fff; }
 
-.zoom-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.zoom-btn.reset {
-  background: rgba(255, 255, 255, 0.06);
+/* close */
+.lb-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  background: rgba(255,255,255,0.06);
+  border: none;
   color: #fff;
+  font-size: 1.05rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  z-index: 1210;
 }
 
+/* responsive: vertical mobile fix */
 @media (max-width: 640px) {
-  .lb-overlay {
-    padding: 0.25rem;
-  }
+  .lb-overlay { padding: 0; }
+  .lb-content { max-width: 100vw; width: 100vw; padding: 0; }
+  /* use nearly-fullscreen for vertical phones; subtract footer height so footer is visible */
+  .lb-image-wrap { max-height: calc(100vh - 76px); border-radius: 0; }
+  .lb-footer { width: calc(100% - 0.75rem); margin: 0.25rem; border-radius: 8px; }
+  .lb-nav { width: 40px; height: 40px; font-size: 1.4rem; }
+  .lb-zoom-controls.top { top: 0.45rem; left: 0.45rem; }
+}
 
-  .lb-image-wrap {
-    width: 100vw;
-    height: 100vh;
-    max-height: 100vh;
-    max-width: 100vw;
-    border-radius: 0;
-  }
-
-  .lb-image {
-    max-width: none;
-    max-height: none;
-    width: auto;
-    height: auto;
-  }
-
-  .lb-nav {
-    width: 40px;
-    height: 40px;
-    font-size: 1.4rem;
-  }
-
-  .lb-close {
-    top: 0.6rem;
-    right: 0.6rem;
-  }
-
-  .lb-zoom-controls {
-    top: 0.4rem;
-    left: 0.4rem;
-    gap: 0.25rem;
-  }
+/* landscape phones & tablets: keep large area */
+@media (min-width: 641px) and (max-width: 900px) {
+  .lb-image-wrap { max-height: calc(100vh - 96px); }
 }
 </style>
