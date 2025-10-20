@@ -379,11 +379,11 @@ function onWheel(ev) {
         <div v-if="loading" class="lb-spinner">Loading…</div>
 
         <!-- top-left zoom controls (handy on large screens) -->
-        <div class="lb-zoom-controls top" v-if="showZoomControls">
-          <button class="zoom-btn" @click.stop.prevent="doZoomOut" :disabled="scale <= minScale">−</button>
-          <button class="zoom-btn" @click.stop.prevent="doZoomIn" :disabled="scale >= maxScale">+</button>
-          <button class="zoom-btn reset" @click.stop.prevent="doResetZoom" :disabled="scale === 1">Reset</button>
-        </div>
+<!--        <div class="lb-zoom-controls top" v-if="showZoomControls">-->
+<!--          <button class="zoom-btn" @click.stop.prevent="doZoomOut" :disabled="scale <= minScale">−</button>-->
+<!--          <button class="zoom-btn" @click.stop.prevent="doZoomIn" :disabled="scale >= maxScale">+</button>-->
+<!--          <button class="zoom-btn reset" @click.stop.prevent="doResetZoom" :disabled="scale === 1">Reset</button>-->
+<!--        </div>-->
       </div>
 
       <!-- footer: arrows, counter, and duplicated zoom controls (always visible) -->
