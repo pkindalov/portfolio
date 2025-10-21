@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
 import Carousel from "@/components/ui/Carousel.vue";
 import Tag from "@/components/ui/Tag.vue";
+import DonationButtons from "@/components/ui/DonationButtons.vue";
 import { useAuthStore } from "@/stores/auth.js";
 import { useProjectsStore } from "@/stores/projects.js";
 import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
@@ -121,6 +122,20 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (typeof detachListeners === 'function') detachListeners();
 });
+
+const donationLinks = {
+  buymeacoffee: import.meta.env.VITE_BMC_URL || "https://www.buymeacoffee.com/yourname",
+  kofi: import.meta.env.VITE_KOFI_URL || "https://ko-fi.com/yourname",
+  paypal: import.meta.env.VITE_PAYPAL_URL || "https://paypal.me/yourname",
+  // optional custom link (example)
+  custom: { href: import.meta.env.VITE_PATREON_URL || "https://patreon.com/yourname", text: "Patreon" },
+  text: "Enjoy this project? Small donations keep the work going — any support is appreciated!"
+};
+
+function onDonationClick(payload) {
+  // simple handler — you can hook analytics here (e.g. gtag, plausible, etc.)
+  console.log("Donation button clicked:", payload);
+}
 </script>
 
 <template>
@@ -165,6 +180,15 @@ onBeforeUnmount(() => {
         Edit
       </router-link>
     </div>
+
+    <DonationButtons
+        :buymeacoffee="donationLinks.buymeacoffee"
+        :kofi="donationLinks.kofi"
+        :paypal="donationLinks.paypal"
+        :customLink="donationLinks.custom"
+        :text="donationLinks.text"
+        @click="onDonationClick"
+    />
   </section>
 
   <section v-if="loading || loadError || !project">
