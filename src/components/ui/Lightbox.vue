@@ -1,10 +1,10 @@
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import {ref, computed, watch, onMounted, onBeforeUnmount, nextTick} from 'vue';
 
 const props = defineProps({
-  modelValue: { type: Boolean, default: false },
-  images: { type: Array, default: () => [] }, // array of string or { src, fullSrc?, srcset?, alt? }
-  startIndex: { type: Number, default: 0 }
+  modelValue: {type: Boolean, default: false},
+  images: {type: Array, default: () => []}, // array of string or { src, fullSrc?, srcset?, alt? }
+  startIndex: {type: Number, default: 0}
 });
 const emit = defineEmits(['update:modelValue', 'opened', 'closed']);
 
@@ -27,14 +27,19 @@ let lastTap = 0;
 let isPanning = false;
 
 const usingFull = ref(false);
-const imgs = computed(() => (props.images || []).map(i => typeof i === 'string' ? { src: i, fullSrc: '', srcset: '', alt: '' } : {
+const imgs = computed(() => (props.images || []).map(i => typeof i === 'string' ? {
+  src: i,
+  fullSrc: '',
+  srcset: '',
+  alt: ''
+} : {
   src: i.src || '',
   fullSrc: i.fullSrc || i.full || i.fullsrc || '',
   srcset: i.srcset || '',
   alt: i.alt || ''
 }));
 
-const current = computed(() => imgs.value[indexLocal.value] || { src: '', fullSrc: '', srcset: '', alt: '' });
+const current = computed(() => imgs.value[indexLocal.value] || {src: '', fullSrc: '', srcset: '', alt: ''});
 const currentSrc = computed(() => current.value.src);
 const currentFull = computed(() => current.value.fullSrc);
 const currentAlt = computed(() => current.value.alt || `Image ${indexLocal.value + 1}`);
@@ -62,12 +67,24 @@ watch(() => props.modelValue, v => {
     closeLightbox();
   }
 });
-watch(() => props.startIndex, v => { if (visibleLocal.value) indexLocal.value = clampIndex(v || 0, props.images); });
-watch(() => props.images, () => { indexLocal.value = Math.max(0, Math.min(indexLocal.value, imgs.value.length - 1)); });
-watch(indexLocal, () => { resetZoom(); loading.value = true; nextTick(() => clampPan()); });
+watch(() => props.startIndex, v => {
+  if (visibleLocal.value) indexLocal.value = clampIndex(v || 0, props.images);
+});
+watch(() => props.images, () => {
+  indexLocal.value = Math.max(0, Math.min(indexLocal.value, imgs.value.length - 1));
+});
+watch(indexLocal, () => {
+  resetZoom();
+  loading.value = true;
+  nextTick(() => clampPan());
+});
 
-onMounted(() => { if (visibleLocal.value) openLightbox(); });
-onBeforeUnmount(() => { closeLightbox(); });
+onMounted(() => {
+  if (visibleLocal.value) openLightbox();
+});
+onBeforeUnmount(() => {
+  closeLightbox();
+});
 
 function clampIndex(i, arr) {
   const total = Array.isArray(arr) ? arr.length : 0;
@@ -75,6 +92,7 @@ function clampIndex(i, arr) {
   if (total === 0) return 0;
   return Math.max(0, Math.min(idx, total - 1));
 }
+
 function preload(src) {
   if (!src) return Promise.resolve();
   return new Promise(resolve => {
@@ -91,20 +109,34 @@ function openLightbox() {
   window.addEventListener('keydown', onKey);
   emit('opened');
 }
+
 function closeLightbox() {
   document.body.style.overflow = '';
   window.removeEventListener('keydown', onKey);
   emit('closed');
 }
+
 function onKey(ev) {
   if (!visibleLocal.value) return;
   if (ev.key === 'Escape') close();
   else if (ev.key === 'ArrowLeft') prev();
   else if (ev.key === 'ArrowRight') next();
 }
-function close() { visibleLocal.value = false; emit('update:modelValue', false); }
-function prev() { if (imgs.value.length <= 1) return; indexLocal.value = (indexLocal.value - 1 + imgs.value.length) % imgs.value.length; }
-function next() { if (imgs.value.length <= 1) return; indexLocal.value = (indexLocal.value + 1) % imgs.value.length; }
+
+function close() {
+  visibleLocal.value = false;
+  emit('update:modelValue', false);
+}
+
+function prev() {
+  if (imgs.value.length <= 1) return;
+  indexLocal.value = (indexLocal.value - 1 + imgs.value.length) % imgs.value.length;
+}
+
+function next() {
+  if (imgs.value.length <= 1) return;
+  indexLocal.value = (indexLocal.value + 1) % imgs.value.length;
+}
 
 function clampPan() {
   if (!imgRef.value || !wrapperRef.value) return;
@@ -146,7 +178,8 @@ async function zoomIn() {
   const target = Math.min(maxScale, scale.value * 1.5);
   if (currentFull.value && !usingFull.value) {
     loading.value = true;
-    await preload(currentFull.value).catch(()=>{});
+    await preload(currentFull.value).catch(() => {
+    });
     usingFull.value = true;
     await nextTick();
     loading.value = false;
@@ -157,31 +190,57 @@ async function zoomIn() {
   const cy = wrap ? (wrap.top + wrap.height / 2) : null;
   setScaleCentered(target, cx, cy);
 }
-function zoomOut() { setScaleCentered(Math.max(minScale, scale.value / 1.5)); }
-function resetZoom() { scale.value = 1; tx.value = 0; ty.value = 0; lastPinchDistance = null; pointers.clear(); lastPanPoint = null; isPanning = false; usingFull.value = false; }
-function onLoad() { loading.value = false; resetZoom(); nextTick(() => clampPan()); }
-function distance(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
-function onPointerDown(e){
+
+function zoomOut() {
+  setScaleCentered(Math.max(minScale, scale.value / 1.5));
+}
+
+function resetZoom() {
+  scale.value = 1;
+  tx.value = 0;
+  ty.value = 0;
+  lastPinchDistance = null;
+  pointers.clear();
+  lastPanPoint = null;
+  isPanning = false;
+  usingFull.value = false;
+}
+
+function onLoad() {
+  loading.value = false;
+  resetZoom();
+  nextTick(() => clampPan());
+}
+
+function distance(a, b) {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function onPointerDown(e) {
   if (e && e.preventDefault) e.preventDefault();
 
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch(e){}
+  pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  try {
+    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+  } catch (e) {
+  }
 
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
     lastPinchDistance = distance(pts[0], pts[1]);
     isPanning = true;
   } else {
-    lastPanPoint = { x: e.clientX, y: e.clientY };
+    lastPanPoint = {x: e.clientX, y: e.clientY};
     isPanning = false;
   }
 }
 
-function onPointerMove(e){
+function onPointerMove(e) {
   if (e && e.preventDefault) e.preventDefault();
 
   if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
 
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
@@ -205,22 +264,25 @@ function onPointerMove(e){
     if (!isPanning && Math.hypot(dx, dy) > 2) isPanning = true;
     tx.value += dx;
     ty.value += dy;
-    lastPanPoint = { x: p.x, y: p.y };
+    lastPanPoint = {x: p.x, y: p.y};
     clampPan();
   }
 }
 
-function onPointerUp(e){
+function onPointerUp(e) {
   if (e && e.preventDefault) e.preventDefault();
   pointers.delete(e.pointerId);
-  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(e){}
+  try {
+    e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId);
+  } catch (e) {
+  }
   if (pointers.size < 2) lastPinchDistance = null;
   if (pointers.size === 0) lastPanPoint = null;
   isPanning = false;
 }
 
 /* double-click / double-tap */
-function onDouble(e){
+function onDouble(e) {
   if (e && e.preventDefault) e.preventDefault();
   const now = Date.now();
   const x = e.clientX, y = e.clientY;
@@ -230,7 +292,7 @@ function onDouble(e){
 }
 
 /* wheel zoom (desktop) */
-function onWheel(e){
+function onWheel(e) {
   if (e && e.preventDefault) e.preventDefault();
   // zoom factor
   const factor = e.deltaY < 0 ? 1.12 : 0.88;
@@ -287,53 +349,127 @@ function onWheel(e){
 </template>
 
 <style scoped>
-.lb-overlay{
-  position:fixed; inset:0;
-  background:rgba(0,0,0,0.92);
-  display:flex; align-items:center; justify-content:center;
-  z-index:100000;
+.lb-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100000;
   overscroll-behavior: contain;
 }
-.lb-content{
-  width:100%; max-width:1200px; max-height:100vh;
-  display:flex; flex-direction:column; align-items:center;
-  padding:0.4rem;
+
+.lb-content {
+  width: 100%;
+  max-width: 1200px;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.4rem;
 }
-.lb-wrapper{
-  width:100%;
+
+.lb-wrapper {
+  width: 100%;
   max-height: calc(100vh - 96px);
   height: calc(100vh - 96px);
-  display:flex; align-items:center; justify-content:center;
-  overflow:hidden; position:relative;
-  background:#111;
-  border-radius:10px;
-  touch-action:none; /* important to fully control gestures */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  background: #111;
+  border-radius: 10px;
+  touch-action: none; /* important to fully control gestures */
 }
-.lb-img{
-  pointer-events:none; /* wrapper handles events */
-  user-select:none; -webkit-user-drag:none;
-  max-width:100%; max-height:100%;
-  width:auto; height:auto;
-  object-fit:contain;
-  will-change:transform;
-  display:block;
+
+.lb-img {
+  pointer-events: none; /* wrapper handles events */
+  user-select: none;
+  -webkit-user-drag: none;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  will-change: transform;
+  display: block;
 }
-.lb-spinner{
-  position:absolute; color:#fff; background:rgba(0,0,0,0.45);
-  padding:0.35rem 0.6rem; border-radius:6px;
+
+.lb-spinner {
+  position: absolute;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
 }
-.lb-footer{
-  width:calc(100% - 0.5rem); max-width:1200px;
-  margin-top:0.5rem; display:flex; align-items:center; justify-content:space-between;
-  padding:0.35rem; border-radius:8px; background:rgba(255,255,255,0.03);
+
+.lb-footer {
+  width: calc(100% - 0.5rem);
+  max-width: 1200px;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
 }
-.left,.center,.right{ display:flex; align-items:center; gap:0.5rem; }
-.nav{ background:rgba(255,255,255,0.06); color:#fff; border:none; width:42px; height:42px; border-radius:8px; font-size:1.2rem; }
-.nav:disabled{ opacity:0.4 }
-.zoom{ background:rgba(0,0,0,0.5); color:#fff; border:none; padding:0.3rem 0.5rem; border-radius:6px; }
-.counter{ color:#fff; background:rgba(0,0,0,0.45); padding:0.25rem 0.6rem; border-radius:999px; font-weight:600; }
-.lb-close{ position:absolute; top:0.6rem; right:0.6rem; z-index:101; background:rgba(255,255,255,0.06); border:none; color:#fff; padding:0.35rem 0.5rem; border-radius:6px; }
-@media(max-width:640px){
-  .lb-wrapper{ max-height: calc(100vh - 76px); height: calc(100vh - 76px); border-radius:0; }
+
+.left, .center, .right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  border: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 1.2rem;
+}
+
+.nav:disabled {
+  opacity: 0.4
+}
+
+.zoom {
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border: none;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+}
+
+.counter {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.lb-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 101;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  color: #fff;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+}
+
+@media (max-width: 640px) {
+  .lb-wrapper {
+    max-height: calc(100vh - 76px);
+    height: calc(100vh - 76px);
+    border-radius: 0;
+  }
 }
 </style>
