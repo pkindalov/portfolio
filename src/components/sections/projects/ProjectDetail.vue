@@ -124,18 +124,12 @@ onBeforeUnmount(() => {
 });
 
 const donationLinks = {
-  buymeacoffee: import.meta.env.VITE_BMC_URL || "https://www.buymeacoffee.com/yourname",
-  kofi: import.meta.env.VITE_KOFI_URL || "https://ko-fi.com/yourname",
-  paypal: import.meta.env.VITE_PAYPAL_URL || "https://paypal.me/yourname",
-  // optional custom link (example)
-  custom: { href: import.meta.env.VITE_PATREON_URL || "https://patreon.com/yourname", text: "Patreon" },
+  paypal: import.meta.env.VITE_PAYPAL_URL || "https://www.paypal.com/paypalme/pkindalov",
+  kofi: import.meta.env.VITE_KOFI_URL || "https://ko-fi.com/pkindalov",
+  revolut: import.meta.env.VITE_REVOLUTE_URL || "https://revolut.me/pkindalov",
   text: "Enjoy this project? Small donations keep the work going — any support is appreciated!"
 };
 
-function onDonationClick(payload) {
-  // simple handler — you can hook analytics here (e.g. gtag, plausible, etc.)
-  console.log("Donation button clicked:", payload);
-}
 </script>
 
 <template>
@@ -182,13 +176,16 @@ function onDonationClick(payload) {
     </div>
 
     <DonationButtons
-        :buymeacoffee="donationLinks.buymeacoffee"
+        buymeacoffee=""
         :kofi="donationLinks.kofi"
         :paypal="donationLinks.paypal"
-        :customLink="donationLinks.custom"
-        :text="donationLinks.text"
-        @click="onDonationClick"
+        :revolut="donationLinks.revolut"
+        :isAdmin="isAdmin"
+        :hideForAdmin="false"
+        :delay="0"
+        text="Enjoy this project? Small donations keep the work going — any support is appreciated!"
     />
+
   </section>
 
   <section v-if="loading || loadError || !project">
@@ -197,7 +194,10 @@ function onDonationClick(payload) {
     <div v-if="!project">
       <router-link class="back-button" to="/projects">Check other project</router-link>
     </div>
+
   </section>
+
+
 
   <Lightbox
       :images="lightboxImages"
