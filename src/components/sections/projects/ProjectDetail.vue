@@ -178,6 +178,7 @@ const donationLinks = {
     <DonationButtons
         buymeacoffee=""
         :kofi="donationLinks.kofi"
+         kofiMode="auto"
         :paypal="donationLinks.paypal"
         :revolut="donationLinks.revolut"
         :isAdmin="isAdmin"
