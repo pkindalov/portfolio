@@ -29,7 +29,7 @@ export const useCategoriesStore = defineStore("categories", {
       try {
         const {data, error} = await supabase
             .from("project_categories")
-            .select("id,name", {count: "exact"})
+            .select("id,name, description", {count: "exact"})
             .order("name", {ascending: true});
 
         if (error) throw error;
@@ -56,7 +56,7 @@ export const useCategoriesStore = defineStore("categories", {
 
         const { data, error, count } = await supabase
           .from("project_categories")
-          .select("id,name", { count: "exact" })
+          .select("id,name, description", { count: "exact" })
           .order("name", { ascending: true })
           .range(from, to);
 
@@ -75,13 +75,13 @@ export const useCategoriesStore = defineStore("categories", {
       }
     },
 
-    async create(name) {
+    async create({ name, description }) {
       this.loading = true;
       this.error = null;
       try {
         const { data, error } = await supabase
           .from("project_categories")
-          .insert([{ name }])
+          .insert([{ name, description }])
           .select()
           .single();
         if (error) throw error;
@@ -96,13 +96,13 @@ export const useCategoriesStore = defineStore("categories", {
       }
     },
 
-    async update(id, name) {
+    async update({id, name, description}) {
       this.loading = true;
       this.error = null;
       try {
         const { data, error } = await supabase
           .from("project_categories")
-          .update({ name })
+          .update({ name, description })
           .eq("id", id)
           .select()
           .single();

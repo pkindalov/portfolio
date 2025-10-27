@@ -1,3 +1,187 @@
+<script setup>
+import { ref, onMounted, computed } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "@/stores/auth";
+import { useCategoriesStore } from "@/stores/categories";
+
+const auth = useAuthStore();
+const router = useRouter();
+const categoriesStore = useCategoriesStore();
+
+const name = ref("");
+const description = ref("");
+const saving = ref(false);
+const error = ref(null);
+const success = ref(null);
+
+const editingId = ref(null);
+const editName = ref("");
+const editDescription = ref("");
+const editSaving = ref(false);
+const rowError = ref(null);
+const deleteLoadingId = ref(null);
+
+const showDeleteModal = ref(false);
+const pendingDeleteCat = ref(null);
+const deleteLoading = ref(false);
+
+const categoryList = computed(() => categoriesStore.categories ?? []);
+const isAdmin = computed(() => auth.isAdmin);
+
+// pagination helpers
+const perPageLocal = ref(categoriesStore.perPage);
+const totalPages = computed(() => categoriesStore.totalPages);
+const pageNumbers = computed(() => {
+  const pages = [];
+  const total = totalPages.value;
+  const current = categoriesStore.page;
+  // simple page window of max 7 items (can be adjusted)
+  const maxButtons = 7;
+  let start = Math.max(1, current - Math.floor(maxButtons / 2));
+  let end = Math.min(total, start + maxButtons - 1);
+  if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
+  for (let p = start; p <= end; p++) pages.push(p);
+  return pages;
+});
+
+onMounted(async () => {
+  if (!auth.initialized) {
+    await auth.init();
+  }
+  if (!isAdmin.value) {
+    return router.replace({ name: "Home" });
+  }
+  // initial load (uses store.page/perPage defaults)
+  await categoriesStore.fetchAll(categoriesStore.page, categoriesStore.perPage);
+});
+
+async function onSubmit() {
+  error.value = null;
+  success.value = null;
+  const nameTrimmed = (name.value ?? "").trim();
+  const descriptionTrimmed = (description.value ?? "").trim();
+  if (!nameTrimmed) {
+    error.value = "Name required.";
+    return;
+  }
+
+  saving.value = true;
+  try {
+    const { data, error: err } = await categoriesStore.create({name: nameTrimmed, description: descriptionTrimmed});
+    if (err) {
+      error.value = err?.message ?? String(err);
+      return;
+    }
+    success.value = data;
+    name.value = "";
+    description.value = "";
+  } catch (e) {
+    error.value = e?.message ?? String(e);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function reset() {
+  name.value = "";
+  error.value = null;
+  success.value = null;
+}
+
+/* --- Edit flow --- */
+function startEdit(cat) {
+  editingId.value = cat.id;
+  editName.value = cat.name;
+  editDescription.value = cat.description;
+  rowError.value = null;
+}
+
+function cancelEdit() {
+  editingId.value = null;
+  editName.value = "";
+  editDescription.value = "";
+  rowError.value = null;
+}
+
+async function saveEdit(id) {
+  rowError.value = null;
+  const trimmedName = (editName.value ?? "").trim();
+  const trimmedDescription = (editDescription.value ?? "").trim();
+  if (!trimmedName) {
+    rowError.value = "Name required.";
+    return;
+  }
+  editSaving.value = true;
+  try {
+    const { data, error: err } = await categoriesStore.update({id, name: trimmedName, description: trimmedDescription});
+    if (err) {
+      rowError.value = err?.message ?? String(err);
+      return;
+    }
+    editingId.value = null;
+    editName.value = "";
+  } catch (e) {
+    rowError.value = e?.message ?? String(e);
+  } finally {
+    editSaving.value = false;
+  }
+}
+
+/* --- Delete flow (soft modal) --- */
+function confirmDelete(cat) {
+  pendingDeleteCat.value = cat;
+  rowError.value = null;
+  showDeleteModal.value = true;
+}
+
+function cancelDelete() {
+  showDeleteModal.value = false;
+  pendingDeleteCat.value = null;
+  rowError.value = null;
+}
+
+async function doDelete() {
+  if (!pendingDeleteCat.value) return;
+  deleteLoading.value = true;
+  rowError.value = null;
+  deleteLoadingId.value = pendingDeleteCat.value.id;
+  try {
+    const { data, error: err } = await categoriesStore.remove(
+        pendingDeleteCat.value.id,
+    );
+    if (err) {
+      const msg = err.message ?? err;
+      rowError.value = msg;
+      return;
+    }
+    showDeleteModal.value = false;
+    pendingDeleteCat.value = null;
+  } catch (e) {
+    rowError.value = e?.message ?? String(e);
+  } finally {
+    deleteLoading.value = false;
+    deleteLoadingId.value = null;
+  }
+}
+
+/* --- pagination controls --- */
+function prevPage() {
+  if (categoriesStore.page <= 1) return;
+  categoriesStore.goToPage(categoriesStore.page - 1);
+}
+function nextPage() {
+  if (categoriesStore.page >= totalPages.value) return;
+  categoriesStore.goToPage(categoriesStore.page + 1);
+}
+function goToPage(p) {
+  if (p === categoriesStore.page) return;
+  categoriesStore.goToPage(p);
+}
+function changePerPage() {
+  categoriesStore.setPerPage(perPageLocal.value);
+}
+</script>
+
 <template>
   <section class="admin-create-category">
     <h1>Create Project Category</h1>
@@ -6,6 +190,10 @@
       <label>
         Name
         <input v-model="name" type="text" placeholder="e.g. general" />
+      </label>
+      <label>
+        Description
+        <input v-model="description" type="text" placeholder="Short description" />
       </label>
 
       <div class="actions">
@@ -27,7 +215,8 @@
         <li v-for="c in categoryList" :key="c.id" class="category-row">
           <template v-if="editingId === c.id">
             <input v-model="editName" class="edit-input" />
-            <button @click="saveEdit(c.id)" :disabled="editSaving">
+            <input v-model="editDescription" class="edit-input" />
+            <button @click="saveEdit(c.id)" :disabled="editSaving" class="small">
               {{ editSaving ? "Saving…" : "Save" }}
             </button>
             <button @click="cancelEdit" class="muted">Cancel</button>
@@ -112,7 +301,7 @@
         </p>
 
         <div class="modal-actions">
-          <button @click="doDelete" :disabled="deleteLoading">
+          <button @click="doDelete" :disabled="deleteLoading" class="muted">
             {{ deleteLoading ? "Deleting…" : "Yes, delete" }}
           </button>
           <button @click="cancelDelete" :disabled="deleteLoading" class="muted">
@@ -125,184 +314,6 @@
     </div>
   </section>
 </template>
-
-<script setup>
-import { ref, onMounted, computed } from "vue";
-import { useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
-import { useCategoriesStore } from "@/stores/categories";
-
-const auth = useAuthStore();
-const router = useRouter();
-const categoriesStore = useCategoriesStore();
-
-const name = ref("");
-const saving = ref(false);
-const error = ref(null);
-const success = ref(null);
-
-const editingId = ref(null);
-const editName = ref("");
-const editSaving = ref(false);
-const rowError = ref(null);
-const deleteLoadingId = ref(null);
-
-const showDeleteModal = ref(false);
-const pendingDeleteCat = ref(null);
-const deleteLoading = ref(false);
-
-const categoryList = computed(() => categoriesStore.categories ?? []);
-const isAdmin = computed(() => auth.isAdmin);
-
-// pagination helpers
-const perPageLocal = ref(categoriesStore.perPage);
-const totalPages = computed(() => categoriesStore.totalPages);
-const pageNumbers = computed(() => {
-  const pages = [];
-  const total = totalPages.value;
-  const current = categoriesStore.page;
-  // simple page window of max 7 items (can be adjusted)
-  const maxButtons = 7;
-  let start = Math.max(1, current - Math.floor(maxButtons / 2));
-  let end = Math.min(total, start + maxButtons - 1);
-  if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
-  for (let p = start; p <= end; p++) pages.push(p);
-  return pages;
-});
-
-onMounted(async () => {
-  if (!auth.initialized) {
-    await auth.init();
-  }
-  if (!isAdmin.value) {
-    return router.replace({ name: "Home" });
-  }
-  // initial load (uses store.page/perPage defaults)
-  await categoriesStore.fetchAll(categoriesStore.page, categoriesStore.perPage);
-});
-
-async function onSubmit() {
-  error.value = null;
-  success.value = null;
-  const trimmed = (name.value ?? "").trim();
-  if (!trimmed) {
-    error.value = "Name required.";
-    return;
-  }
-
-  saving.value = true;
-  try {
-    const { data, error: err } = await categoriesStore.create(trimmed);
-    if (err) {
-      error.value = err?.message ?? String(err);
-      return;
-    }
-    success.value = data;
-    name.value = "";
-  } catch (e) {
-    error.value = e?.message ?? String(e);
-  } finally {
-    saving.value = false;
-  }
-}
-
-function reset() {
-  name.value = "";
-  error.value = null;
-  success.value = null;
-}
-
-/* --- Edit flow --- */
-function startEdit(cat) {
-  editingId.value = cat.id;
-  editName.value = cat.name;
-  rowError.value = null;
-}
-
-function cancelEdit() {
-  editingId.value = null;
-  editName.value = "";
-  rowError.value = null;
-}
-
-async function saveEdit(id) {
-  rowError.value = null;
-  const trimmed = (editName.value ?? "").trim();
-  if (!trimmed) {
-    rowError.value = "Name required.";
-    return;
-  }
-  editSaving.value = true;
-  try {
-    const { data, error: err } = await categoriesStore.update(id, trimmed);
-    if (err) {
-      rowError.value = err?.message ?? String(err);
-      return;
-    }
-    editingId.value = null;
-    editName.value = "";
-  } catch (e) {
-    rowError.value = e?.message ?? String(e);
-  } finally {
-    editSaving.value = false;
-  }
-}
-
-/* --- Delete flow (soft modal) --- */
-function confirmDelete(cat) {
-  pendingDeleteCat.value = cat;
-  rowError.value = null;
-  showDeleteModal.value = true;
-}
-
-function cancelDelete() {
-  showDeleteModal.value = false;
-  pendingDeleteCat.value = null;
-  rowError.value = null;
-}
-
-async function doDelete() {
-  if (!pendingDeleteCat.value) return;
-  deleteLoading.value = true;
-  rowError.value = null;
-  deleteLoadingId.value = pendingDeleteCat.value.id;
-  try {
-    const { data, error: err } = await categoriesStore.remove(
-      pendingDeleteCat.value.id,
-    );
-    if (err) {
-      const msg = err.message ?? err;
-      rowError.value = msg;
-      return;
-    }
-    showDeleteModal.value = false;
-    pendingDeleteCat.value = null;
-  } catch (e) {
-    rowError.value = e?.message ?? String(e);
-  } finally {
-    deleteLoading.value = false;
-    deleteLoadingId.value = null;
-  }
-}
-
-/* --- pagination controls --- */
-function prevPage() {
-  if (categoriesStore.page <= 1) return;
-  categoriesStore.goToPage(categoriesStore.page - 1);
-}
-function nextPage() {
-  if (categoriesStore.page >= totalPages.value) return;
-  categoriesStore.goToPage(categoriesStore.page + 1);
-}
-function goToPage(p) {
-  if (p === categoriesStore.page) return;
-  categoriesStore.goToPage(p);
-}
-function changePerPage() {
-  categoriesStore.setPerPage(perPageLocal.value);
-}
-</script>
-
 <style scoped>
 
 .admin-create-category {
