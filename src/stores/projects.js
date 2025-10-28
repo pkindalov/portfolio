@@ -59,7 +59,7 @@ const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
 const selectWithCategory =
-    "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name)";
+    "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name, description)";
 
 function validateCoverFile(f) {
     if (!f) return {ok: true, message: ""};
@@ -1001,6 +1001,7 @@ export const useProjectsStore = defineStore("projects", {
                         category: {
                             id: found.category_id ?? null,
                             name: found.category_name ?? found.category ?? null,
+                            description: found.description ?? null,
                         },
                     };
                     this.isLoading = false;
@@ -1014,6 +1015,7 @@ export const useProjectsStore = defineStore("projects", {
                 if (error) console.warn("supabase id lookup:", error.message ?? error);
                 if (data) {
                     this.project = normalizeRow(data);
+                    console.log(data);
                     this.isLoading = false;
                     return;
                 }
@@ -1058,6 +1060,8 @@ function normalizeRow(row) {
         row.project_categories &&
         (Array.isArray(row.project_categories) ? row.project_categories[0] : row.project_categories);
 
+    // console.log(row);
+
     return {
         id: row.id,
         slug: row.slug,
@@ -1073,6 +1077,7 @@ function normalizeRow(row) {
         category: {
             id: row.category_id ?? null,
             name: relatedCat?.name ?? row.category_name ?? null,
+            description: relatedCat?.description ?? null,
         },
     };
 }

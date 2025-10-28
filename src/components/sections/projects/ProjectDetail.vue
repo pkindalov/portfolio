@@ -26,6 +26,7 @@ function onImagesChanged() {
   store.loadProjectByIdOrSlug(projectIdOrSlug);
 }
 
+// console.log(store.project);
 onMounted(() => {
   try {
     store.loadProjectByIdOrSlug(projectIdOrSlug);
@@ -136,9 +137,18 @@ const donationLinks = {
   <section class="project-detail" v-if="project">
     <h1 class="project-title">{{ project.title }}</h1>
 
-    <p v-if="project.category?.name" class="project-category">
-      Category: {{ project.category.name }}
-    </p>
+    <div>
+      <p v-if="project.category?.name" class="project-category">
+        Category: {{ project.category.name }}
+<!--        <i v-if="project.category?.description" class="fa-solid fa-circle-info" :title="project.category.description"></i>-->
+<!--        <i class="fa-solid fa-circle-info" :aria-description="project.category.description" :aria-label="project.category.description">{{project.category.description}}</i>-->
+
+        <i class="fa-solid fa-circle-info"
+           :title="project?.category?.description || 'No description'"
+           tabindex="0"
+           aria-label="Category info"></i>
+      </p>
+    </div>
 
     <Carousel v-if="project.images && project.images.length > 0" :project="project" />
     <div class="image-container" v-else>

@@ -4,6 +4,8 @@ import App from "./App.vue";
 import "./assets/styles.css";
 import Toast, { POSITION } from "vue-toastification";
 import "vue-toastification/dist/index.css";
+import '@fortawesome/fontawesome-free/css/all.css';
+// import '@fortawesome/fontawesome-free/js/all.js'
 import router from "./router";
 import { createPinia } from "pinia";
 import { useAuthStore } from "@/stores/auth";
