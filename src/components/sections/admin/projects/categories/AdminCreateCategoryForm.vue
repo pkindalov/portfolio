@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useCategoriesStore } from "@/stores/categories";
+import DOMPurify from "dompurify";
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -59,7 +60,7 @@ async function onSubmit() {
   error.value = null;
   success.value = null;
   const nameTrimmed = (name.value ?? "").trim();
-  const descriptionTrimmed = (description.value ?? "").trim();
+  const descriptionTrimmed = (DOMPurify.sanitize(description.value) ?? "").trim();
   if (!nameTrimmed) {
     error.value = "Name required.";
     return;
@@ -106,7 +107,7 @@ function cancelEdit() {
 async function saveEdit(id) {
   rowError.value = null;
   const trimmedName = (editName.value ?? "").trim();
-  const trimmedDescription = (editDescription.value ?? "").trim();
+  const trimmedDescription = (DOMPurify.sanitize(editDescription.value) ?? "").trim();
   if (!trimmedName) {
     rowError.value = "Name required.";
     return;
