@@ -1,12 +1,16 @@
 <script setup>
-defineProps({
+const props = defineProps({
   classNameStr: String,
-});
+  to: [String, Object]
+})
 </script>
 
 <template>
-  <span :class="classNameStr" class="tag">
-    <slot></slot>
+  <router-link v-if="to" :to="to" :class="['tag', classNameStr]">
+    <slot />
+  </router-link>
+  <span v-else :class="['tag', classNameStr]">
+    <slot />
   </span>
 </template>
 

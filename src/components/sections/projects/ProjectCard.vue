@@ -65,7 +65,14 @@ const toggleExpand = () => {
 
     <div class="project-content-top">
       <div class="project-tags">
-        <Tag v-for="(tag, idx) in props.tags || []" :key="idx">{{ tag }}</Tag>
+        <Tag
+            v-for="tag in props.tags || []"
+            :key="tag"
+            :to="{ path: '/projects', query: { page: 1, tag } }"
+        >
+          {{ tag }}
+        </Tag>
+
       </div>
       <h3 class="project-title">{{ props.title }}</h3>
     </div>

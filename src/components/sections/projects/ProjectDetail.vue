@@ -167,7 +167,14 @@ const donationLinks = {
     ></div>
 
     <div class="tags">
-      <Tag v-for="(tag, index) in project.tags" :key="index">{{ tag }}</Tag>
+      <Tag
+          v-for="tag in project.tags || []"
+          :key="tag"
+          :to="{ path: '/projects', query: { page: 1, tag } }"
+      >
+        {{ tag }}
+      </Tag>
+
     </div>
 
     <div class="controls-row">
