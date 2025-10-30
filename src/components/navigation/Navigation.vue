@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
+import {ref, computed, onMounted, onUnmounted} from "vue";
+import {useRoute, useRouter} from "vue-router";
+import {useAuthStore} from "@/stores/auth";
 
 const route = useRoute();
 const router = useRouter();
@@ -20,15 +20,18 @@ function toggleMobileMenu() {
     mobileAdminOpen.value = false;
   }
 }
+
 function closeMobileMenu() {
   menuOpen.value = false;
   adminDropdownOpen.value = false;
   mobileAdminOpen.value = false;
 }
+
 function toggleAdminDropdown(evt) {
   evt?.stopPropagation?.();
   adminDropdownOpen.value = !adminDropdownOpen.value;
 }
+
 function closeAdminDropdown() {
   adminDropdownOpen.value = false;
 }
@@ -50,6 +53,7 @@ function handleDocumentClick(e) {
 }
 
 const scrolled = ref(false);
+
 function handleScroll() {
   scrolled.value = window.scrollY > 50;
 }
@@ -92,7 +96,7 @@ async function exitAdmin() {
   await auth.signOut();
   closeAdminDropdown();
   closeMobileMenu();
-  router.replace({ name: "Home" });
+  router.replace({name: "Home"});
 }
 </script>
 
@@ -112,25 +116,35 @@ async function exitAdmin() {
             to="/projects"
             class="nav-link"
             :class="{ active: isActiveRoute('/projects') }"
-        >Projects</router-link
+        >Projects
+        </router-link
         >
         <router-link
             to="/skills"
             class="nav-link"
             :class="{ active: isActiveRoute('/skills') }"
-        >Skills</router-link
+        >Skills
+        </router-link
         >
         <router-link
             to="/about"
             class="nav-link"
             :class="{ active: isActiveRoute('/about') }"
-        >About</router-link
+        >About
+        </router-link
         >
+
+        <router-link to="/beyond-code" class="nav-link" :class="{active: isActiveRoute('/beyond-code')}">
+          Beyond Code
+        </router-link>
+
+
         <router-link
             to="/contact"
             class="nav-link"
             :class="{ active: isActiveRoute('/contact') }"
-        >Contact</router-link
+        >Contact
+        </router-link
         >
 
         <div
@@ -155,7 +169,8 @@ async function exitAdmin() {
                 closeMobileMenu();
                 closeAdminDropdown();
               "
-            >Dashboard</router-link
+            >Dashboard
+            </router-link
             >
             <router-link
                 to="/admin/create-category"
@@ -164,7 +179,8 @@ async function exitAdmin() {
                 closeMobileMenu();
                 closeAdminDropdown();
               "
-            >Project Categories</router-link
+            >Project Categories
+            </router-link
             >
             <button
                 class="dropdown-item dropdown-menu__btn-link--admin"
@@ -200,28 +216,32 @@ async function exitAdmin() {
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/projects') }"
               @click="closeMobileMenu"
-          >Projects</router-link
+          >Projects
+          </router-link
           >
           <router-link
               to="/skills"
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/skills') }"
               @click="closeMobileMenu"
-          >Skills</router-link
+          >Skills
+          </router-link
           >
           <router-link
               to="/about"
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/about') }"
               @click="closeMobileMenu"
-          >About</router-link
+          >About
+          </router-link
           >
           <router-link
               to="/contact"
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/contact') }"
               @click="closeMobileMenu"
-          >Contact</router-link
+          >Contact
+          </router-link
           >
         </div>
 
@@ -241,14 +261,16 @@ async function exitAdmin() {
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin*') }"
                 @click="closeMobileMenu"
-            >Admin Dashboard</router-link
+            >Admin Dashboard
+            </router-link
             >
             <router-link
                 to="/admin/create-category"
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/create-category') }"
                 @click="closeMobileMenu"
-            >Project Categories</router-link
+            >Project Categories
+            </router-link
             >
             <button class="mobile-nav-sublink mobile-exit-btn" @click="exitAdmin">
               Exit Admin
@@ -479,6 +501,7 @@ async function exitAdmin() {
   font-size: 0.9rem;
   color: var(--text-light);
 }
+
 .caret.open {
   transform: rotate(-180deg);
 }
@@ -566,9 +589,8 @@ async function exitAdmin() {
   z-index: 1000;
   opacity: 0;
   visibility: hidden;
-  transition:
-      opacity 0.3s ease,
-      visibility 0.3s ease;
+  transition: opacity 0.3s ease,
+  visibility 0.3s ease;
 }
 
 .menu-overlay.active {
@@ -583,6 +605,7 @@ async function exitAdmin() {
   margin-left: 1rem;
   position: relative;
 }
+
 .admin-dropdown:hover,
 .admin-dropdown.active {
   color: var(--text-dark);
@@ -631,12 +654,15 @@ async function exitAdmin() {
   .nav-links {
     display: flex;
   }
+
   .cta-button {
     display: block;
   }
+
   .mobile-menu-button {
     display: none;
   }
+
   /* hide mobile elements on desktop */
   .mobile-menu,
   .menu-overlay {

@@ -16,6 +16,7 @@ import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardPro
 import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategoryView.vue";
 import NotFoundView from "@/views/NotFoundView.vue";
 import ProjectPreview from "@/views/admin/projects/ProjectPreview.vue";
+import BeyondCodeView from "@/views/BeyondCodeView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
@@ -23,6 +24,7 @@ const routes = [
   { path: "/skills", name: "Skills", component: SkillsView },
   { path: "/about", name: "About", component: AboutView },
   { path: "/contact", name: "Contact", component: ContactView },
+  {path: "/beyond-code", name: "Beyond Code", component: BeyondCodeView },
 
   { path: "/projects/:id", name: "project-details", component: ProjectDetailView },
   { path: "/projects/preview/:id", name: "project-review", component: ProjectPreview },
