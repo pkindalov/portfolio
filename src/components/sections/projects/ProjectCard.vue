@@ -21,10 +21,7 @@ const props = defineProps({
   },
 });
 
-// toggle state for expanded preview
 const isExpanded = ref(false);
-
-// how many characters to show in preview (adjustable)
 const PREVIEW_LIMIT = 220;
 
 // extract plain text from the HTML description
@@ -39,7 +36,6 @@ const plainText = computed(() => {
   }
 });
 
-// whether we need truncation
 const needsTruncate = computed(() => plainText.value.length > PREVIEW_LIMIT);
 
 // truncated preview: cut at nearest word boundary
@@ -51,14 +47,13 @@ const truncatedText = computed(() => {
 });
 
 // Toggle function (called from button). We stop propagation in the template.
-const toggleExpand = () => {
-  isExpanded.value = !isExpanded.value;
-};
+// const toggleExpand = () => {
+//   isExpanded.value = !isExpanded.value;
+// };
 </script>
 
 <template>
   <article class="project-card">
-    <!-- top area (no longer a router-link) -->
     <div class="project-image">
       <img :src="props.img" :alt="props.alt || props.title" />
     </div>
@@ -77,29 +72,25 @@ const toggleExpand = () => {
       <h3 class="project-title">{{ props.title }}</h3>
     </div>
 
-    <!-- description + action buttons -->
     <div class="project-content">
       <div class="project-description">
         <template v-if="isExpanded">
-          <!-- expanded: render original rich HTML -->
           <div v-html="props.description"></div>
         </template>
         <template v-else>
-          <!-- collapsed: show plain truncated text to avoid broken HTML -->
           <p class="preview-text" v-text="truncatedText"></p>
         </template>
       </div>
 
       <div class="actions">
-        <!-- Read more / Show less (only when truncation is needed) -->
-        <button
-            v-if="needsTruncate"
-            class="read-more-btn"
-            @click.stop.prevent="toggleExpand"
-            :aria-expanded="isExpanded"
-        >
-          {{ isExpanded ? "Show less" : "Read more" }}
-        </button>
+<!--        <button-->
+<!--            v-if="needsTruncate"-->
+<!--            class="read-more-btn"-->
+<!--            @click.stop.prevent="toggleExpand"-->
+<!--            :aria-expanded="isExpanded"-->
+<!--        >-->
+<!--          {{ isExpanded ? "Show less" : "Read more" }}-->
+<!--        </button>-->
 
         <!-- View project button (navigates to detail page) -->
         <router-link
@@ -107,7 +98,7 @@ const toggleExpand = () => {
             class="action-btn view-btn"
             role="button"
         >
-          View project
+          Read More
         </router-link>
       </div>
     </div>

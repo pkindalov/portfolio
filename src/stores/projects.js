@@ -1015,7 +1015,6 @@ export const useProjectsStore = defineStore("projects", {
                 if (error) console.warn("supabase id lookup:", error.message ?? error);
                 if (data) {
                     this.project = normalizeRow(data);
-                    console.log(data);
                     this.isLoading = false;
                     return;
                 }
