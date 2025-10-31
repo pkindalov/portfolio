@@ -235,6 +235,11 @@ async function exitAdmin() {
           >About
           </router-link
           >
+
+          <router-link to="/beyond-code" class="mobile-nav-link" :class="{active: isActiveRoute('/beyond-code')}" @click="closeMobileMenu">
+            Beyond Code
+          </router-link>
+
           <router-link
               to="/contact"
               class="mobile-nav-link"
