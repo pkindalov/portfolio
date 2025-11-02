@@ -9,27 +9,10 @@ import Cta from "@/components/sections/beyond-code/Cta.vue";
   <Hero/>
   <Hobbies />
   <Cta />
-  <div id="gallery-modal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 id="modal-title">Gallery</h3>
-        <button class="modal-close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div id="gallery-grid" class="gallery-grid"></div>
-      </div>
-    </div>
-  </div>
-  <div id="image-modal" class="modal">
-    <div class="modal-content image-modal-content">
-      <button class="modal-close">&times;</button>
-      <img id="modal-image" src="" alt="Gallery image" />
-    </div>
-  </div>
-  <div id="deviantart-modal" class="modal"></div>
+ 
 </template>
 
-<style scoped>
+<style>
 :root {
   --primary-color: #0ea5e9;
   --primary-dark: #0284c7;
@@ -48,7 +31,6 @@ import Cta from "@/components/sections/beyond-code/Cta.vue";
   --container-width: 1200px;
   --code-font: "Fira Code", monospace;
 }
-
 
 * {
   margin: 0;
@@ -100,7 +82,6 @@ img {
 section {
   padding: 5rem 0;
 }
-
 
 .section-title {
   font-size: 2rem;
@@ -220,6 +201,300 @@ section {
   height: 1rem;
 }
 
+.hobbies-section {
+  padding: 4rem 0;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.section-header .section-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 1rem;
+}
+
+.section-description {
+  color: var(--text-light);
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.hobbies-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  max-width: 96rem;
+  margin: 0 auto;
+}
+
+.hobby-card {
+  background-color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+
+.hobby-card:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+}
+
+.card-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-image img {
+  width: 100%;
+  height: 12rem;
+  -o-object-fit: cover;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.hobby-card:hover .card-image img {
+  transform: scale(1.05);
+}
+
+.skill-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: #ffffffe6;
+  color: var(--text-light);
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.card-content {
+  padding: 1.5rem;
+}
+
+.card-header {
+  margin-bottom: 1rem;
+}
+
+.card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 0.5rem;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-light);
+  margin-bottom: 0.75rem;
+}
+
+.card-meta i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.card-description {
+  color: var(--text-light);
+  line-height: 1.75;
+  margin-bottom: 1rem;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tag {
+  background-color: transparent;
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.achievements {
+  margin-bottom: 1rem;
+}
+
+.achievements-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-light);
+  margin-bottom: 0.5rem;
+}
+
+.achievements-header i {
+  width: 1rem;
+  height: 1rem;
+  color: #d97706;
+}
+
+.achievement-item {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  margin-bottom: 0.25rem;
+}
+
+.achievement-title {
+  font-weight: 500;
+}
+
+.achievement-date {
+  color: var(--text-light);
+  margin-left: 0.5rem;
+}
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gallery-btn {
+  background-color: transparent;
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: var(--transition);
+  flex: 1;
+  justify-content: center;
+}
+
+.gallery-btn:hover {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.gallery-btn i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.external-link {
+  background-color: transparent;
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: var(--transition);
+  text-decoration: none;
+}
+
+.external-link:hover {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.external-link i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.deviantart-btn {
+  background-color: #05cc47;
+  color: #fff;
+  border: 1px solid #05cc47;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: var(--transition);
+  text-decoration: none;
+}
+
+.deviantart-btn:hover {
+  background-color: #04b83f;
+  border-color: #04b83f;
+  transform: translateY(-1px);
+}
+
+.deviantart-btn i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.deviantart-btn.loading i {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cta-section {
+  background: linear-gradient(135deg, var(--primary-color) 0%, #4f46e5 100%);
+  padding: 4rem 0;
+  text-align: center;
+}
+
+.cta-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 1rem;
+}
+
+.cta-description {
+  color: #bfdbfe;
+  font-size: 1.125rem;
+  margin-bottom: 2rem;
+  max-width: 32rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cta-section .primary-button {
+  background-color: #fff;
+  color: var(--primary-color);
+  padding: 0.75rem 2rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.cta-section .primary-button:hover {
+  background-color: #f3f4f6;
+}
 
 .modal {
   display: none;
@@ -401,6 +676,54 @@ section {
 .deviantart-item .artwork-date {
   font-size: 0.75rem;
   opacity: 0.8;
+}
+
+@media (min-width: 768px) {
+  .section-title {
+    font-size: 2.5rem;
+  }
+
+  .hero-content .section-title {
+    font-size: 4rem;
+  }
+
+  .hobbies-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .card-actions {
+    flex-wrap: nowrap;
+  }
+
+  .gallery-btn {
+    flex: 0 0 auto;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-badges {
+    gap: 4rem;
+  }
+}
+
+.admin-section {
+  padding-top: 6rem;
+  padding-bottom: 4rem;
+}
+
+@media (min-width: 768px) {
+  .admin-section {
+    padding-top: 5rem;
+    padding-bottom: 3rem;
+  }
+
+  .editImgCont {
+    margin-top: 1rem;
+  }
 }
 
 </style>
