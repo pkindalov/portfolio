@@ -207,67 +207,35 @@ const openDeviantArtGallery = async function (username, button) {
     let response = null;
 
     // Try different CORS proxies and RSS URLs
-    // Note: cors-anywhere.herokuapp.com requires authentication now, so using alternatives
     const proxies = [
-      { url: 'https://api.allorigins.win/get?url=', type: 'json' },
-      { url: 'https://corsproxy.io/?', type: 'text' },
-      { url: 'https://api.codetabs.com/v1/proxy?quest=', type: 'text' },
-      { url: 'https://cors-anywhere.herokuapp.com/', type: 'text' } // May require auth, try last
+      'https://api.allorigins.win/get?url=',
+      'https://corsproxy.io/?',
+      'https://cors-anywhere.herokuapp.com/'
     ];
 
     for (const proxy of proxies) {
       for (const rssUrl of rssUrls) {
         try {
-          const proxyUrl = proxy.url + encodeURIComponent(rssUrl);
-          console.log('Trying:', proxy.url.substring(0, 30) + '...' + ' with RSS:', rssUrl.substring(0, 50));
-          
-          // Add timeout to prevent hanging
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-          
-          response = await fetch(proxyUrl, {
-            method: 'GET',
-            headers: {
-              'Accept': 'application/xml, text/xml, */*'
-            },
-            signal: controller.signal
-          });
-          
-          clearTimeout(timeoutId);
+          console.log('Trying:', proxy + encodeURIComponent(rssUrl));
+          const proxyUrl = proxy + encodeURIComponent(rssUrl);
+          response = await fetch(proxyUrl);
 
-          if (!response.ok) {
-            console.log(`Response not OK: ${response.status} ${response.statusText}`);
-            continue;
-          }
-
-          if (proxy.type === 'json') {
-            const jsonData = await response.json();
-            if (jsonData.contents && jsonData.contents.trim()) {
-              data = { contents: jsonData.contents };
-              console.log('Success with JSON proxy');
-              break;
-            }
-          } else {
-            const text = await response.text();
-            if (text && text.trim()) {
-              // Check if response looks like XML
-              const trimmed = text.trim();
-              if (trimmed.startsWith('<?xml') || trimmed.startsWith('<rss') || trimmed.startsWith('<feed')) {
-                data = { contents: text };
-                console.log('Success with text proxy');
+          if (response.ok) {
+            if (proxy.includes('allorigins')) {
+              data = await response.json();
+              if (data.contents) {
+                console.log('Success with allorigins');
                 break;
-              } else {
-                console.log('Response is not XML, looks like:', trimmed.substring(0, 50));
-                continue;
               }
+            } else {
+              const text = await response.text();
+              data = { contents: text };
+              console.log('Success with other proxy');
+              break;
             }
           }
         } catch (e) {
-          if (e.name === 'AbortError') {
-            console.log('Request timeout for:', proxy.url.substring(0, 30));
-          } else {
-            console.log('Failed with:', proxy.url.substring(0, 30), 'Error:', e.message);
-          }
+          console.log('Failed with:', proxy, e.message);
           continue;
         }
       }
@@ -279,14 +247,6 @@ const openDeviantArtGallery = async function (username, button) {
     }
 
     console.log('RSS data received, parsing...');
-    console.log('Response preview:', data.contents.substring(0, 200));
-
-    // Validate that we have XML content (starts with <?xml or <rss)
-    const trimmedContent = data.contents.trim();
-    if (!trimmedContent.startsWith('<?xml') && !trimmedContent.startsWith('<rss') && !trimmedContent.startsWith('<feed')) {
-      console.error('Invalid XML response. Content starts with:', trimmedContent.substring(0, 100));
-      throw new Error('Invalid XML response received (might be HTML error page)');
-    }
 
     // Parse the RSS XML
     const parser = new DOMParser();
@@ -295,10 +255,7 @@ const openDeviantArtGallery = async function (username, button) {
     // Check for parsing errors
     const parserError = xmlDoc.querySelector('parsererror');
     if (parserError) {
-      const errorText = parserError.textContent || 'Unknown XML parsing error';
-      console.error('XML parsing error details:', errorText);
-      console.error('Failed to parse content:', data.contents.substring(0, 500));
-      throw new Error(`XML parsing failed: ${errorText.substring(0, 100)}`);
+      throw new Error('XML parsing failed');
     }
 
     const items = xmlDoc.querySelectorAll('item');
