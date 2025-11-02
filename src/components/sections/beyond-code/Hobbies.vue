@@ -134,19 +134,19 @@ const createDemoDeviantArtContent = function () {
     {
       title: "Digital Fantasy Portrait",
       date: "2024-01-15",
-      image: "/images/digital_art_1.jpeg",
+      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg",
       link: "https://www.deviantart.com/th3r3v3nan7"
     },
     {
       title: "Character Design Study",
       date: "2024-01-10",
-      image: "/images/digital_art_2.jpeg",
+      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_2.jpeg",
       link: "https://www.deviantart.com/th3r3v3nan7"
     },
     {
       title: "Digital Workspace Setup",
       date: "2024-01-05",
-      image: "/images/digital_art_3.jpeg",
+      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_3.jpeg",
       link: "https://www.deviantart.com/th3r3v3nan7"
     }
   ];
@@ -196,11 +196,12 @@ const openDeviantArtGallery = async function (username, button) {
   try {
     console.log('Fetching DeviantArt gallery for:', username);
 
-    // Try multiple RSS feed URLs for DeviantArt
+    // Try multiple RSS feed URLs for DeviantArt (updated 2024 format)
     const rssUrls = [
-      `https://backend.deviantart.com/rss.xml?q=by%3A${username}&type=deviation`,
-      `https://www.deviantart.com/rss.xml?q=by%3A${username}`,
-      `https://backend.deviantart.com/rss.xml?type=deviation&q=by%3A${username}`
+      `https://backend.deviantart.com/rss.xml?type=deviation&q=by%3A${username}+sort%3Atime+meta%3Aall`,
+      `https://backend.deviantart.com/rss.xml?type=deviation&q=by%3A${username}`,
+      `https://backend.deviantart.com/rss.xml?q=gallery%3A${username}&type=deviation`,
+      `https://www.deviantart.com/${username}/rss.xml`
     ];
 
     let data = null;
@@ -210,6 +211,8 @@ const openDeviantArtGallery = async function (username, button) {
     const proxies = [
       'https://api.allorigins.win/get?url=',
       'https://corsproxy.io/?',
+      'https://api.codetabs.com/v1/proxy?quest=',
+      'https://thingproxy.freeboard.io/fetch/',
       'https://cors-anywhere.herokuapp.com/'
     ];
 
@@ -223,15 +226,20 @@ const openDeviantArtGallery = async function (username, button) {
           if (response.ok) {
             if (proxy.includes('allorigins')) {
               data = await response.json();
-              if (data.contents) {
+              if (data.contents && data.contents.trim().match(/^<\?xml|<rss|<feed/i)) {
                 console.log('Success with allorigins');
                 break;
               }
             } else {
               const text = await response.text();
-              data = { contents: text };
-              console.log('Success with other proxy');
-              break;
+              // Check if response is XML, not HTML error
+              if (text && text.trim().match(/^<\?xml|<rss|<feed/i)) {
+                data = { contents: text };
+                console.log('Success with other proxy');
+                break;
+              } else {
+                console.log('Response is not XML');
+              }
             }
           }
         } catch (e) {
@@ -251,6 +259,8 @@ const openDeviantArtGallery = async function (username, button) {
     // Parse the RSS XML
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(data.contents, 'text/xml');
+
+    console.log(data.contents);
 
     // Check for parsing errors
     const parserError = xmlDoc.querySelector('parsererror');
