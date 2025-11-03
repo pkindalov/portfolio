@@ -242,67 +242,23 @@ const openDeviantArtGallery = async function (username, button) {
     let data = null;
     let response = null;
 
-    // Try different CORS proxies and RSS URLs
-    // const proxies = [
-    //   'https://api.allorigins.win/get?url=',
-    //   'https://corsproxy.io/?',
-    //   'https://api.codetabs.com/v1/proxy?quest=',
-    //   'https://thingproxy.freeboard.io/fetch/',
-    //   'https://cors-anywhere.herokuapp.com/'
-    // ];
-
-    const proxies = [];
-
-    // for (const proxy of proxies) {
       for (const rssUrl of rssUrls) {
         try {
-          // console.log('Trying:', proxy + encodeURIComponent(rssUrl));
-          // const proxyUrl = proxy + encodeURIComponent(rssUrl);
-          // response = await fetch(proxyUrl);
           console.log(rssUrl);
           response = await fetch(rssUrl);
-
           if (response.ok) {
-
             const text = await response.text();
-              // Check if response is XML, not HTML error
-              if (text && text.trim().match(/^<\?xml|<rss|<feed/i)) {
-                data = { contents: text };
-                console.log('Success with other proxy');
-                break;
-              // } 
-
-            // if (proxy.includes('allorigins')) {
-              data = await response.json();
-              if (data.contents && data.contents.trim().match(/^<\?xml|<rss|<feed/i)) {
-                console.log('Success with allorigins');
-                break;
-              }
-            } else {
-              const text = await response.text();
-              // Check if response is XML, not HTML error
-              if (text && text.trim().match(/^<\?xml|<rss|<feed/i)) {
-                data = { contents: text };
-                console.log('Success with other proxy');
-                break;
-              } else {
-                console.log('Response is not XML');
-              }
-            }
+            data = { contents: text };
           }
         } catch (e) {
-          console.log('Failed with:', proxy, e.message);
+          console.log('Failed with:', e.message);
           continue;
         }
       }
-      // if (data && data.contents) break;
-    // }
 
     if (!data || !data.contents) {
       throw new Error('All RSS feed attempts failed');
     }
-
-    console.log('RSS data received, parsing...');
 
     // Parse the RSS XML
     const parser = new DOMParser();
@@ -318,20 +274,16 @@ const openDeviantArtGallery = async function (username, button) {
     }
 
     const items = xmlDoc.querySelectorAll('item');
-    console.log('Found items:', items.length);
-
     if (items.length === 0) {
       // If no RSS items, try to create mock data for demonstration
-      console.log('No RSS items found, creating demo content');
       createDemoDeviantArtContent();
       return;
     }
 
-    // Clear loading and show artworks
     deviantartLoading.value.style.display = 'none';
 
     // Process up to 12 latest artworks
-    const maxItems = Math.min(items.length, 12);
+    const maxItems = Math.min(items.length, 20);
 
     for (let i = 0; i < maxItems; i++) {
       const item = items[i];
@@ -339,8 +291,6 @@ const openDeviantArtGallery = async function (username, button) {
       const link = item.querySelector('link')?.textContent || '#';
       const pubDate = item.querySelector('pubDate')?.textContent || '';
       const description = item.querySelector('description')?.textContent || '';
-
-      console.log('Processing item:', title);
 
       // Extract image URL from description or try different methods
       let imageUrl = null;
