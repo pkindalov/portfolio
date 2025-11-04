@@ -11,6 +11,8 @@ export default [
       { name: "HTML5 & CSS3", percent: 95 },
       { name: "Responsive Design", percent: 92 },
       { name: "jQuery", percent: 90 },
+      { name: "React", percent: 70 },
+      { name: "Vue", percent: 70 },
     ],
   },
   {
