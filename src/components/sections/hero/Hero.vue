@@ -108,6 +108,7 @@
   flex-wrap: wrap;
   animation: fadeInUp 1s ease-out 0.4s;
   animation-fill-mode: both;
+  justify-content: center;
 }
 
 .scroll-indicator {
