@@ -17,13 +17,13 @@ import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategor
 import NotFoundView from "@/views/NotFoundView.vue";
 import ProjectPreview from "@/views/admin/projects/ProjectPreview.vue";
 import BeyondCodeView from "@/views/BeyondCodeView.vue";
-import CurrentFocus from "@/components/sections/current-focus/CurrentFocus.vue";
+import CurrentFocusView from "@/views/CurrentFocusView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
   { path: "/projects", name: "Projects", component: ProjectsView },
   { path: "/skills", name: "Skills", component: SkillsView },
-  { path: "/current-focus", name: "Current Focus", component: CurrentFocus },
+  { path: "/current-focus", name: "Current Focus", component: CurrentFocusView },
   { path: "/about", name: "About", component: AboutView },
   { path: "/contact", name: "Contact", component: ContactView },
   {path: "/beyond-code", name: "Beyond Code", component: BeyondCodeView },
