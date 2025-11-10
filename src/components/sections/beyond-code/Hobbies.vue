@@ -1,16 +1,9 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import {ref, onMounted, computed} from 'vue'
 import HobbyCard from "@/components/sections/beyond-code/HobbyCard.vue";
 import galleryData from "@/data/hobbiesData.js";
 import latestDeviantArt from "@/data/latestDeviantArt.js";
-
-
-const ttDesc = `My passion for table tennis began in college and has grown into
-a serious pursuit. I love the fast-paced nature of the game and
-the mental strategy involved.`
-
-const artDesc = `Creating digital art has become my creative outlet and a way to
-express my imagination. I work primarily with digital painting and illustration.`
+import { cardsData, hobbyTitles, demoArtworks} from "@/data/hobbiesData.js";
 
 const modalTitle = ref(null);
 const galleryGrid = ref(null);
@@ -22,63 +15,24 @@ const deviantartLoading = ref(null);
 const deviantartError = ref(null);
 const deviantartGrid = ref(null);
 
-const simpleCards = ref([
-  {
-    key: 'photography',
-    title: 'Photography',
-    img: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/photography_1.jpeg',
-    skill: 'Intermediate',
-    started: 2019,
-    description: `Photography allows me to capture the beauty of everyday moments...`,
-    tags: ['Photography', 'Nature', 'Travel', 'Landscape', 'Art'],
-    achievements: [
-      { title: 'Local Photo Contest Winner', date: '2024' },
-      { title: 'Photography Exhibition', date: '2023' }
-    ],
-    gallery: 2,
-    links: [{ label: 'Instagram', href: '#', external: false }, { label: 'Flickr', href: '#', external: false }]
-  },
-  {
-    key: 'reading',
-    title: 'Reading & Literature',
-    img: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/reading_1.jpeg',
-    skill: 'Enthusiast',
-    started: 2015,
-    description: `Books have always been my escape and source of knowledge...`,
-    tags: ['Reading', 'Literature', 'Learning', 'Philosophy', 'Fiction'],
-    achievements: [{ title: '50 Books Challenge Completed', date: '2024' }, { title: 'Book Club Leader', date: '2023' }],
-    gallery: 2,
-    links: [{ label: 'Goodreads', href: '#', external: false }, { label: 'Book Blog', href: '#', external: false }]
-  }
-])
+//digital hobby card is different than the rest, because of the green button for fetching last images
+//from deviantArt. For that reason, get him separately and then filter rest without it.
+const digitalArtHobby = computed(() => {
+  return cardsData.filter(hobby => hobby.key === 'digital-art')[0] ?? [];
+})
+const cardsDataFiltered = computed(() => {
+  return cardsData.filter(hobby => hobby.key !== 'digital-art');
+})
+
 
 
 const openGallery = function (hobby) {
   const images = galleryData[hobby];
   if (!images) return;
 
-  // Set modal title
-  const hobbyTitles = {
-    'table-tennis': 'Table Tennis',
-    'digital-art': 'Digital Art Creation',
-    'photography': 'Photography',
-    'reading': 'Reading & Literature'
-  };
-  // console.log(modalTitle.value);
-  // if (modalTitle.value) {
-  //   modalTitle.value.textContent = `${hobbyTitles[hobby]} Gallery`;
-  // }
-
   modalTitle.value && (modalTitle.value.textContent = `${hobbyTitles[hobby]} Gallery`);
   galleryGrid.value && (galleryGrid.value.innerHTML = '');
 
-  console.log(galleryGrid.value);
-
-  // if(galleryGrid.value) {
-  //   galleryGrid.value.innerHTML = '';
-  //   console.log('galleryGrid.value', galleryGrid.value);
-  //   console.log(galleryGrid.value);
-  // }
 
   images.forEach((image, index) => {
     const galleryItem = document.createElement('div');
@@ -89,7 +43,6 @@ const openGallery = function (hobby) {
 
     // Add click event to open image in full view
     galleryItem.addEventListener('click', function () {
-      console.log('open image ' + image.src + ' ' + image.alt);
       openImageModal(image.src, image.alt);
     });
 
@@ -104,10 +57,6 @@ const openGallery = function (hobby) {
 
   galleryModal.value.style.display = 'block';
   document.body.style.overflow = 'hidden';
-
-
-  // implement: open modal, navigate to route, etc.
-  console.log('Open gallery for', hobby)
 }
 
 // Function to open image modal
@@ -163,27 +112,6 @@ const showLatestDeviantArtContent = function () {
 const createDemoDeviantArtContent = function () {
   deviantartLoading.value.style.display = 'none';
   deviantartError.value.style.display = 'none';
-
-  const demoArtworks = [
-    {
-      title: "Digital Fantasy Portrait",
-      date: "2024-01-15",
-      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg",
-      link: "https://www.deviantart.com/th3r3v3nan7"
-    },
-    {
-      title: "Character Design Study",
-      date: "2024-01-10",
-      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_2.jpeg",
-      link: "https://www.deviantart.com/th3r3v3nan7"
-    },
-    {
-      title: "Digital Workspace Setup",
-      date: "2024-01-05",
-      image: "https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_3.jpeg",
-      link: "https://www.deviantart.com/th3r3v3nan7"
-    }
-  ];
 
   demoArtworks.forEach(artwork => {
     const artworkItem = document.createElement('div');
@@ -558,36 +486,17 @@ onMounted(() => {
 
 <template>
   <div class="hobbies-grid">
-    <!-- Table Tennis - custom actions slot -->
-    <HobbyCard title="Table Tennis"
-      img-src="https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/table_tennis_1.jpeg" img-alt="Table Tennis"
-      skill="Advanced" :started-year="2018" :description="ttDesc"
-      :tags="['Sport', 'Competition', 'Strategy', 'Fitness']" :achievements="[
-        { title: 'Local Tournament Semi-finalist', date: '2024' },
-        { title: 'Club Champion', date: '2023' }
-      ]" @open-gallery="openGallery('table-tennis')">
-      <template #actions>
-        <button class="gallery-btn" @click="openGallery('table-tennis')">
-          <i class="fas fa-images"></i> Gallery (2)
-        </button>
-        <a href="#" class="external-link">
-          <i class="fas fa-external-link-alt"></i> Local Club
-        </a>
-      </template>
-    </HobbyCard>
-
-    <!-- Digital Art -->
     <HobbyCard title="Digital Art Creation"
-      img-src="https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg"
-      img-alt="Digital Art Creation" skill="Intermediate" :started-year="2020" :description="artDesc"
-      :tags="['Digital Art', 'Creativity', 'DeviantArt', 'Illustration', 'Design']" :achievements="[
+               img-src="https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg"
+               img-alt="Digital Art Creation" skill="Intermediate" :started-year="2020" :description="digitalArtHobby.description"
+               :tags="['Digital Art', 'Creativity', 'DeviantArt', 'Illustration', 'Design']" :achievements="[
         { title: 'Featured Artist on DeviantArt', date: '2024' },
         { title: '100+ Followers Milestone', date: '2023' }
       ]" :gallery-count="3" @open-gallery="openGallery('digital-art')">
       <template #actions>
-        <button class="gallery-btn" @click="openGallery('digital-art')">
-          <i class="fas fa-images"></i> Gallery (3)
-        </button>
+<!--        <button class="gallery-btn" @click="openGallery('digital-art')">-->
+<!--          <i class="fas fa-images"></i> Gallery (3)-->
+<!--        </button>-->
 
         <button class="deviantart-btn" @click="fetchDeviantArtLatest($event, 'th3r3v3nan7')">
           <i class="fas fa-sync-alt"></i> Latest DeviantArt
@@ -599,7 +508,7 @@ onMounted(() => {
       </template>
     </HobbyCard>
 
-    <div v-for="card in simpleCards" :key="card.key">
+    <div v-for="card in cardsDataFiltered" :key="card.key">
       <HobbyCard :title="card.title" :img-src="card.img" :img-alt="card.title" :skill="card.skill"
         :started-year="card.started" :description="card.description" :tags="card.tags" :achievements="card.achievements"
         :gallery-count="card.gallery" :external-links="card.links" @open-gallery="openGallery(card.key)" />

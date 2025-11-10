@@ -228,7 +228,7 @@ section {
   grid-template-columns: 1fr;
   gap: 2rem;
   max-width: 96rem;
-  margin: 0 auto;
+  margin: 3rem auto;
 }
 
 .hobby-card {
