@@ -126,6 +126,15 @@ async function exitAdmin() {
         >Skills
         </router-link
         >
+
+        <router-link
+            to="/current-focus"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/current-focus') }"
+        >Current Focus
+        </router-link
+        >
+
         <router-link
             to="/about"
             class="nav-link"
@@ -227,6 +236,15 @@ async function exitAdmin() {
           >Skills
           </router-link
           >
+
+          <router-link
+              to="/current-focus"
+              class="nav-link"
+              :class="{ active: isActiveRoute('/current-focus') }"
+          >Current Focus
+          </router-link
+          >
+
           <router-link
               to="/about"
               class="mobile-nav-link"
