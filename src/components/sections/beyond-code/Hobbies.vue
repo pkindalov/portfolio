@@ -156,8 +156,6 @@ const openDeviantArtGallery = async function (username, button) {
   document.body.style.overflow = 'hidden';
 
   try {
-    console.log('Fetching DeviantArt gallery for:', username);
-
     // Try multiple RSS feed URLs for DeviantArt (updated 2024 format)
     const rssUrls = [
       `https://backend.deviantart.com/rss.xml?type=deviation&q=by%3ATh3R3v3nan7+sort%3Atime+meta%3Aall`,
@@ -172,7 +170,6 @@ const openDeviantArtGallery = async function (username, button) {
 
       for (const rssUrl of rssUrls) {
         try {
-          console.log(rssUrl);
           response = await fetch(rssUrl);
           if (response.ok) {
             const text = await response.text();

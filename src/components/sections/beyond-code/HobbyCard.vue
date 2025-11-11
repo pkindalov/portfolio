@@ -165,6 +165,13 @@ function handleOpenGallery() {
   margin-bottom: 1rem;
 }
 
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
 .tag {
   background-color: transparent;
   color: var(--text-dark);
