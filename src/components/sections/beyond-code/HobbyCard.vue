@@ -39,7 +39,7 @@ function handleOpenGallery() {
       <p class="card-description" v-if="description">{{ description }}</p>
 
       <div class="card-tags" v-if="tags && tags.length">
-        <span v-for="(t, i) in tags" :key="i" class="tag">{{ t }}</span>
+        <span v-for="(tag, index) in tags" :key="index" class="tag">{{ tag }}</span>
       </div>
 
       <div class="achievements" v-if="$slots.achievements || (achievements && achievements.length)">
@@ -49,9 +49,9 @@ function handleOpenGallery() {
         </div>
 
         <slot name="achievements">
-          <div v-for="(a, i) in achievements" :key="i" class="achievement-item">
-            <span class="achievement-title">{{ a.title }}</span>
-            <span class="achievement-date" v-if="a.date">({{ a.date }})</span>
+          <div v-for="(achievement, index) in achievements" :key="index" class="achievement-item">
+            <span class="achievement-title">{{ achievement.title }}</span>
+            <span class="achievement-date" v-if="achievement.date">({{ achievement.date }})</span>
           </div>
         </slot>
       </div>
@@ -86,3 +86,136 @@ function handleOpenGallery() {
   </div>
 </template>
 
+<style scoped>
+.hobby-card {
+  background-color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+
+.hobby-card:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+}
+
+.card-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-image img {
+  width: 100%;
+  height: 12rem;
+  -o-object-fit: cover;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.hobby-card:hover .card-image img {
+  transform: scale(1.05);
+}
+
+.skill-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: #ffffffe6;
+  color: var(--text-light);
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.card-content {
+  padding: 1.5rem;
+}
+
+.card-header {
+  margin-bottom: 1rem;
+}
+
+.card-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 0.5rem;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-light);
+  margin-bottom: 0.75rem;
+}
+
+.card-meta i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.card-description {
+  color: var(--text-light);
+  line-height: 1.75;
+  margin-bottom: 1rem;
+}
+
+.tag {
+  background-color: transparent;
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.achievements {
+  margin-bottom: 1rem;
+}
+
+.achievements-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-light);
+  margin-bottom: 0.5rem;
+  margin-top: 2rem;
+}
+
+.achievements-header i {
+  width: 1rem;
+  height: 1rem;
+  color: #d97706;
+}
+
+.achievement-item {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  margin-bottom: 0.25rem;
+}
+
+.achievement-title {
+  font-weight: 500;
+}
+
+.achievement-date {
+  color: var(--text-light);
+  margin-left: 0.5rem;
+}
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
+</style>

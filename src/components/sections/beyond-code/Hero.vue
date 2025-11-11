@@ -112,4 +112,10 @@
   width: 1rem;
   height: 1rem;
 }
+
+@media (min-width: 1024px) {
+  .hero-badges {
+    gap: 4rem;
+  }
+}
 </style>

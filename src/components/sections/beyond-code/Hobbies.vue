@@ -494,9 +494,9 @@ onMounted(() => {
         { title: '100+ Followers Milestone', date: '2023' }
       ]" :gallery-count="3" @open-gallery="openGallery('digital-art')">
       <template #actions>
-<!--        <button class="gallery-btn" @click="openGallery('digital-art')">-->
-<!--          <i class="fas fa-images"></i> Gallery (3)-->
-<!--        </button>-->
+        <button class="gallery-btn" @click="openGallery('digital-art')">
+          <i class="fas fa-images"></i> Gallery (3)
+        </button>
 
         <button class="deviantart-btn" @click="fetchDeviantArtLatest($event, 'th3r3v3nan7')">
           <i class="fas fa-sync-alt"></i> Latest DeviantArt
@@ -553,3 +553,168 @@ onMounted(() => {
 
   </div>
 </template>
+
+<style scoped>
+.hobbies-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  max-width: 96rem;
+  margin: 3rem auto;
+}
+
+.deviantart-btn {
+  background-color: #05cc47;
+  color: #fff;
+  border: 1px solid #05cc47;
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: var(--transition);
+  text-decoration: none;
+}
+
+.deviantart-btn:hover {
+  background-color: #04b83f;
+  border-color: #04b83f;
+  transform: translateY(-1px);
+}
+
+.deviantart-btn i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.deviantart-btn.loading i {
+  animation: spin 1s linear infinite;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #00000080;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background-color: #fff;
+  margin: 5% auto;
+  padding: 0;
+  border-radius: var(--border-radius);
+  width: 90%;
+  max-width: 64rem;
+  max-height: 80vh;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--text-light);
+  padding: 0.5rem;
+  border-radius: 0.25rem;
+  transition: var(--transition);
+}
+
+.modal-close:hover {
+  background-color: #f3f4f6;
+  color: var(--text-dark);
+}
+
+.modal-body {
+  padding: 1.5rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.loading-spinner {
+  text-align: center;
+  padding: 2rem;
+}
+
+.spinner {
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid var(--primary-color);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+.error-message {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-light);
+}
+
+.image-modal-content {
+  max-width: 48rem;
+  padding: 1rem;
+}
+
+.image-modal-content .modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: #00000080;
+  color: #fff;
+  border-radius: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-modal-content img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--border-radius);
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .hobbies-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+</style>

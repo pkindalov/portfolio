@@ -108,7 +108,6 @@
   flex-wrap: wrap;
   animation: fadeInUp 1s ease-out 0.4s;
   animation-fill-mode: both;
-  justify-content: center;
 }
 
 .scroll-indicator {
@@ -206,6 +205,12 @@
   100% {
     opacity: 0;
     transform: translateX(-50%) translateY(10px);
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-content .section-title {
+    font-size: 4rem;
   }
 }
 </style>
