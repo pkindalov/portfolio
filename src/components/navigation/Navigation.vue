@@ -226,38 +226,31 @@ async function exitAdmin() {
               :class="{ active: isActiveRoute('/projects') }"
               @click="closeMobileMenu"
           >Projects
-          </router-link
-          >
+          </router-link>
           <router-link
               to="/skills"
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/skills') }"
               @click="closeMobileMenu"
           >Skills
-          </router-link
-          >
-
+          </router-link>
           <router-link
               to="/current-focus"
-              class="nav-link"
+              class="mobile-nav-link"
               :class="{ active: isActiveRoute('/current-focus') }"
+              @click="closeMobileMenu"
           >Current Focus
-          </router-link
-          >
-
+          </router-link>
           <router-link
               to="/about"
               class="mobile-nav-link"
               :class="{ active: isActiveRoute('/about') }"
               @click="closeMobileMenu"
           >About
-          </router-link
-          >
-
+          </router-link>
           <router-link to="/beyond-code" class="mobile-nav-link" :class="{active: isActiveRoute('/beyond-code')}" @click="closeMobileMenu">
             Beyond Code
           </router-link>
-
           <router-link
               to="/contact"
               class="mobile-nav-link"
