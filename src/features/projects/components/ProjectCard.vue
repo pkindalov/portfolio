@@ -96,7 +96,7 @@ const truncatedText = computed(() => {
         <router-link
             :to="`/projects/${props.id}`"
             class="action-btn view-btn"
-            role="button"
+            :aria-label="`Read more about ${props.title}`"
         >
           Read More
         </router-link>
