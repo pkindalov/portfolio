@@ -11,7 +11,7 @@ const form = reactive({ email: "", password: "" });
 const error = ref("");
 const loading = ref(false);
 
-async function login() {
+const login = async function () {
   error.value = "";
   loading.value = true;
   try {
@@ -19,7 +19,6 @@ async function login() {
     const redirect = route.query.redirect || "/admin/dashboard";
     router.push(redirect);
   } catch (e) {
-    console.error("[login] error", e);
     error.value = e?.message || "Failed to log in";
   } finally {
     loading.value = false;

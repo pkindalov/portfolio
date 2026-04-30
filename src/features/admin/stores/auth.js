@@ -1,4 +1,4 @@
-// src/stores/auth.js
+// src/features/admin/stores/auth.js
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase";
 
@@ -70,12 +70,6 @@ export const useAuthStore = defineStore("auth", {
         // store subscription (SDK may return listener or { subscription } shape)
         this._subscription = listener?.subscription ?? listener;
 
-        // expose for debugging
-        if (typeof window !== "undefined") {
-          window.__auth = this;
-          console.debug("[auth] exposed store on window.__auth");
-        }
-
         // If a session/user exists, ensure we wait for their profile to load
         if (this.user) {
           try {
@@ -87,13 +81,6 @@ export const useAuthStore = defineStore("auth", {
             );
           }
         }
-
-        console.debug(
-          "[auth] init complete — userId:",
-          this.user?.id,
-          "isAdmin:",
-          this.isAdmin,
-        );
       } catch (err) {
         console.error("[auth] init error", err);
       } finally {
@@ -145,6 +132,7 @@ export const useAuthStore = defineStore("auth", {
         this.profile = data ?? null;
         this.isAdmin = !!data?.is_admin;
       } catch (err) {
+        console.warn("[auth] fetchProfile unexpected error", err);
       } finally {
         this.loading = false;
       }
