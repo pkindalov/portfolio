@@ -2,43 +2,26 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/features/admin/stores/auth";
 
-import HomeView from "@/features/home/views/HomeView.vue";
-import ProjectsView from "@/features/projects/views/ProjectsView.vue";
-import SkillsView from "@/features/skills/views/SkillsView.vue";
-import AboutView from "@/features/about/views/AboutView.vue";
-import ContactView from "@/features/contact/views/ContactView.vue";
-import ProjectDetailView from "@/features/projects/views/ProjectDetailView.vue";
-import AdminLoginView from "@/features/admin/views/AdminLoginView.vue";
-import CreateProjectView from "@/features/admin/views/projects/CreateProjectView.vue";
-import AdminEditProjectView from "@/features/admin/views/projects/AdminEditProjectView.vue";
-import AdminDashboardView from "@/features/admin/views/AdminDashboardView.vue";
-import AdminDashboardProjectsView from "@/features/admin/views/projects/AdminDashboardProjectsView.vue";
-import AdminCreateCategoryView from "@/features/admin/views/categories/AdminCreateCategoryView.vue";
-import NotFoundView from "@/shared/views/NotFoundView.vue";
-import ProjectPreview from "@/features/admin/views/projects/ProjectPreview.vue";
-import BeyondCodeView from "@/features/beyond-code/views/BeyondCodeView.vue";
-import CurrentFocusView from "@/features/current-focus/views/CurrentFocusView.vue";
-
 const routes = [
-  { path: "/", name: "Home", component: HomeView },
-  { path: "/projects", name: "Projects", component: ProjectsView },
-  { path: "/skills", name: "Skills", component: SkillsView },
-  { path: "/current-focus", name: "Current Focus", component: CurrentFocusView },
-  { path: "/about", name: "About", component: AboutView },
-  { path: "/contact", name: "Contact", component: ContactView },
-  {path: "/beyond-code", name: "Beyond Code", component: BeyondCodeView },
+  { path: "/", name: "Home", meta: { title: "Panayot Kindalov | Web Developer" }, component: () => import("@/features/home/views/HomeView.vue") },
+  { path: "/projects", name: "Projects", meta: { title: "Projects | Panayot Kindalov" }, component: () => import("@/features/projects/views/ProjectsView.vue") },
+  { path: "/skills", name: "Skills", meta: { title: "Skills | Panayot Kindalov" }, component: () => import("@/features/skills/views/SkillsView.vue") },
+  { path: "/current-focus", name: "Current Focus", meta: { title: "Current Focus | Panayot Kindalov" }, component: () => import("@/features/current-focus/views/CurrentFocusView.vue") },
+  { path: "/about", name: "About", meta: { title: "About | Panayot Kindalov" }, component: () => import("@/features/about/views/AboutView.vue") },
+  { path: "/contact", name: "Contact", meta: { title: "Contact | Panayot Kindalov" }, component: () => import("@/features/contact/views/ContactView.vue") },
+  { path: "/beyond-code", name: "Beyond Code", meta: { title: "Beyond Code | Panayot Kindalov" }, component: () => import("@/features/beyond-code/views/BeyondCodeView.vue") },
 
-  { path: "/projects/:id", name: "project-details", component: ProjectDetailView },
-  { path: "/projects/preview/:id", name: "project-review", component: ProjectPreview },
-  { path: "/projects/page/:page(\\d+)", name: "ProjectsPage", component: ProjectsView, props: true },
+  { path: "/projects/:id", name: "project-details", meta: { title: "Project | Panayot Kindalov" }, component: () => import("@/features/projects/views/ProjectDetailView.vue") },
+  { path: "/projects/preview/:id", name: "project-review", meta: { title: "Preview | Panayot Kindalov" }, component: () => import("@/features/admin/views/projects/ProjectPreview.vue") },
+  { path: "/projects/page/:page(\\d+)", name: "ProjectsPage", meta: { title: "Projects | Panayot Kindalov" }, component: () => import("@/features/projects/views/ProjectsView.vue"), props: true },
 
-  { path: "/admin/login", name: "AdminLogin", component: AdminLoginView },
-  { path: "/admin/create-project", name: "AdminCreateProject", component: CreateProjectView, meta: { requiresAdmin: true } },
-  { path: "/admin/projects/:id/edit", name: "AdminEditProject", component: AdminEditProjectView, props: true, meta: { requiresAdmin: true } },
-  { path: "/admin/dashboard", name: "AdminDashboard", component: AdminDashboardView, meta: { requiresAdmin: true } },
-  { path: "/admin/projects", name: "AdminDashboardProjects", component: AdminDashboardProjectsView, meta: { requiresAdmin: true } },
-  { path: "/admin/create-category", name: "AdminCreateCategory", component: AdminCreateCategoryView, meta: { requiresAdmin: true } },
-  { path: "/:pathMatch(.*)*", name: "NotFound", component: NotFoundView },
+  { path: "/admin/login", name: "AdminLogin", meta: { title: "Admin Login" }, component: () => import("@/features/admin/views/AdminLoginView.vue") },
+  { path: "/admin/create-project", name: "AdminCreateProject", meta: { requiresAdmin: true, title: "Create Project | Admin" }, component: () => import("@/features/admin/views/projects/CreateProjectView.vue") },
+  { path: "/admin/projects/:id/edit", name: "AdminEditProject", props: true, meta: { requiresAdmin: true, title: "Edit Project | Admin" }, component: () => import("@/features/admin/views/projects/AdminEditProjectView.vue") },
+  { path: "/admin/dashboard", name: "AdminDashboard", meta: { requiresAdmin: true, title: "Dashboard | Admin" }, component: () => import("@/features/admin/views/AdminDashboardView.vue") },
+  { path: "/admin/projects", name: "AdminDashboardProjects", meta: { requiresAdmin: true, title: "Projects | Admin" }, component: () => import("@/features/admin/views/projects/AdminDashboardProjectsView.vue") },
+  { path: "/admin/create-category", name: "AdminCreateCategory", meta: { requiresAdmin: true, title: "Create Category | Admin" }, component: () => import("@/features/admin/views/categories/AdminCreateCategoryView.vue") },
+  { path: "/:pathMatch(.*)*", name: "NotFound", meta: { title: "404 | Panayot Kindalov" }, component: () => import("@/shared/views/NotFoundView.vue") },
 ];
 
 const router = createRouter({
@@ -52,9 +35,12 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const auth = useAuthStore();
-  // ensure store initialized (main already awaited but this is defensive)
   if (!auth.initialized) {
     await auth.init();
+  }
+
+  if (to.meta?.title) {
+    document.title = to.meta.title;
   }
 
   if (to.meta?.requiresAdmin) {

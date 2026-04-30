@@ -7,8 +7,18 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      // tells Vite: whenever you see "@/…" import from "src/…"
       "@": path.resolve(__dirname, "src"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["vue", "vue-router", "pinia"],
+          supabase: ["@supabase/supabase-js"],
+          tiptap: ["@tiptap/vue-3", "@tiptap/starter-kit", "@tiptap/extension-image", "@tiptap/extension-link", "@tiptap/extension-placeholder"],
+        },
+      },
     },
   },
 });
