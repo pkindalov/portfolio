@@ -2,7 +2,7 @@
 import {defineStore} from "pinia";
 import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
-import projectDefaultImg from "@/assets/images/projects_default.jpg";
+import projectDefaultImg from "@/assets/images/projects_default.webp";
 import projects from "@/features/projects/data/projectData.js";
 
 const BUCKET = "project-images";

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed, nextTick, watch, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
-import projectDefaultImg from "@/assets/images/projects_default.jpg";
+import projectDefaultImg from "@/assets/images/projects_default.webp";
 import Carousel from "@/shared/components/ui/Carousel.vue";
 import Tag from "@/shared/components/ui/Tag.vue";
 import DonationButtons from "@/shared/components/ui/DonationButtons.vue";

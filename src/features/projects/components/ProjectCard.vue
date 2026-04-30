@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from "vue";
 import Tag from "@/shared/components/ui/Tag.vue";
-import projectDefaultImg from "@/assets/images/projects_default.jpg";
+import projectDefaultImg from "@/assets/images/projects_default.webp";
 
 const props = defineProps({
   id: Number,
@@ -55,7 +55,7 @@ const truncatedText = computed(() => {
 <template>
   <article class="project-card">
     <div class="project-image">
-      <img :src="props.img" :alt="props.alt || props.title" />
+      <img :src="props.img" :alt="props.alt || props.title" loading="lazy" />
     </div>
 
     <div class="project-content-top">

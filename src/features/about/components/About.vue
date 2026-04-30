@@ -8,7 +8,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
     <div class="container">
       <div class="about-content">
         <div class="about-image">
-          <img :src="profileImg" alt="Panayot Kindalov" />
+          <img :src="profileImg" alt="Panayot Kindalov" loading="lazy" width="300" height="400" />
         </div>
 
         <div class="about-text">

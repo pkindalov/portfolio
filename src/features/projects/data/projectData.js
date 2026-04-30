@@ -1,4 +1,4 @@
-import projectImg from "@/assets/images/projects_default.jpg";
+import projectImg from "@/assets/images/projects_default.webp";
 
 export default [
     // {
