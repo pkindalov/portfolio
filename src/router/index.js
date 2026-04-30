@@ -2,11 +2,11 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/features/admin/stores/auth";
 
-import HomeView from "@/features/home/HomeView.vue";
+import HomeView from "@/features/home/views/HomeView.vue";
 import ProjectsView from "@/features/projects/views/ProjectsView.vue";
-import SkillsView from "@/features/skills/SkillsView.vue";
-import AboutView from "@/features/about/AboutView.vue";
-import ContactView from "@/features/contact/ContactView.vue";
+import SkillsView from "@/features/skills/views/SkillsView.vue";
+import AboutView from "@/features/about/views/AboutView.vue";
+import ContactView from "@/features/contact/views/ContactView.vue";
 import ProjectDetailView from "@/features/projects/views/ProjectDetailView.vue";
 import AdminLoginView from "@/features/admin/views/AdminLoginView.vue";
 import CreateProjectView from "@/features/admin/views/projects/CreateProjectView.vue";
@@ -16,8 +16,8 @@ import AdminDashboardProjectsView from "@/features/admin/views/projects/AdminDas
 import AdminCreateCategoryView from "@/features/admin/views/categories/AdminCreateCategoryView.vue";
 import NotFoundView from "@/shared/views/NotFoundView.vue";
 import ProjectPreview from "@/features/admin/views/projects/ProjectPreview.vue";
-import BeyondCodeView from "@/features/beyond-code/BeyondCodeView.vue";
-import CurrentFocusView from "@/features/current-focus/CurrentFocusView.vue";
+import BeyondCodeView from "@/features/beyond-code/views/BeyondCodeView.vue";
+import CurrentFocusView from "@/features/current-focus/views/CurrentFocusView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },
