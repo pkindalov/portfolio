@@ -1,5 +1,5 @@
 <script setup>
-import Contact from "@/components/sections/contact/Contact.vue";
+import Contact from "@/features/contact/components/Contact.vue";
 </script>
 
 <template>

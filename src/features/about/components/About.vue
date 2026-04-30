@@ -1,7 +1,7 @@
 <script setup>
 import profileImg from "@/assets/images/me.jpeg";
-import Stat from "@/components/sections/about/Stat.vue";
-import aboutStats from "@/data/aboutStats.js";
+import Stat from "@/features/about/components/Stat.vue";
+import aboutStats from "@/features/about/data/aboutStats.js";
 </script>
 <template>
   <section id="about" class="about">

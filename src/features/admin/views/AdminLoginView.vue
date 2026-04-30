@@ -1,6 +1,6 @@
 <script setup>
 
-import AdminLoginForm from "@/components/sections/admin/AdminLoginForm.vue";
+import AdminLoginForm from "@/features/admin/components/AdminLoginForm.vue";
 </script>
 
 <template>

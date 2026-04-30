@@ -1,8 +1,8 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
-import { useCategoriesStore } from "@/stores/categories";
+import { useAuthStore } from "@/features/admin/stores/auth";
+import { useCategoriesStore } from "@/features/projects/stores/categories";
 import DOMPurify from "dompurify";
 
 const auth = useAuthStore();

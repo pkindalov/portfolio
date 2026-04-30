@@ -1,8 +1,8 @@
 <script setup>
 
-import Hero from "@/components/sections/beyond-code/Hero.vue";
-import Hobbies from "@/components/sections/beyond-code/Hobbies.vue";
-import Cta from "@/components/sections/beyond-code/Cta.vue";
+import Hero from "@/features/beyond-code/components/Hero.vue";
+import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
+import Cta from "@/features/beyond-code/components/Cta.vue";
 </script>
 
 <template>

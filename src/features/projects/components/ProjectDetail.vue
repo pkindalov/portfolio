@@ -2,14 +2,14 @@
 import { ref, onMounted, computed, nextTick, watch, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
-import Carousel from "@/components/ui/Carousel.vue";
-import Tag from "@/components/ui/Tag.vue";
-import DonationButtons from "@/components/ui/DonationButtons.vue";
-import { useAuthStore } from "@/stores/auth.js";
-import { useProjectsStore } from "@/stores/projects.js";
-import EditorImagesManager from "@/components/ui/EditorImagesManager.vue";
-import Lightbox from "@/components/ui/Lightbox.vue";
-import { stripPreCodeTagsKeepContent } from "@/utils/common.js";
+import Carousel from "@/shared/components/ui/Carousel.vue";
+import Tag from "@/shared/components/ui/Tag.vue";
+import DonationButtons from "@/shared/components/ui/DonationButtons.vue";
+import { useAuthStore } from "@/features/admin/stores/auth.js";
+import { useProjectsStore } from "@/features/projects/stores/projects.js";
+import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
+import Lightbox from "@/shared/components/ui/Lightbox.vue";
+import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
 
 const store = useProjectsStore();
 const route = useRoute();

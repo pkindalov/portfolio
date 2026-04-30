@@ -1,12 +1,12 @@
 <script setup>
-import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
-import projectData from "@/data/projectData";
+import ProjectCard from "@/features/projects/components/ProjectCard.vue";
+import projectData from "@/features/projects/data/projectData";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useProjectsStore } from "@/stores/projects.js";
-import Search from "@/components/ui/Search.vue";
-import Pagination from "@/components/ui/Pagination.vue";
-import FilterSort from "@/components/sections/projects/FilterSort.vue";
+import { useProjectsStore } from "@/features/projects/stores/projects.js";
+import Search from "@/shared/components/ui/Search.vue";
+import Pagination from "@/shared/components/ui/Pagination.vue";
+import FilterSort from "@/features/projects/components/FilterSort.vue";
 
 const currentRoute = useRoute();
 const router = useRouter();

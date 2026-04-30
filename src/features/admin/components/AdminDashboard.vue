@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthStore } from "@/features/admin/stores/auth";
 
 const router = useRouter();
 const route = useRoute();

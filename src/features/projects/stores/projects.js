@@ -3,7 +3,7 @@ import {defineStore} from "pinia";
 import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
-import projects from "@/data/projectData.js";
+import projects from "@/features/projects/data/projectData.js";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB

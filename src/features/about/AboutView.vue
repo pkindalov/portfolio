@@ -1,5 +1,5 @@
 <script setup>
-import About from "@/components/sections/about/About.vue";
+import About from "@/features/about/components/About.vue";
 </script>
 
 <template>

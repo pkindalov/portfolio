@@ -2,7 +2,7 @@
 /* TipTap implementation (defensive about editor shape) */
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
-import { useProjectsStore } from "@/stores/projects";
+import { useProjectsStore } from "@/features/projects/stores/projects";
 
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
@@ -10,10 +10,10 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
-import RichTextEditor from "@/components/ui/RichTextEditor.vue";
-import Switch from "@/components/ui/Switch.vue";
-import PickNumberByRange from "@/components/ui/PickNumberByRange.vue";
-import SelectCategory from "@/components/sections/admin/projects/categories/SelectCategory.vue";
+import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
+import Switch from "@/shared/components/ui/Switch.vue";
+import PickNumberByRange from "@/shared/components/ui/PickNumberByRange.vue";
+import SelectCategory from "@/features/admin/components/projects/categories/SelectCategory.vue";
 
 const projects = useProjectsStore();
 const router = useRouter();

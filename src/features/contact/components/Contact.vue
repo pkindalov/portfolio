@@ -1,6 +1,6 @@
 <script setup>
-import ContactItem from "@/components/sections/contact/ContactItem.vue";
-import SocialLink from "@/components/sections/contact/SocialLink.vue";
+import ContactItem from "@/features/contact/components/ContactItem.vue";
+import SocialLink from "@/features/contact/components/SocialLink.vue";
 import ContactForm from "./ContactForm.vue";
 </script>
 

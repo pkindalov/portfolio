@@ -1,6 +1,6 @@
 <script setup>
 
-import AdminCreateCategoryForm from "@/components/sections/admin/projects/categories/AdminCreateCategoryForm.vue";
+import AdminCreateCategoryForm from "@/features/admin/components/projects/categories/AdminCreateCategoryForm.vue";
 </script>
 
 <template>

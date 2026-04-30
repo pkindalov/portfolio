@@ -2,9 +2,9 @@
 import {ref, computed, onMounted, watch} from "vue";
 import {useRouter} from "vue-router";
 import {useToast} from "vue-toastification";
-import {useProjectsStore} from "@/stores/projects";
-import Switch from "@/components/ui/Switch.vue";
-import Search from "@/components/ui/Search.vue";
+import {useProjectsStore} from "@/features/projects/stores/projects";
+import Switch from "@/shared/components/ui/Switch.vue";
+import Search from "@/shared/components/ui/Search.vue";
 
 const router = useRouter();
 const toast = useToast();

@@ -1,5 +1,5 @@
 <script setup>
-import AdminDashboardProjects from "@/components/sections/admin/projects/AdminDashboardProjects.vue";
+import AdminDashboardProjects from "@/features/admin/components/projects/AdminDashboardProjects.vue";
 </script>
 
 <template>

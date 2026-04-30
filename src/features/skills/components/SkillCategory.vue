@@ -1,5 +1,5 @@
 <script setup>
-import SkillItem from "@/components/sections/skills/SkillItem.vue";
+import SkillItem from "@/features/skills/components/SkillItem.vue";
 
 defineProps({
   title: String,

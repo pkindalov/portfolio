@@ -1,8 +1,8 @@
 <script setup>
-import {useAuthStore} from "@/stores/auth.js";
+import {useAuthStore} from "@/features/admin/stores/auth.js";
 import {computed} from "vue";
 import {useRoute} from "vue-router";
-import ProjectDetail from "@/components/sections/projects/ProjectDetail.vue";
+import ProjectDetail from "@/features/projects/components/ProjectDetail.vue";
 const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 const route = useRoute();

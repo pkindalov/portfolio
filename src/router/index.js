@@ -1,23 +1,23 @@
 // src/router/index.js
 import { createRouter, createWebHistory } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthStore } from "@/features/admin/stores/auth";
 
-import HomeView from "@/views/HomeView.vue";
-import ProjectsView from "@/views/ProjectsView.vue";
-import SkillsView from "@/views/SkillsView.vue";
-import AboutView from "@/views/AboutView.vue";
-import ContactView from "@/views/ContactView.vue";
-import ProjectDetailView from "@/views/ProjectDetailView.vue";
-import AdminLoginView from "@/views/admin/AdminLoginView.vue";
-import CreateProjectView from "@/views/admin/projects/CreateProjectView.vue";
-import AdminEditProjectView from "@/views/admin/projects/AdminEditProjectView.vue";
-import AdminDashboardView from "@/views/admin/AdminDashboardView.vue";
-import AdminDashboardProjectsView from "@/views/admin/projects/AdminDashboardProjectsView.vue";
-import AdminCreateCategoryView from "@/views/admin/categories/AdminCreateCategoryView.vue";
-import NotFoundView from "@/views/NotFoundView.vue";
-import ProjectPreview from "@/views/admin/projects/ProjectPreview.vue";
-import BeyondCodeView from "@/views/BeyondCodeView.vue";
-import CurrentFocusView from "@/views/CurrentFocusView.vue";
+import HomeView from "@/features/home/HomeView.vue";
+import ProjectsView from "@/features/projects/views/ProjectsView.vue";
+import SkillsView from "@/features/skills/SkillsView.vue";
+import AboutView from "@/features/about/AboutView.vue";
+import ContactView from "@/features/contact/ContactView.vue";
+import ProjectDetailView from "@/features/projects/views/ProjectDetailView.vue";
+import AdminLoginView from "@/features/admin/views/AdminLoginView.vue";
+import CreateProjectView from "@/features/admin/views/projects/CreateProjectView.vue";
+import AdminEditProjectView from "@/features/admin/views/projects/AdminEditProjectView.vue";
+import AdminDashboardView from "@/features/admin/views/AdminDashboardView.vue";
+import AdminDashboardProjectsView from "@/features/admin/views/projects/AdminDashboardProjectsView.vue";
+import AdminCreateCategoryView from "@/features/admin/views/categories/AdminCreateCategoryView.vue";
+import NotFoundView from "@/shared/views/NotFoundView.vue";
+import ProjectPreview from "@/features/admin/views/projects/ProjectPreview.vue";
+import BeyondCodeView from "@/features/beyond-code/BeyondCodeView.vue";
+import CurrentFocusView from "@/features/current-focus/CurrentFocusView.vue";
 
 const routes = [
   { path: "/", name: "Home", component: HomeView },

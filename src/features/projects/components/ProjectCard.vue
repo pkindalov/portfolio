@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from "vue";
-import Tag from "@/components/ui/Tag.vue";
+import Tag from "@/shared/components/ui/Tag.vue";
 import projectDefaultImg from "@/assets/images/projects_default.jpg";
 
 const props = defineProps({

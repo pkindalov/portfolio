@@ -1,6 +1,6 @@
 <script setup>
-import Navigation from "@/components/navigation/Navigation.vue";
-import Footer from "@/components/sections/footer/Footer.vue";
+import Navigation from "@/shared/components/layout/Navigation.vue";
+import Footer from "@/shared/components/layout/Footer.vue";
 </script>
 
 <template>

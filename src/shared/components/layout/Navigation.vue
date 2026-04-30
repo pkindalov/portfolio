@@ -1,7 +1,7 @@
 <script setup>
 import {ref, computed, onMounted, onUnmounted} from "vue";
 import {useRoute, useRouter} from "vue-router";
-import {useAuthStore} from "@/stores/auth";
+import {useAuthStore} from "@/features/admin/stores/auth";
 
 const route = useRoute();
 const router = useRouter();

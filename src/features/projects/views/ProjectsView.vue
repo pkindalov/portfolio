@@ -1,5 +1,5 @@
 <script setup>
-import Projects from "@/components/sections/projects/Projects.vue";
+import Projects from "@/features/projects/components/Projects.vue";
 </script>
 
 <template>

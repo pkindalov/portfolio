@@ -7,7 +7,7 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
 
-import { useProjectsStore } from "@/stores/projects"; // fallback uploader
+import { useProjectsStore } from "@/features/projects/stores/projects"; // fallback uploader
 
 // Props / emits
 const props = defineProps({

@@ -1,8 +1,8 @@
 <script setup>
-import ProjectCard from "@/components/sections/projects/ProjectCard.vue";
-import { useProjectsStore } from "@/stores/projects.js";
-import projectData from "@/data/projectData.js";
-import {stripPreCodeTagsKeepContent} from "@/utils/common.js";
+import ProjectCard from "@/features/projects/components/ProjectCard.vue";
+import { useProjectsStore } from "@/features/projects/stores/projects.js";
+import projectData from "@/features/projects/data/projectData.js";
+import {stripPreCodeTagsKeepContent} from "@/shared/utils/common.js";
 import { computed, onMounted } from "vue";
 const store = useProjectsStore();
 const featured = computed(() => {

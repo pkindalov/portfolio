@@ -1,6 +1,6 @@
 <script setup>
-import FocusItem from "@/components/sections/current-focus/FocusItem.vue";
-import {focuses} from "@/data/focuses.js";
+import FocusItem from "@/features/current-focus/components/FocusItem.vue";
+import {focuses} from "@/features/current-focus/data/focuses.js";
 
 </script>
 

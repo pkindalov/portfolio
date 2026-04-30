@@ -8,7 +8,7 @@ import '@fortawesome/fontawesome-free/css/all.css';
 // import '@fortawesome/fontawesome-free/js/all.js'
 import router from "./router";
 import { createPinia } from "pinia";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthStore } from "@/features/admin/stores/auth";
 
 async function bootstrap() {
   const app = createApp(App);

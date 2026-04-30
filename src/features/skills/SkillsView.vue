@@ -1,5 +1,5 @@
 <script setup>
-import Skills from "@/components/sections/skills/Skills.vue";
+import Skills from "@/features/skills/components/Skills.vue";
 </script>
 
 <template>

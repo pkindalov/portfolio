@@ -1,9 +1,9 @@
 <script setup>
 import {ref, onMounted, computed} from 'vue'
-import HobbyCard from "@/components/sections/beyond-code/HobbyCard.vue";
-import galleryData from "@/data/hobbiesData.js";
-import latestDeviantArt from "@/data/latestDeviantArt.js";
-import { cardsData, hobbyTitles, demoArtworks} from "@/data/hobbiesData.js";
+import HobbyCard from "@/features/beyond-code/components/HobbyCard.vue";
+import galleryData from "@/features/beyond-code/data/hobbiesData.js";
+import latestDeviantArt from "@/features/beyond-code/data/latestDeviantArt.js";
+import { cardsData, hobbyTitles, demoArtworks} from "@/features/beyond-code/data/hobbiesData.js";
 
 const modalTitle = ref(null);
 const galleryGrid = ref(null);

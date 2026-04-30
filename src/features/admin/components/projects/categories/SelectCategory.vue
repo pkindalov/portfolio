@@ -1,5 +1,5 @@
 <script setup>
-import {useCategoriesStore} from "@/stores/categories.js";
+import {useCategoriesStore} from "@/features/projects/stores/categories.js";
 import {onMounted, ref} from "vue";
 
 const store = useCategoriesStore();

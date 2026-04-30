@@ -1,6 +1,6 @@
 <script setup>
-import SkillCategory from "@/components/sections/skills/SkillCategory.vue";
-import skillCategories from "@/data/skillData.js";
+import SkillCategory from "@/features/skills/components/SkillCategory.vue";
+import skillCategories from "@/features/skills/data/skillData.js";
 </script>
 
 <template>

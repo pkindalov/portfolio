@@ -1,5 +1,5 @@
 <script setup>
-import CurrentFocus from "@/components/sections/current-focus/CurrentFocus.vue";
+import CurrentFocus from "@/features/current-focus/components/CurrentFocus.vue";
 </script>
 
 <template>
