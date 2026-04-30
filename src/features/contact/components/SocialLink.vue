@@ -17,11 +17,11 @@ defineProps({
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background-color: rgba(14, 165, 233, 0.1);
-  color: var(--primary-color);
+  color: #0369a1;
   transition: var(--transition);
 }
 

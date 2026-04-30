@@ -429,8 +429,9 @@ async function exitAdmin() {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: 30px;
-  height: 20px;
+  width: 48px;
+  height: 48px;
+  padding: 14px 9px;
   background: transparent;
   border: none;
   cursor: pointer;

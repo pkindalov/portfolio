@@ -3,7 +3,7 @@
   <footer class="footer">
     <div class="container">
       <p>&copy; 2025 Panayot Kindalov. All rights reserved.</p>
-      <router-link :to="{path: '/', hash: '#home'}" class="back-to-top">
+      <router-link :to="{path: '/', hash: '#home'}" class="back-to-top" aria-label="Back to top">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -38,8 +38,8 @@
   right: 2rem;
   top: 50%;
   transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   background-color: var(--primary-color);
   color: white;
   border-radius: 50%;
