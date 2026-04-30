@@ -1,5 +1,5 @@
 <script setup>
-import profileImg from "@/assets/images/me.jpeg";
+import profileImg from "@/assets/images/me.webp";
 import Stat from "@/features/about/components/Stat.vue";
 import aboutStats from "@/features/about/data/aboutStats.js";
 </script>

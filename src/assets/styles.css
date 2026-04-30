@@ -1,3 +1,12 @@
+@font-face {
+  font-family: "Fira Code Fallback";
+  src: local("Courier New");
+  size-adjust: 110%;
+  ascent-override: 80%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+}
+
 :root {
   --primary-color: #0ea5e9;
   --primary-dark: #0284c7;
@@ -17,7 +26,7 @@
   --border-radius: 0.5rem;
   --transition: all 0.3s ease;
   --container-width: 1200px;
-  --code-font: "Fira Code", monospace;
+  --code-font: "Fira Code", "Fira Code Fallback", monospace;
 }
 
 * {
