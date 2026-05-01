@@ -167,4 +167,25 @@ describe("Carousel — keyboard navigation", () => {
     expect(wrapper.find("img.project-image").attributes("src")).toBe("a.jpg"); // unchanged
     wrapper.unmount();
   });
+
+  it("mouseleave stops keyboard navigation", async () => {
+    const wrapper = mount(Carousel, { attachTo: document.body, props: { project: multi } });
+    await wrapper.find(".carousel").trigger("mouseenter");
+    await wrapper.find(".carousel").trigger("mouseleave");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    await nextTick();
+    expect(wrapper.find("img.project-image").attributes("src")).toBe("a.jpg"); // unchanged
+    wrapper.unmount();
+  });
+});
+
+// ─── Modal image correctness ──────────────────────────────────────────────────
+
+describe("Carousel — modal image after navigation", () => {
+  it("modal shows the image at the current index after navigation", async () => {
+    const wrapper = mount(Carousel, { props: { project: multi } });
+    await wrapper.find("button.right").trigger("click"); // navigate to b.jpg
+    await wrapper.find("img.project-image").trigger("click"); // open modal
+    expect(wrapper.find("img.modal-content").attributes("src")).toBe("b.jpg");
+  });
 });

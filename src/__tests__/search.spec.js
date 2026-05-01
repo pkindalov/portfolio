@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
+import { nextTick } from "vue";
 import Search from "@/shared/components/ui/Search.vue";
 
 const noop = vi.fn().mockResolvedValue([]);
@@ -107,5 +108,25 @@ describe("Search — behavior", () => {
     const [emittedPayload] = wrapper.emitted("search")[0];
     expect(emittedPayload.data).toEqual([]);
     expect(emittedPayload.keyword).toBe("fail");
+  });
+
+  it("non-Enter keydown does not trigger search", async () => {
+    const searchFn = vi.fn().mockResolvedValue([]);
+    const wrapper = mount(Search, { props: { search: searchFn } });
+    await wrapper.find("input").setValue("hello");
+    await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    expect(searchFn).not.toHaveBeenCalled();
+  });
+
+  it("button shows 'Searching…' and is disabled while loading", async () => {
+    let resolve;
+    const searchFn = vi.fn().mockImplementation(() => new Promise((r) => { resolve = r; }));
+    const wrapper = mount(Search, { props: { search: searchFn, buttonSearch: true } });
+    await wrapper.find("input").setValue("hello");
+    await wrapper.find("button").trigger("click");
+    expect(wrapper.find("button").text()).toBe("Searching…");
+    expect(wrapper.find("button").element.disabled).toBe(true);
+    resolve([]);
   });
 });

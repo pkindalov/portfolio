@@ -59,4 +59,24 @@ describe("App.vue — layout structure", () => {
     expect(firstChild.tagName).toBe("A");
     expect(firstChild.classList.contains("skip-link")).toBe(true);
   });
+
+  it("skip link href target matches the main element id", () => {
+    const wrapper = mountApp();
+    const href = wrapper.find("a.skip-link").attributes("href");
+    const mainId = wrapper.find("main").attributes("id");
+    expect(href).toBe(`#${mainId}`);
+  });
+
+  it("renders exactly one main element", () => {
+    const wrapper = mountApp();
+    expect(wrapper.findAll("main")).toHaveLength(1);
+  });
+
+  it("DOM order is skip-link, nav, main, footer", () => {
+    const wrapper = mountApp();
+    const tags = Array.from(wrapper.element.children).map((el) =>
+      el.tagName.toLowerCase()
+    );
+    expect(tags).toEqual(["a", "nav", "main", "footer"]);
+  });
 });

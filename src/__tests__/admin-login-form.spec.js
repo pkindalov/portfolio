@@ -166,3 +166,18 @@ describe("AdminLoginForm — loading state", () => {
     expect(wrapper.find("button[type='submit']").element.disabled).toBe(false);
   });
 });
+
+// ─── Failed login UX ─────────────────────────────────────────────────────────
+
+describe("AdminLoginForm — failed login UX", () => {
+  it("retains form field values after a failed login so the user can correct and retry", async () => {
+    mockAuth.signIn.mockRejectedValue(new Error("Invalid credentials"));
+    const wrapper = mountForm();
+    await wrapper.find("input#email").setValue("test@example.com");
+    await wrapper.find("input#password").setValue("wrongpass");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.find("input#email").element.value).toBe("test@example.com");
+    expect(wrapper.find("input#password").element.value).toBe("wrongpass");
+  });
+});

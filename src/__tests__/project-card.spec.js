@@ -111,3 +111,12 @@ describe("ProjectCard — description truncation", () => {
     expect(wrapper.find(".preview-text").text()).toBe("Plain text");
   });
 });
+
+// ─── Fallback image ───────────────────────────────────────────────────────────
+
+describe("ProjectCard — fallback image", () => {
+  it("uses the default image when img prop is not provided", () => {
+    const wrapper = mountCard({ ...base, img: undefined });
+    expect(wrapper.find("img").attributes("src")).toBe("default.webp");
+  });
+});

@@ -49,6 +49,15 @@ describe("Switch — modelValue binding", () => {
   });
 });
 
+describe("Switch — reactive update", () => {
+  it("checkbox updates when modelValue prop changes after mount", async () => {
+    const wrapper = mountSwitch({ modelValue: false });
+    expect(wrapper.find("input").element.checked).toBe(false);
+    await wrapper.setProps({ modelValue: true });
+    expect(wrapper.find("input").element.checked).toBe(true);
+  });
+});
+
 describe("Switch — emit", () => {
   it("emits update:modelValue with true when checked", async () => {
     const wrapper = mountSwitch({ modelValue: false });

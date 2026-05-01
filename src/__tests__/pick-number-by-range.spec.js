@@ -74,3 +74,12 @@ describe("PickNumberByRange — emit", () => {
     expect(Number(emitted[0][0])).toBe(4);
   });
 });
+
+// ─── Props passthrough ────────────────────────────────────────────────────────
+
+describe("PickNumberByRange — props passthrough", () => {
+  it("applies the id prop to the select element", () => {
+    const wrapper = mountPicker({ start: 1, end: 5, id: "year-picker" });
+    expect(wrapper.find("select").attributes("id")).toBe("year-picker");
+  });
+});

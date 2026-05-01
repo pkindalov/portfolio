@@ -104,6 +104,31 @@ describe("ContactForm — validation", () => {
     expect(wrapper.find("input#name").classes()).toContain("error-input");
   });
 
+  it("removes error-input class when field is corrected", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("input#name").setValue("A");
+    await wrapper.find("input#name").trigger("blur");
+    expect(wrapper.find("input#name").classes()).toContain("error-input");
+
+    await wrapper.find("input#name").setValue("Panayot");
+    await wrapper.find("input#name").trigger("blur");
+    expect(wrapper.find("input#name").classes()).not.toContain("error-input");
+  });
+
+  it("shows error when subject is too short (< 3 chars)", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("input#subject").setValue("Hi");
+    await wrapper.find("input#subject").trigger("blur");
+    expect(wrapper.text()).toContain("at least 3 characters");
+  });
+
+  it("shows error when message is too short (< 10 chars)", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("textarea#message").setValue("Short");
+    await wrapper.find("textarea#message").trigger("blur");
+    expect(wrapper.text()).toContain("at least 10 characters");
+  });
+
   it("enables submit button when all fields are valid", async () => {
     const wrapper = mountForm();
     await fillValidForm(wrapper);

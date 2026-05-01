@@ -66,4 +66,10 @@ describe("Tag — with `to` prop", () => {
     const wrapper = mountTag({ to: { path: "/projects", query: { tag: "Vue" } } });
     expect(wrapper.find("a.tag").exists()).toBe(true);
   });
+
+  it("object `to` prop resolves to the correct href", async () => {
+    await router.isReady();
+    const wrapper = mountTag({ to: { path: "/projects", query: { tag: "Vue" } } });
+    expect(wrapper.find("a.tag").attributes("href")).toBe("/projects?tag=Vue");
+  });
 });

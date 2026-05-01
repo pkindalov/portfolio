@@ -36,4 +36,14 @@ describe("FormField — structure", () => {
     expect(wrapper.find("input").exists()).toBe(true);
     expect(wrapper.find("small.hint").exists()).toBe(true);
   });
+
+  it("label appears before slot content in the DOM", () => {
+    const wrapper = mountField(
+      { id: "name", label: "Name" },
+      { default: "<input id='name' />" }
+    );
+    const children = Array.from(wrapper.find(".form-group").element.children);
+    expect(children[0].tagName.toLowerCase()).toBe("label");
+    expect(children[1].tagName.toLowerCase()).toBe("input");
+  });
 });

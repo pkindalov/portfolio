@@ -154,3 +154,23 @@ describe("Lightbox — zoom controls", () => {
     expect(zoomIn.element.disabled).toBe(false);
   });
 });
+
+// ─── Body scroll ─────────────────────────────────────────────────────────────
+
+describe("Lightbox — body scroll", () => {
+  it("locks body scroll when opened", () => {
+    mount(Lightbox, { props: { modelValue: true, images } });
+    expect(document.body.style.overflow).toBe("hidden");
+  });
+});
+
+// ─── Next wrap ───────────────────────────────────────────────────────────────
+
+describe("Lightbox — next wraps", () => {
+  it("next button wraps from the last image back to the first", async () => {
+    const wrapper = mount(Lightbox, { props: { modelValue: true, images, startIndex: 2 } });
+    const navBtns = wrapper.findAll("button.nav");
+    await navBtns[1].trigger("click"); // next from index 2 → wraps to 0
+    expect(wrapper.find(".counter").text()).toBe("1 / 3");
+  });
+});
