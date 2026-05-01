@@ -258,4 +258,68 @@ describe("unsubscribe", () => {
 
     expect(removeFn).toHaveBeenCalled();
   });
+
+  it("is a no-op when _subscription is null", () => {
+    const store = useAuthStore();
+    store._subscription = null;
+    expect(() => store.unsubscribe()).not.toThrow();
+  });
+
+  it("cancels _pendingNullCheckId timer if one is pending", () => {
+    vi.useFakeTimers();
+    const store = useAuthStore();
+    store._pendingNullCheckId = setTimeout(() => {}, 10000);
+    store._subscription = { unsubscribe: vi.fn() };
+
+    store.unsubscribe();
+
+    expect(store._pendingNullCheckId).toBeNull();
+    vi.useRealTimers();
+  });
+});
+
+// ─── _applySession ─────────────────────────────────────────────────────────
+
+describe("_applySession", () => {
+  it("clears session, user, profile and isAdmin when called with null", () => {
+    const store = useAuthStore();
+    store.profile = MOCK_PROFILE;
+    store.isAdmin = true;
+
+    store._applySession(null);
+
+    expect(store.session).toBeNull();
+    expect(store.user).toBeNull();
+    expect(store.profile).toBeNull();
+    expect(store.isAdmin).toBe(false);
+  });
+});
+
+// ─── init edge cases ────────────────────────────────────────────────────────
+
+describe("init — edge cases", () => {
+  it("sets initialized to true even when getSession throws", async () => {
+    mockAuthGetSession.mockRejectedValue(new Error("network error"));
+
+    const store = useAuthStore();
+    await store.init();
+
+    expect(store.initialized).toBe(true);
+    expect(store.session).toBeNull();
+  });
+});
+
+// ─── fetchProfile edge cases ────────────────────────────────────────────────
+
+describe("fetchProfile — edge cases", () => {
+  it("preserves existing profile on supabase error", async () => {
+    const store = useAuthStore();
+    store.user = { id: "user-1" };
+    store.profile = MOCK_PROFILE;
+    mockMaybeSingle.mockResolvedValue({ data: null, error: new Error("db error") });
+
+    await store.fetchProfile();
+
+    expect(store.profile).toEqual(MOCK_PROFILE);
+  });
 });

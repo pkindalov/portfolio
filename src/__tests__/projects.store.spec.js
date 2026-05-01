@@ -245,3 +245,97 @@ describe("deleteProject — invalid input guard", () => {
     expect(result).toEqual({ ok: false, message: "Invalid project" });
   });
 });
+
+// ─── computedSlug edge cases ───────────────────────────────────────────────
+
+describe("computedSlug — edge cases", () => {
+  it("returns empty string when both title and slug are empty", () => {
+    const store = useProjectsStore();
+    store.title = "";
+    store.slug = "";
+    expect(store.computedSlug).toBe("");
+  });
+
+  it("returns a truthy timestamp fallback when title contains only special characters", () => {
+    const store = useProjectsStore();
+    store.title = "--- !!!";
+    store.slug = "";
+    // All chars are stripped by slugify, so it falls back to Date.now().toString(36)
+    expect(store.computedSlug).toBeTruthy();
+    expect(store.computedSlug).not.toBe("--- !!!");
+  });
+});
+
+// ─── validateField boundary values ────────────────────────────────────────
+
+describe("validateField — boundary values", () => {
+  it("no description error at exactly 10 chars", () => {
+    const store = useProjectsStore();
+    store.description = "1234567890";
+    store.validateField("description");
+    expect(store.errors.description).toBe("");
+  });
+
+  it("no tags error for exactly 10 tags", () => {
+    const store = useProjectsStore();
+    store.tagsInput = "a,b,c,d,e,f,g,h,i,j";
+    store.validateField("tagsInput");
+    expect(store.errors.tagsInput).toBe("");
+  });
+
+  it("no error for exactly 8 images", () => {
+    const store = useProjectsStore();
+    store.imageFiles = Array.from({ length: 8 }, (_, i) =>
+      makeFile(`img${i}.jpg`, "image/jpeg", 100)
+    );
+    store.validateField("imageFiles");
+    expect(store.errors.imageFiles).toBe("");
+  });
+
+  it("no slug error for valid slug containing numbers and hyphens", () => {
+    const store = useProjectsStore();
+    store.slug = "my-project-123";
+    store.validateField("slug");
+    expect(store.errors.slug).toBe("");
+  });
+});
+
+// ─── pendingUploads — null guards ─────────────────────────────────────────
+
+describe("addPendingUpload / removePendingUpload — null guards", () => {
+  it("addPendingUpload with null is a no-op", () => {
+    const store = useProjectsStore();
+    store.addPendingUpload(null);
+    expect(store.pendingUploads).toHaveLength(0);
+  });
+
+  it("removePendingUpload with null does not throw and leaves list unchanged", () => {
+    const store = useProjectsStore();
+    store.addPendingUpload("some/path");
+    store.removePendingUpload(null);
+    expect(store.pendingUploads).toHaveLength(1);
+  });
+});
+
+// ─── validateAll ──────────────────────────────────────────────────────────
+
+describe("validateAll", () => {
+  it("returns false and populates errors when fields are invalid", () => {
+    const store = useProjectsStore();
+    const result = store.validateAll();
+    expect(result).toBe(false);
+    expect(store.errors.title).toMatch(/3 characters/);
+    expect(store.errors.description).toMatch(/10 characters/);
+  });
+
+  it("returns true when all required fields are valid", () => {
+    const store = useProjectsStore();
+    store.title = "Valid Title";
+    store.description = "This is a valid description with enough text.";
+    store.slug = "";
+    store.tagsInput = "vue,js";
+    store.coverFile = null;
+    store.imageFiles = [];
+    expect(store.validateAll()).toBe(true);
+  });
+});

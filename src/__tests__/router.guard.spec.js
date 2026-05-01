@@ -74,4 +74,10 @@ describe("router guard — requiresAdmin routes", () => {
     const next = await runGuard(publicRoute, { user: { id: "u1" }, isAdmin: true });
     expect(next).toHaveBeenCalledWith();
   });
+
+  it("calls next() with no args when route has no meta property at all", async () => {
+    const noMetaRoute = { fullPath: "/no-meta-route" };
+    const next = await runGuard(noMetaRoute, { user: null, isAdmin: false });
+    expect(next).toHaveBeenCalledWith();
+  });
 });

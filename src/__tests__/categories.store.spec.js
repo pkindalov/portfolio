@@ -197,4 +197,84 @@ describe("getAllCategories", () => {
     expect(store.categories).toEqual(all);
     expect(result.data).toEqual(all);
   });
+
+  it("sets error and returns error object on failure", async () => {
+    supabase.from.mockReturnValue(makeChain({ data: null, error: new Error("db error") }));
+
+    const store = useCategoriesStore();
+    const result = await store.getAllCategories();
+
+    expect(result.error).toBe("db error");
+    expect(store.error).toBe("db error");
+    expect(store.loading).toBe(false);
+  });
+});
+
+// ─── update ───────────────────────────────────────────────────────────────
+
+describe("update", () => {
+  it("calls supabase update and refreshes the list", async () => {
+    const updated = { id: 1, name: "Updated Name", description: "Updated desc" };
+    supabase.from
+      .mockReturnValueOnce(makeChain({ data: updated, error: null }))
+      .mockReturnValue(makeChain({ data: [updated], error: null, count: 1 }));
+
+    const store = useCategoriesStore();
+    const result = await store.update({ id: 1, name: "Updated Name", description: "Updated desc" });
+
+    expect(result.data).toEqual(updated);
+    expect(store.categories).toEqual([updated]);
+  });
+
+  it("returns error object on failure", async () => {
+    supabase.from.mockReturnValue(makeChain({ data: null, error: new Error("not found") }));
+
+    const store = useCategoriesStore();
+    const result = await store.update({ id: 99, name: "Ghost", description: "" });
+
+    expect(result.error).toBe("not found");
+    expect(store.error).toBe("not found");
+  });
+});
+
+// ─── remove — delete operation fails ─────────────────────────────────────
+
+describe("remove — delete operation fails", () => {
+  it("returns error when the delete call itself fails", async () => {
+    supabase.from
+      .mockReturnValueOnce(makeChain({ data: [], error: null })) // refs check passes
+      .mockReturnValue(makeChain({ data: null, error: new Error("delete failed") }));
+
+    const store = useCategoriesStore();
+    const result = await store.remove(5);
+
+    expect(result.error).toBe("delete failed");
+    expect(store.error).toBe("delete failed");
+  });
+});
+
+// ─── goToPage / setPerPage ────────────────────────────────────────────────
+
+describe("goToPage", () => {
+  it("fetches the given page and updates page state", async () => {
+    supabase.from.mockReturnValue(makeChain({ data: [], error: null, count: 0 }));
+
+    const store = useCategoriesStore();
+    await store.goToPage(3);
+
+    expect(store.page).toBe(3);
+  });
+});
+
+describe("setPerPage", () => {
+  it("resets to page 1 and uses the new perPage value", async () => {
+    supabase.from.mockReturnValue(makeChain({ data: [], error: null, count: 0 }));
+
+    const store = useCategoriesStore();
+    store.page = 5;
+    await store.setPerPage(25);
+
+    expect(store.page).toBe(1);
+    expect(store.perPage).toBe(25);
+  });
 });
