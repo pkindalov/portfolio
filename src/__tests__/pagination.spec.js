@@ -115,4 +115,20 @@ describe("Pagination — edge cases", () => {
     await nextBtn(wrapper).trigger("click");
     expect(wrapper.emitted("change")).toBeFalsy();
   });
+
+  it("single page: both Prev and Next are disabled simultaneously", () => {
+    const wrapper = mountPagination({ page: 1, totalPages: 1 });
+    expect(prevBtn(wrapper).element.disabled).toBe(true);
+    expect(nextBtn(wrapper).element.disabled).toBe(true);
+  });
+
+  it("floors a non-integer page prop and marks the correct page active", () => {
+    const wrapper = mountPagination({ page: 2.9, totalPages: 5 });
+    expect(wrapper.find("button.active").text()).toBe("2");
+  });
+
+  it("showPageText displays the clamped page number when page prop is 0", () => {
+    const wrapper = mountPagination({ page: 0, totalPages: 3, showPageText: true });
+    expect(wrapper.find("span").text()).toBe("Page 1 of 3");
+  });
 });

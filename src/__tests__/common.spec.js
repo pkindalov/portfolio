@@ -29,4 +29,23 @@ describe("stripPreCodeTagsKeepContent", () => {
   it("handles plain text with no tags", () => {
     expect(stripPreCodeTagsKeepContent("just text")).toBe("just text");
   });
+
+  it("strips multiple <pre> blocks in one string", () => {
+    expect(stripPreCodeTagsKeepContent("<pre>first</pre> and <pre>second</pre>")).toBe("first and second");
+  });
+
+  it("is case-insensitive — strips <PRE> and <Code>", () => {
+    expect(stripPreCodeTagsKeepContent("<PRE>upper</PRE>")).toBe("upper");
+    expect(stripPreCodeTagsKeepContent("<Code>mixed</Code>")).toBe("mixed");
+  });
+
+  it("does NOT strip tags that merely start with 'pre' (e.g. <preview>)", () => {
+    expect(stripPreCodeTagsKeepContent("<preview>keep</preview>")).toBe("<preview>keep</preview>");
+  });
+
+  it("strips inline <code> inside other HTML and leaves surrounding tags", () => {
+    expect(stripPreCodeTagsKeepContent("<p>text <code>snippet</code> end</p>")).toBe(
+      "<p>text snippet end</p>"
+    );
+  });
 });

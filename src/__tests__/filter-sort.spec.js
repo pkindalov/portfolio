@@ -138,3 +138,40 @@ describe("FilterSort — reacts to initialFilters prop changes", () => {
     expect(sortSel.element.value).toBe("title_desc");
   });
 });
+
+// ─── edge cases ───────────────────────────────────────────────────────────
+
+describe("FilterSort — edge cases", () => {
+  it("renders only the 'All' option when availableTags is empty", () => {
+    const wrapper = mountFilterSort({ availableTags: [] });
+    const tagOptions = wrapper.findAll("select")[0].findAll("option");
+    expect(tagOptions).toHaveLength(1);
+    expect(tagOptions[0].element.value).toBe("all");
+  });
+
+  it("renders only the 'All' option when availableYears is empty", () => {
+    const wrapper = mountFilterSort({ availableYears: [] });
+    const yearOptions = wrapper.findAll("select")[1].findAll("option");
+    expect(yearOptions).toHaveLength(1);
+    expect(yearOptions[0].element.value).toBe("all");
+  });
+
+  it("falls back to 'all' when initialFilters fields are null", () => {
+    const wrapper = mountFilterSort({
+      initialFilters: { tag: null, year: null, sortKey: null },
+    });
+    const [tagSel, yearSel, sortSel] = wrapper.findAll("select");
+    expect(tagSel.element.value).toBe("all");
+    expect(yearSel.element.value).toBe("all");
+    expect(sortSel.element.value).toBe("created_desc");
+  });
+
+  it("accumulated payload reflects all current selections", async () => {
+    const wrapper = mountFilterSort();
+    await wrapper.findAll("select")[0].setValue("vue");
+    await wrapper.findAll("select")[1].setValue("2023");
+    const emits = wrapper.emitted("change") ?? [];
+    const lastPayload = emits[emits.length - 1][0];
+    expect(lastPayload).toEqual({ tag: "vue", year: "2023", sortKey: "created_desc" });
+  });
+});

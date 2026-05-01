@@ -41,6 +41,13 @@ describe("ContactForm — name validation", () => {
     expect(wrapper.find("small.error").text()).toMatch(/required/i);
   });
 
+  it("shows required error for whitespace-only input", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#name").setValue("   ");
+    await wrapper.find("#name").trigger("blur");
+    expect(wrapper.find("small.error").text()).toMatch(/required/i);
+  });
+
   it("shows min-length error when name is 1 character", async () => {
     const wrapper = mountForm();
     await wrapper.find("#name").setValue("A");
@@ -50,6 +57,23 @@ describe("ContactForm — name validation", () => {
 
   it("clears error when name is valid", async () => {
     const wrapper = mountForm();
+    await wrapper.find("#name").setValue("Alice");
+    await wrapper.find("#name").trigger("blur");
+    expect(wrapper.find("small.error").exists()).toBe(false);
+  });
+
+  it("accepts name at exactly the minimum length (2 chars)", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#name").setValue("Al");
+    await wrapper.find("#name").trigger("blur");
+    expect(wrapper.find("small.error").exists()).toBe(false);
+  });
+
+  it("clears error after correcting an invalid value", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#name").setValue("A");
+    await wrapper.find("#name").trigger("blur");
+    expect(wrapper.find("small.error").exists()).toBe(true);
     await wrapper.find("#name").setValue("Alice");
     await wrapper.find("#name").trigger("blur");
     expect(wrapper.find("small.error").exists()).toBe(false);
@@ -65,9 +89,23 @@ describe("ContactForm — email validation", () => {
     expect(wrapper.find("small.error").text()).toMatch(/required/i);
   });
 
+  it("shows required error for whitespace-only input", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#email").setValue("   ");
+    await wrapper.find("#email").trigger("blur");
+    expect(wrapper.find("small.error").text()).toMatch(/required/i);
+  });
+
   it("shows format error for invalid email", async () => {
     const wrapper = mountForm();
     await wrapper.find("#email").setValue("not-an-email");
+    await wrapper.find("#email").trigger("blur");
+    expect(wrapper.find("small.error").text()).toMatch(/valid email/i);
+  });
+
+  it("shows format error when domain has no dot (e.g. user@example)", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#email").setValue("user@example");
     await wrapper.find("#email").trigger("blur");
     expect(wrapper.find("small.error").text()).toMatch(/valid email/i);
   });
@@ -85,6 +123,13 @@ describe("ContactForm — email validation", () => {
 describe("ContactForm — subject validation", () => {
   it("shows required error on blur when empty", async () => {
     const wrapper = mountForm();
+    await wrapper.find("#subject").trigger("blur");
+    expect(wrapper.find("small.error").text()).toMatch(/required/i);
+  });
+
+  it("shows required error for whitespace-only input", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#subject").setValue("   ");
     await wrapper.find("#subject").trigger("blur");
     expect(wrapper.find("small.error").text()).toMatch(/required/i);
   });
@@ -109,6 +154,13 @@ describe("ContactForm — subject validation", () => {
 describe("ContactForm — message validation", () => {
   it("shows required error on blur when empty", async () => {
     const wrapper = mountForm();
+    await wrapper.find("#message").trigger("blur");
+    expect(wrapper.find("small.error").text()).toMatch(/required/i);
+  });
+
+  it("shows required error for whitespace-only input", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#message").setValue("   ");
     await wrapper.find("#message").trigger("blur");
     expect(wrapper.find("small.error").text()).toMatch(/required/i);
   });
