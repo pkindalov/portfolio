@@ -196,6 +196,14 @@ describe("AdminCreateCategoryForm — edit flow", () => {
     expect(editInputs.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("clicking Edit pre-populates inputs with the existing category name", async () => {
+    mockCategoriesStore.categories = sampleCategories;
+    const wrapper = await mountForm();
+    const editBtn = wrapper.findAll("button.small").find((b) => b.text() === "Edit");
+    await editBtn.trigger("click");
+    expect(wrapper.findAll("input.edit-input")[0].element.value).toBe("Web Dev");
+  });
+
   it("Cancel edit button hides the edit inputs", async () => {
     mockCategoriesStore.categories = sampleCategories;
     const wrapper = await mountForm();
@@ -205,6 +213,19 @@ describe("AdminCreateCategoryForm — edit flow", () => {
     const cancelBtn = wrapper.findAll("button").find((b) => b.text() === "Cancel");
     await cancelBtn.trigger("click");
     expect(wrapper.findAll("input.edit-input").length).toBe(0);
+  });
+
+  it("shows row error when update returns an error", async () => {
+    mockUpdate.mockResolvedValue({ data: null, error: { message: "Conflict" } });
+    mockCategoriesStore.categories = sampleCategories;
+    const wrapper = await mountForm();
+    const editBtn = wrapper.findAll("button.small").find((b) => b.text() === "Edit");
+    await editBtn.trigger("click");
+    const saveBtn = wrapper.findAll("button.small").find((b) => b.text() === "Save");
+    await saveBtn.trigger("click");
+    await flushPromises();
+    expect(wrapper.find(".row-error").exists()).toBe(true);
+    expect(wrapper.find(".row-error").text()).toContain("Conflict");
   });
 
   it("Save button calls categoriesStore.update", async () => {

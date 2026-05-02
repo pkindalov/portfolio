@@ -155,14 +155,20 @@ describe("Projects — sort", () => {
     expect(cardTitles(wrapper)[0]).toBe("Alpha");
   });
 
-  it("title_desc puts Gamma last on page 1 among first 3 alphabetically-reversed titles", async () => {
+  it("title_desc puts Gamma first on page 1 (alphabetically last = desc-sorted first)", async () => {
     const wrapper = await mountProjects();
     await sortSelect(wrapper).setValue("title_desc");
     await nextTick();
-    // sorted desc: Python > Node > Gamma > Epsilon > Delta > Beta > Alpha
-    // page 1 first 3 (FeatB=Python, FeatA=Node, Gamma)
-    const titles = cardTitles(wrapper);
-    expect(titles.length).toBe(3);
+    // sorted desc: Gamma > FeatB > FeatA > Epsilon > Delta > Beta > Alpha
+    expect(cardTitles(wrapper)[0]).toBe("Gamma");
+  });
+
+  it("created_asc puts oldest project first", async () => {
+    const wrapper = await mountProjects();
+    await sortSelect(wrapper).setValue("created_asc");
+    await nextTick();
+    // oldest year first: FeatB(2017), FeatA(2018), Epsilon(2019)
+    expect(cardTitles(wrapper)[0]).toBe("FeatB");
   });
 });
 

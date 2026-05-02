@@ -134,6 +134,13 @@ describe("ProjectDetail — loaded", () => {
   });
 });
 
+  it("renders no tags when project.tags is empty", async () => {
+    mockProjectsStore.project = { ...sampleProject, tags: [] };
+    const wrapper = await mountDetail();
+    expect(wrapper.text()).not.toContain("Vue");
+    expect(wrapper.text()).not.toContain("Node");
+  });
+
 // ─── Loading state ────────────────────────────────────────────────────────────
 
 describe("ProjectDetail — loading", () => {

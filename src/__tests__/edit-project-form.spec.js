@@ -204,6 +204,19 @@ describe("EditProjectForm — mark-for-delete modal", () => {
   });
 });
 
+  it("confirming mark-for-delete shows 'Marked for deletion' for the cover", async () => {
+    mockSingle.mockResolvedValueOnce({ data: sampleProject, error: null });
+    const wrapper = await mountForm();
+    await flushPromises();
+    await wrapper.find("button.outline-button").trigger("click"); // "Remove cover"
+    const yesBtn = wrapper.findAll(".modal-actions button").find((b) =>
+      b.text().includes("Yes")
+    );
+    await yesBtn.trigger("click");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Marked for deletion");
+  });
+
 // ─── Cancel navigation ────────────────────────────────────────────────────────
 
 describe("EditProjectForm — cancel", () => {

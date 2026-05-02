@@ -186,6 +186,18 @@ describe("CreateProjectForm — validation", () => {
     await wrapper.find("input#title").trigger("blur");
     expect(mockValidateField).toHaveBeenCalledWith("title");
   });
+
+  it("calls store.validateField('slug') on slug blur", async () => {
+    const wrapper = await mountForm();
+    await wrapper.find("input#slug").trigger("blur");
+    expect(mockValidateField).toHaveBeenCalledWith("slug");
+  });
+
+  it("calls store.validateField('tagsInput') on tags blur", async () => {
+    const wrapper = await mountForm();
+    await wrapper.find("input#tags").trigger("blur");
+    expect(mockValidateField).toHaveBeenCalledWith("tagsInput");
+  });
 });
 
 // ─── Create submit ────────────────────────────────────────────────────────────

@@ -134,6 +134,16 @@ describe("AdminDashboardProjects — project cards", () => {
   });
 });
 
+  it("shows 'Deleting…' and disables the delete button when deletingProjectId matches", async () => {
+    mockProjectsStore.projects = sampleProjects;
+    mockProjectsStore.deletingProjectId = 1;
+    const wrapper = await mountDashboard();
+    const firstCard = wrapper.findAll(".project-card-admin")[0];
+    expect(firstCard.text()).toContain("Deleting…");
+    const deleteBtn = firstCard.findAll(".card-actions button")[1];
+    expect(deleteBtn.element.disabled).toBe(true);
+  });
+
 // ─── Navigation ───────────────────────────────────────────────────────────────
 
 describe("AdminDashboardProjects — navigation", () => {
