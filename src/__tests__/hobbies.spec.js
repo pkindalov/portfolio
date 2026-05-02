@@ -1,0 +1,100 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mount } from "@vue/test-utils";
+import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
+
+vi.mock("@/features/beyond-code/data/hobbiesData.js", () => ({
+  default: { "digital-art": [], gaming: [] },
+  cardsData: [
+    {
+      key: "digital-art",
+      title: "Digital Art",
+      description: "I create digital art.",
+      img: "art.jpg",
+      skill: "Intermediate",
+      started: 2020,
+      tags: ["Design"],
+      achievements: [],
+      gallery: 3,
+      links: [],
+    },
+    {
+      key: "gaming",
+      title: "Gaming",
+      description: "I play games.",
+      img: "game.jpg",
+      skill: "Advanced",
+      started: 2015,
+      tags: ["Fun"],
+      achievements: [],
+      gallery: 0,
+      links: [],
+    },
+  ],
+  hobbyTitles: { "digital-art": "Digital Art", gaming: "Gaming" },
+  demoArtworks: [],
+}));
+
+vi.mock("@/features/beyond-code/data/latestDeviantArt.js", () => ({
+  default: [],
+}));
+
+const mockObserve = vi.fn();
+class MockIntersectionObserver {
+  constructor() {
+    this.observe = mockObserve;
+    this.unobserve = vi.fn();
+    this.disconnect = vi.fn();
+  }
+}
+global.IntersectionObserver = MockIntersectionObserver;
+
+beforeEach(() => {
+  mockObserve.mockClear();
+});
+
+describe("Hobbies — rendering", () => {
+  it("renders the hobbies grid container", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.find(".hobbies-grid").exists()).toBe(true);
+  });
+
+  it("renders the hardcoded Digital Art Creation card", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.text()).toContain("Digital Art Creation");
+  });
+
+  it("renders non-digital-art cards from cardsDataFiltered", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.text()).toContain("Gaming");
+  });
+
+  it("renders the gallery modal element", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.find("#gallery-modal").exists()).toBe(true);
+  });
+
+  it("renders the image modal element", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.find("#image-modal").exists()).toBe(true);
+  });
+
+  it("renders the deviantart modal element", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.find("#deviantart-modal").exists()).toBe(true);
+  });
+});
+
+describe("Hobbies — computed", () => {
+  it("digitalArtHobby description is passed to the Digital Art HobbyCard", () => {
+    const wrapper = mount(Hobbies);
+    expect(wrapper.text()).toContain("I create digital art.");
+  });
+
+  it("cardsDataFiltered excludes the digital-art card from the v-for list", () => {
+    const wrapper = mount(Hobbies);
+    // digital-art appears only once (hardcoded), Gaming appears once (from filtered)
+    const allText = wrapper.text();
+    const digitalArtMatches = (allText.match(/Digital Art Creation/g) || []).length;
+    expect(digitalArtMatches).toBe(1);
+  });
+});
