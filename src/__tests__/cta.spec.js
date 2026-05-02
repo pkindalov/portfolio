@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mount } from "@vue/test-utils";
+import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import Cta from "@/features/beyond-code/components/Cta.vue";
 
@@ -33,5 +33,13 @@ describe("Cta — rendering", () => {
   it("links to /contact", () => {
     const wrapper = mountCta();
     expect(wrapper.find("a").attributes("href")).toBe("/contact");
+  });
+
+  it("clicking 'Get In Touch' navigates to /contact", async () => {
+    await router.isReady();
+    const wrapper = mountCta();
+    await wrapper.find("a").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/contact");
   });
 });

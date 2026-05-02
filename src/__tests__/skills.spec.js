@@ -49,4 +49,11 @@ describe("Skills — rendering", () => {
     expect(names).toContain("JavaScript");
     expect(names).toContain("Git");
   });
+
+  it("renders progress bars whose widths match the skill percentages in the data", () => {
+    const wrapper = mount(Skills);
+    const styles = wrapper.findAll(".skill-progress").map((el) => el.attributes("style"));
+    expect(styles.some((s) => s.includes("width: 90%"))).toBe(true);
+    expect(styles.some((s) => s.includes("width: 85%"))).toBe(true);
+  });
 });

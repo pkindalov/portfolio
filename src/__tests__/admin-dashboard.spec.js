@@ -175,4 +175,28 @@ describe("AdminDashboard — refresh", () => {
     resolveCount({ data: null, error: null, count: 5 });
     await flushPromises();
   });
+
+  it("shows 'Loading' text in the projects-count while fetching", async () => {
+    let resolveCount;
+    mockLimit.mockReturnValue(new Promise((res) => { resolveCount = res; }));
+    await router.push("/admin/dashboard");
+    await router.isReady();
+    const wrapper = mount(AdminDashboard, { global: { plugins: [router] } });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".projects-count").text()).toContain("Loading");
+    resolveCount({ data: null, error: null, count: 5 });
+    await flushPromises();
+  });
+});
+
+// ─── Visibility ───────────────────────────────────────────────────────────────
+
+describe("AdminDashboard — visibility", () => {
+  it("re-fetches count when the document becomes visible", async () => {
+    const wrapper = await mountDashboard();
+    const callsBefore = mockLimit.mock.calls.length;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flushPromises();
+    expect(mockLimit.mock.calls.length).toBeGreaterThan(callsBefore);
+  });
 });

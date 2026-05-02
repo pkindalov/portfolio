@@ -83,3 +83,24 @@ describe("FocusItem — milestones", () => {
     expect(wrapper.find(".milestone.active").text()).toMatch(/^→/);
   });
 });
+
+describe("FocusItem — progress boundary values", () => {
+  it("sets progress bar width to 0% when progressNumPercent is 0", () => {
+    const wrapper = mount(FocusItem, { props: { ...base, progressNumPercent: 0 } });
+    expect(wrapper.find(".progress-bar-fill").attributes("style")).toContain("width: 0%");
+    expect(wrapper.find(".progress-percent").text()).toBe("0%");
+  });
+
+  it("sets progress bar width to 100% when progressNumPercent is 100", () => {
+    const wrapper = mount(FocusItem, { props: { ...base, progressNumPercent: 100 } });
+    expect(wrapper.find(".progress-bar-fill").attributes("style")).toContain("width: 100%");
+    expect(wrapper.find(".progress-percent").text()).toBe("100%");
+  });
+
+  it("updates progress bar and percent text when progressNumPercent prop changes reactively", async () => {
+    const wrapper = mountItem();
+    await wrapper.setProps({ progressNumPercent: 90 });
+    expect(wrapper.find(".progress-bar-fill").attributes("style")).toContain("width: 90%");
+    expect(wrapper.find(".progress-percent").text()).toBe("90%");
+  });
+});

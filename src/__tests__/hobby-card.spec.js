@@ -93,6 +93,27 @@ describe("HobbyCard — achievements", () => {
     });
     expect(wrapper.find(".achievement-date").exists()).toBe(false);
   });
+
+  it("renders all achievement items when multiple achievements are given", () => {
+    const wrapper = mountCard({
+      ...base,
+      achievements: [
+        { title: "First", date: "2022" },
+        { title: "Second", date: "2023" },
+        { title: "Third" },
+      ],
+    });
+    expect(wrapper.findAll(".achievement-item").length).toBe(3);
+  });
+
+  it("renders custom achievements slot in place of the default list", () => {
+    const wrapper = mount(HobbyCard, {
+      props: base,
+      slots: { achievements: "<div class='custom-achievements'>Custom</div>" },
+    });
+    expect(wrapper.find(".custom-achievements").exists()).toBe(true);
+    expect(wrapper.find(".achievement-item").exists()).toBe(false);
+  });
 });
 
 describe("HobbyCard — actions slot (default)", () => {
@@ -126,6 +147,27 @@ describe("HobbyCard — actions slot (default)", () => {
       externalLinks: [{ label: "Internal", href: "/page", external: false }],
     });
     expect(wrapper.find("a.external-link").attributes("target")).toBeUndefined();
+  });
+
+  it("sets rel='noreferrer' on all external links", () => {
+    const wrapper = mountCard({
+      ...base,
+      galleryCount: 0,
+      externalLinks: [{ label: "Profile", href: "https://example.com", external: true }],
+    });
+    expect(wrapper.find("a.external-link").attributes("rel")).toBe("noreferrer");
+  });
+
+  it("renders all external links when multiple are provided", () => {
+    const wrapper = mountCard({
+      ...base,
+      galleryCount: 0,
+      externalLinks: [
+        { label: "Link A", href: "https://a.com", external: true },
+        { label: "Link B", href: "https://b.com", external: false },
+      ],
+    });
+    expect(wrapper.findAll("a.external-link").length).toBe(2);
   });
 });
 

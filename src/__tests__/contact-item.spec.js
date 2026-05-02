@@ -25,4 +25,18 @@ describe("ContactItem — rendering", () => {
     const wrapper = mount(ContactItem);
     expect(wrapper.find("span").text()).toBe("");
   });
+
+  it("slot icon takes priority over icon prop when both are provided", () => {
+    const wrapper = mount(ContactItem, {
+      props: { icon: "📧", text: "email" },
+      slots: { icon: "<svg class='priority-icon' />" },
+    });
+    expect(wrapper.find(".priority-icon").exists()).toBe(true);
+    expect(wrapper.text()).not.toContain("📧");
+  });
+
+  it("has the contact-item class on the root element", () => {
+    const wrapper = mount(ContactItem, { props: { text: "test" } });
+    expect(wrapper.find(".contact-item").exists()).toBe(true);
+  });
 });

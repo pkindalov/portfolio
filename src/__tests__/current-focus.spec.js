@@ -54,4 +54,17 @@ describe("CurrentFocus — rendering", () => {
     expect(percents).toContain("50%");
     expect(percents).toContain("100%");
   });
+
+  it("passes milestonesCompleted through to each FocusItem", () => {
+    const wrapper = mount(CurrentFocus);
+    const completed = wrapper.findAll(".milestone.completed");
+    expect(completed.some((el) => el.text().includes("Done step"))).toBe(true);
+    expect(completed.some((el) => el.text().includes("All done"))).toBe(true);
+  });
+
+  it("passes milestonesActive through to each FocusItem", () => {
+    const wrapper = mount(CurrentFocus);
+    const active = wrapper.findAll(".milestone.active");
+    expect(active.some((el) => el.text().includes("Active step"))).toBe(true);
+  });
 });

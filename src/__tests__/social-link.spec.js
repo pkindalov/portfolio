@@ -38,4 +38,9 @@ describe("SocialLink — rendering", () => {
     const wrapper = mountLink({ href: "#", ariaLabel: "X", icon: "GH" });
     expect(wrapper.find("a").text()).toContain("GH");
   });
+
+  it("renders an empty anchor when neither icon prop nor icon slot is provided", () => {
+    const wrapper = mountLink({ href: "#", ariaLabel: "X" });
+    expect(wrapper.find("a").text()).toBe("");
+  });
 });

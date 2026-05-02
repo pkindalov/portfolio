@@ -98,3 +98,14 @@ describe("Hobbies — computed", () => {
     expect(digitalArtMatches).toBe(1);
   });
 });
+
+describe("Hobbies — IntersectionObserver", () => {
+  it("observes page images via IntersectionObserver on mount", () => {
+    const attachTo = document.createElement("div");
+    document.body.appendChild(attachTo);
+    const wrapper = mount(Hobbies, { attachTo });
+    expect(mockObserve).toHaveBeenCalled();
+    wrapper.unmount();
+    attachTo.remove();
+  });
+});

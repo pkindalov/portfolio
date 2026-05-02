@@ -31,4 +31,12 @@ describe("SkillItem — rendering", () => {
     expect(wrapper.find(".skill-percent").text()).toBe("100%");
     expect(wrapper.find(".skill-progress").attributes("style")).toContain("width: 100%");
   });
+
+  it("updates name, percent text, and bar width when props change reactively", async () => {
+    const wrapper = mountItem({ name: "Old", percent: 20 });
+    await wrapper.setProps({ name: "New", percent: 80 });
+    expect(wrapper.find(".skill-name").text()).toBe("New");
+    expect(wrapper.find(".skill-percent").text()).toBe("80%");
+    expect(wrapper.find(".skill-progress").attributes("style")).toContain("width: 80%");
+  });
 });

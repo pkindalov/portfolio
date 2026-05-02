@@ -38,4 +38,16 @@ describe("SkillCategory — rendering", () => {
     expect(percents).toContain("90%");
     expect(percents).toContain("60%");
   });
+
+  it("renders exactly one skill item when skills has a single entry", () => {
+    const wrapper = mountCategory({ title: "Solo", skills: [{ name: "CSS", percent: 50 }] });
+    expect(wrapper.findAll(".skill-item").length).toBe(1);
+  });
+
+  it("updates rendered items when the skills prop changes", async () => {
+    const wrapper = mountCategory({ title: "Web Dev", skills });
+    await wrapper.setProps({ skills: [{ name: "Python", percent: 40 }] });
+    expect(wrapper.findAll(".skill-item").length).toBe(1);
+    expect(wrapper.find(".skill-name").text()).toBe("Python");
+  });
 });

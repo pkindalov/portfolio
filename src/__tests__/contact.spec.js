@@ -64,4 +64,11 @@ describe("Contact — social links", () => {
     expect(labels).toContain("GitHub");
     expect(labels).toContain("LinkedIn");
   });
+
+  it("social links open in a new tab", () => {
+    const wrapper = mount(Contact);
+    wrapper.findAll("a.social-link").forEach((link) => {
+      expect(link.attributes("target")).toBe("_blank");
+    });
+  });
 });
