@@ -1,5 +1,13 @@
 <script setup>
+import DonationButtons from '@/shared/components/ui/DonationButtons.vue';
+
 const currentYear = new Date().getFullYear();
+
+const donationLinks = {
+  kofi: import.meta.env.VITE_KOFI_URL || 'https://ko-fi.com/pkindalov',
+  paypal: import.meta.env.VITE_PAYPAL_URL || 'https://www.paypal.com/paypalme/pkindalov',
+  revolut: import.meta.env.VITE_REVOLUTE_URL || 'https://revolut.me/pkindalov',
+};
 
 const navLinks = [
   { label: 'Projects', to: '/projects' },
@@ -62,6 +70,19 @@ function scrollToTop() {
             </li>
           </ul>
         </nav>
+
+        <!-- Support -->
+        <div class="footer-support">
+          <span class="footer-nav-heading">Support</span>
+          <p class="footer-support-text">If you enjoy my work, a small contribution means a lot.</p>
+          <DonationButtons
+            :kofi="donationLinks.kofi"
+            :paypal="donationLinks.paypal"
+            :revolut="donationLinks.revolut"
+            kofiMode="button"
+            text=""
+          />
+        </div>
       </div>
 
       <!-- Bottom bar -->
@@ -194,6 +215,29 @@ function scrollToTop() {
 
 .footer-link:hover {
   color: var(--primary-color);
+}
+
+/* Support */
+.footer-support {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.footer-support-text {
+  font-size: 0.875rem;
+  color: var(--text-light);
+  max-width: 26ch;
+  line-height: 1.5;
+}
+
+.footer-support :deep(.donation) {
+  margin-top: 0;
+}
+
+.footer-support :deep(.donation-buttons) {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 /* Bottom bar */
