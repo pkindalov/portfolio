@@ -1,8 +1,9 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
+import FocusItem from "@/features/current-focus/components/FocusItem.vue";
 
 const props = defineProps({
   focusId: {
@@ -17,6 +18,11 @@ const store = useCurrentFocusStore();
 const isEditMode = !!props.focusId;
 const existingImageUrl = ref(null);
 const loadError = ref(null);
+const showPreview = ref(false);
+
+const STATUS_LABELS = { active: "Active", paused: "Paused", completed: "Completed" };
+
+const previewImageUrl = computed(() => store.imagePreview || existingImageUrl.value || null);
 
 onMounted(async () => {
   store.resetForm();
@@ -65,97 +71,115 @@ function cancel() {
 </script>
 
 <template>
-  <div class="admin-wrap">
+  <div class="admin-wrap" :class="{ 'with-preview': showPreview }">
     <div class="admin-card">
-      <h3 class="section-title">{{ isEditMode ? "Edit Focus" : "Add Focus" }}</h3>
+      <div class="card-header">
+        <h3 class="section-title">{{ isEditMode ? "Edit Focus" : "Add Focus" }}</h3>
+        <button type="button" class="outline-button preview-toggle" @click="showPreview = !showPreview">
+          {{ showPreview ? "Hide Preview" : "Show Preview" }}
+        </button>
+      </div>
 
       <div v-if="store.isLoading" class="muted">Loading…</div>
       <div v-else-if="loadError" class="error-msg">{{ loadError }}</div>
 
-      <form v-else @submit.prevent="handleSubmit" novalidate class="focus-form">
-        <!-- Title -->
-        <div class="field-group" :class="{ error: store.errors.title }">
-          <label for="focus-title">Title</label>
-          <input
-            id="focus-title"
-            v-model="store.title"
-            type="text"
-            placeholder="e.g. Building a Vue portfolio"
-            @blur="store.validateField('title')"
-          />
-          <span v-if="store.errors.title" class="field-error">{{ store.errors.title }}</span>
-        </div>
-
-        <!-- Description -->
-        <div class="field-group" :class="{ error: store.errors.description }">
-          <label>Description</label>
-          <RichTextEditor
-            v-model="store.description"
-            placeholder="What are you working on and why?"
-            @blur="store.validateField('description')"
-          />
-          <span v-if="store.errors.description" class="field-error">{{ store.errors.description }}</span>
-        </div>
-
-        <!-- Progress -->
-        <div class="field-group" :class="{ error: store.errors.progress }">
-          <label for="focus-progress">Progress ({{ store.progress }}%)</label>
-          <input
-            id="focus-progress"
-            v-model.number="store.progress"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            @change="store.validateField('progress')"
-          />
-          <span v-if="store.errors.progress" class="field-error">{{ store.errors.progress }}</span>
-        </div>
-
-        <!-- Status -->
-        <div class="field-group">
-          <label for="focus-status">Status</label>
-          <select id="focus-status" v-model="store.status">
-            <option value="active">Active</option>
-            <option value="paused">Paused</option>
-            <option value="completed">Completed</option>
-          </select>
-        </div>
-
-        <!-- Image -->
-        <div class="field-group" :class="{ error: store.errors.imageFile }">
-          <label>Cover Image</label>
-
-          <div v-if="existingImageUrl && !store.imagePreview" class="image-preview-wrap">
-            <img :src="existingImageUrl" alt="Current image" class="image-preview" />
-            <button type="button" class="outline-button remove-img-btn" @click="removeExistingImage">Remove image</button>
+      <div v-else class="form-preview-layout" :class="{ split: showPreview }">
+        <form @submit.prevent="handleSubmit" novalidate class="focus-form">
+          <!-- Title -->
+          <div class="field-group" :class="{ error: store.errors.title }">
+            <label for="focus-title">Title</label>
+            <input
+              id="focus-title"
+              v-model="store.title"
+              type="text"
+              placeholder="e.g. Building a Vue portfolio"
+              @blur="store.validateField('title')"
+            />
+            <span v-if="store.errors.title" class="field-error">{{ store.errors.title }}</span>
           </div>
 
-          <div v-if="store.imagePreview" class="image-preview-wrap">
-            <img :src="store.imagePreview" alt="New image preview" class="image-preview" />
+          <!-- Description -->
+          <div class="field-group" :class="{ error: store.errors.description }">
+            <label>Description</label>
+            <RichTextEditor
+              v-model="store.description"
+              placeholder="What are you working on and why?"
+              @blur="store.validateField('description')"
+            />
+            <span v-if="store.errors.description" class="field-error">{{ store.errors.description }}</span>
           </div>
 
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            @change="handleImageChange"
-          />
-          <small class="hint muted">PNG/JPEG/WEBP, max 5MB. {{ isEditMode ? "Upload a new file to replace the current image." : "" }}</small>
-          <span v-if="store.errors.imageFile" class="field-error">{{ store.errors.imageFile }}</span>
-        </div>
+          <!-- Progress -->
+          <div class="field-group" :class="{ error: store.errors.progress }">
+            <label for="focus-progress">Progress ({{ store.progress }}%)</label>
+            <input
+              id="focus-progress"
+              v-model.number="store.progress"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              @change="store.validateField('progress')"
+            />
+            <span v-if="store.errors.progress" class="field-error">{{ store.errors.progress }}</span>
+          </div>
 
-        <div class="form-actions">
-          <button type="button" class="outline-button" @click="cancel">Cancel</button>
-          <button
-            type="submit"
-            class="primary-button"
-            :disabled="store.isBusy || !store.isFormValid"
-          >
-            <span v-if="store.isBusy">Saving…</span>
-            <span v-else>{{ isEditMode ? "Update" : "Create" }}</span>
-          </button>
+          <!-- Status -->
+          <div class="field-group">
+            <label for="focus-status">Status</label>
+            <select id="focus-status" v-model="store.status">
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <!-- Image -->
+          <div class="field-group" :class="{ error: store.errors.imageFile }">
+            <label>Cover Image</label>
+
+            <div v-if="existingImageUrl && !store.imagePreview" class="image-preview-wrap">
+              <img :src="existingImageUrl" alt="Current image" class="image-preview" />
+              <button type="button" class="outline-button remove-img-btn" @click="removeExistingImage">Remove image</button>
+            </div>
+
+            <div v-if="store.imagePreview" class="image-preview-wrap">
+              <img :src="store.imagePreview" alt="New image preview" class="image-preview" />
+            </div>
+
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              @change="handleImageChange"
+            />
+            <small class="hint muted">PNG/JPEG/WEBP, max 5MB. {{ isEditMode ? "Upload a new file to replace the current image." : "" }}</small>
+            <span v-if="store.errors.imageFile" class="field-error">{{ store.errors.imageFile }}</span>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="outline-button" @click="cancel">Cancel</button>
+            <button
+              type="submit"
+              class="primary-button"
+              :disabled="store.isBusy || !store.isFormValid"
+            >
+              <span v-if="store.isBusy">Saving…</span>
+              <span v-else>{{ isEditMode ? "Update" : "Create" }}</span>
+            </button>
+          </div>
+        </form>
+
+        <div v-if="showPreview" class="preview-panel">
+          <p class="preview-label muted">Live Preview</p>
+          <FocusItem
+            :header="store.title || 'Title'"
+            :description="store.description"
+            :progress-num-percent="store.progress"
+            :status="STATUS_LABELS[store.status] ?? store.status"
+            :image-url="previewImageUrl"
+          />
         </div>
-      </form>
+      </div>
     </div>
   </div>
 </template>
@@ -169,6 +193,55 @@ function cancel() {
   padding-top: 3.2rem;
   padding-left: 0.75rem;
   padding-right: 0.75rem;
+  transition: max-width 0.3s ease;
+}
+
+.admin-wrap.with-preview {
+  max-width: 1200px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.preview-toggle {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.form-preview-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-preview-layout.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .form-preview-layout.split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.preview-panel {
+  position: sticky;
+  top: 1rem;
+}
+
+.preview-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 0.75rem;
 }
 
 .focus-form {
