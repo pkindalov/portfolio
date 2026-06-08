@@ -72,11 +72,15 @@ async function confirmDelete() {
   if (!focusToDelete.value) return;
   showDeleteModal.value = false;
   const res = await store.deleteFocus(focusToDelete.value);
+  focusToDelete.value = null;
   if (res.ok) {
     const lastPage = Math.max(1, Math.ceil(store.totalItems / itemsPerPage.value));
-    if (currentPage.value > lastPage) currentPage.value = lastPage;
+    if (currentPage.value > lastPage) {
+      currentPage.value = lastPage; // watch(currentPage) will re-fetch
+    } else {
+      store.fetchFocusesAdmin(currentPage.value, itemsPerPage.value);
+    }
   }
-  focusToDelete.value = null;
 }
 </script>
 

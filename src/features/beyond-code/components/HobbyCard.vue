@@ -62,7 +62,7 @@ function closeLightbox() {
       <p class="card-description" v-if="description">{{ description }}</p>
 
       <div class="card-tags" v-if="tags && tags.length">
-        <span v-for="(tag, index) in tags" :key="index" class="tag">{{ tag }}</span>
+        <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
       </div>
 
       <div class="achievements" v-if="$slots.achievements || (achievements && achievements.length)">
@@ -73,8 +73,8 @@ function closeLightbox() {
 
         <slot name="achievements">
           <div
-            v-for="(achievement, index) in achievements"
-            :key="index"
+            v-for="achievement in achievements"
+            :key="achievement.title"
             class="achievement-item"
             :class="{ 'achievement-item--clickable': achievement.detail }"
             @click="openAchievementDetail(achievement)"
@@ -99,8 +99,8 @@ function closeLightbox() {
           </button>
 
           <a
-              v-for="(link, idx) in externalLinks"
-              :key="idx"
+              v-for="link in externalLinks"
+              :key="link.href"
               :href="link.href"
               class="external-link"
               :target="link.external ? '_blank' : null"
@@ -132,8 +132,8 @@ function closeLightbox() {
         <div class="achievement-modal-body">
           <div v-if="selectedAchievement.detail.images?.length" class="achievement-modal-images">
             <img
-              v-for="(img, i) in selectedAchievement.detail.images"
-              :key="i"
+              v-for="img in selectedAchievement.detail.images"
+              :key="img.src"
               :src="img.src"
               :alt="img.alt"
               class="achievement-modal-img"
@@ -152,8 +152,8 @@ function closeLightbox() {
 
           <div v-if="selectedAchievement.detail.links?.length" class="achievement-modal-links">
             <a
-              v-for="(link, i) in selectedAchievement.detail.links"
-              :key="i"
+              v-for="link in selectedAchievement.detail.links"
+              :key="link.href"
               :href="link.href"
               class="achievement-modal-link"
               :target="link.external ? '_blank' : null"

@@ -810,8 +810,8 @@ onMounted(fetchProject);
                 class="preview-list"
             >
               <div
-                  v-for="(src, i) in imagesPreviews"
-                  :key="i"
+                  v-for="src in imagesPreviews"
+                  :key="src"
                   class="preview-item"
               >
                 <img :src="src" class="thumb"/>

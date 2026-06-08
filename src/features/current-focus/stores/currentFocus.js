@@ -50,6 +50,7 @@ function validateImageFile(file) {
 
 const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
 const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
+const stripHtmlTags = (s) => (typeof s === "string" ? s.replace(/<[^>]*>/g, "") : "").trim();
 
 export const useCurrentFocusStore = defineStore("currentFocus", {
   state: () => ({
@@ -77,7 +78,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
   getters: {
     isFormValid: (state) => {
       const titleOk = hasMinLength(state.title, 3);
-      const descOk = hasMinLength(state.description, 10);
+      const descOk = hasMinLength(stripHtmlTags(state.description), 10);
       const p = Number(state.progress);
       const progressOk = Number.isInteger(p) && p >= 0 && p <= 100;
       const imageOk = validateImageFile(state.imageFile).ok;
@@ -92,7 +93,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
           this.errors.title = !hasMinLength(this.title, 3) ? "Title must be at least 3 characters." : "";
           break;
         case "description":
-          this.errors.description = !hasMinLength(this.description, 10) ? "Description must be at least 10 characters." : "";
+          this.errors.description = !hasMinLength(stripHtmlTags(this.description), 10) ? "Description must be at least 10 characters." : "";
           break;
         case "progress": {
           const n = Number(this.progress);

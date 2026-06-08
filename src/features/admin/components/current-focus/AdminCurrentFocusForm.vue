@@ -56,6 +56,7 @@ function removeExistingImage() {
 }
 
 async function handleSubmit() {
+  if (store.isBusy) return;
   let result;
   if (isEditMode) {
     result = await store.updateFocus(props.focusId, existingImageUrl.value, originalImageUrl.value);

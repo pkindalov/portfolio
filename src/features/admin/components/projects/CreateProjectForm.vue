@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
       <small v-if="projects.errors.imageFiles" class="error">{{ projects.errors.imageFiles }}</small>
 
       <div v-if="projects.imagesPreviews && projects.imagesPreviews.length" class="preview-list">
-        <div v-for="(src, i) in projects.imagesPreviews" :key="i" class="preview-item">
+        <div v-for="src in projects.imagesPreviews" :key="src" class="preview-item">
           <img :src="src" class="thumb" />
         </div>
       </div>

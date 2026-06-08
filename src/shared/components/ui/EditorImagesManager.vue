@@ -427,8 +427,8 @@ async function removeReferenceFromProject(url) {
               </div>
               <ul class="file-list">
                 <li
-                    v-for="(u, i) in embeddedUrls"
-                    :key="i"
+                    v-for="u in embeddedUrls"
+                    :key="u"
                     class="embedded-row"
                 >
                   <div class="file-left">

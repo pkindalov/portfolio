@@ -180,8 +180,8 @@ const clearSearch = async function() {
 
             <div class="tags">
               <span
-                  v-for="(tag, index) in project.tags || []"
-                  :key="index"
+                  v-for="tag in project.tags || []"
+                  :key="tag"
                   class="tag"
               >{{ tag }}</span>
             </div>

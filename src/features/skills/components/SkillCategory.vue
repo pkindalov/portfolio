@@ -11,8 +11,8 @@ defineProps({
   <div class="skill-category">
     <h3 class="category-title">{{ title }}</h3>
     <SkillItem
-      v-for="(skill, index) in skills"
-      :key="index"
+      v-for="skill in skills"
+      :key="skill.name"
       :name="skill.name"
       :percent="skill.percent"
     />

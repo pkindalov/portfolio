@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
+import DOMPurify from "dompurify";
 import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
 import Lightbox from "@/shared/components/ui/Lightbox.vue";
 
@@ -21,7 +22,7 @@ const props = defineProps({
     default: 0,
   },
   imageUrl: {
-    type: String,
+    type: [String, null],
     default: null,
   },
   milestonesCompleted: {
@@ -35,6 +36,10 @@ const props = defineProps({
 });
 
 const lightboxOpen = ref(false);
+
+const safeDescription = computed(() =>
+  DOMPurify.sanitize(stripPreCodeTagsKeepContent(props.description))
+);
 </script>
 
 <template>
@@ -55,7 +60,7 @@ const lightboxOpen = ref(false);
     </div>
     <div
       class="focus-description"
-      v-html="stripPreCodeTagsKeepContent(props.description)"
+      v-html="safeDescription"
     ></div>
     <div class="progress-container">
       <div class="progress-info">
