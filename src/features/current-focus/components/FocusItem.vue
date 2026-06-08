@@ -215,6 +215,7 @@ const lightboxOpen = ref(false);
   );
   border-radius: 6px;
   transition: width 1s ease-in-out;
+  min-width: 4px;
 }
 
 @media (max-width: 420px) {

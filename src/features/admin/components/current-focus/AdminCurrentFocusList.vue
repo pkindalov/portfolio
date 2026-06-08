@@ -39,7 +39,11 @@ onMounted(() => {
 });
 
 watch(itemsPerPage, () => {
-  currentPage.value = 1;
+  if (currentPage.value === 1) {
+    store.fetchFocusesAdmin(1, itemsPerPage.value);
+  } else {
+    currentPage.value = 1;
+  }
 });
 
 watch(currentPage, () => {

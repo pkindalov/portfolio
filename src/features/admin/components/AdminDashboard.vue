@@ -71,7 +71,10 @@ function handleVisibility() {
 let unregisterAfterEach;
 function setupRouteRefresh() {
   unregisterAfterEach = router.afterEach((to) => {
-    if (to.path === "/admin/dashboard" || to.path === "/admin/projects") fetchProjectsCount();
+    if (to.path === "/admin/dashboard" || to.path === "/admin/projects") {
+      fetchProjectsCount();
+      fetchFocusCount();
+    }
   });
 }
 
