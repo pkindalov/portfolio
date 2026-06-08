@@ -1,7 +1,13 @@
 <script setup>
+import { onMounted } from "vue";
 import FocusItem from "@/features/current-focus/components/FocusItem.vue";
-import {focuses} from "@/features/current-focus/data/focuses.js";
+import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
+const store = useCurrentFocusStore();
+
+onMounted(() => {
+  store.fetchFocuses();
+});
 </script>
 
 <template>
@@ -9,11 +15,19 @@ import {focuses} from "@/features/current-focus/data/focuses.js";
     <div class="container">
       <h2 class="section-title">What I'm Working On</h2>
 
-      <div class="focus-grid">
-        <FocusItem v-if="focuses && focuses.length > 0" v-for="(focus, index) of focuses" :key="index"
-                   :header="focus.header" :status="focus.status" :description="focus.description"
-                   :progressNumPercent="focus.progressNumPercent" :milestonesCompleted="focus.milestonesCompleted"
-                   :milestonesActive="focus.milestonesActive"/>
+      <div v-if="store.isLoading" class="muted">Loading…</div>
+      <div v-else-if="store.loadingError" class="muted">Could not load focuses.</div>
+      <div v-else-if="!store.focuses.length" class="muted">Nothing here yet.</div>
+      <div v-else class="focus-grid">
+        <FocusItem
+          v-for="focus in store.focuses"
+          :key="focus.id"
+          :header="focus.title"
+          :status="focus.status"
+          :description="focus.description"
+          :progressNumPercent="focus.progress"
+          :imageUrl="focus.image_url"
+        />
       </div>
     </div>
   </section>
@@ -26,10 +40,14 @@ import {focuses} from "@/features/current-focus/data/focuses.js";
   box-sizing: border-box;
 }
 
-
 .current-focus {
   padding: clamp(40px, 6vw, 100px) 0;
   background-color: #f8f9fa;
+}
+
+.muted {
+  color: var(--text-light);
+  margin-top: 2rem;
 }
 
 .focus-grid {

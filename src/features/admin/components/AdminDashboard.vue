@@ -4,15 +4,19 @@ import { useRouter, useRoute } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase";
 import { useAuthStore } from "@/features/admin/stores/auth";
+import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
 const auth = useAuthStore();
+const focusStore = useCurrentFocusStore();
 
 const projectsCount = ref(null);
 const loadingCount = ref(false);
 const lastError = ref(null);
+const focusCount = ref(null);
+const loadingFocusCount = ref(false);
 
 async function fetchProjectsCount() {
   lastError.value = null;
@@ -42,9 +46,27 @@ async function fetchProjectsCount() {
   }
 }
 
+async function fetchFocusCount() {
+  if (!auth.user) { focusCount.value = null; return; }
+  loadingFocusCount.value = true;
+  try {
+    const { count, error } = await supabase
+      .from("current_focuses")
+      .select("id", { count: "exact" })
+      .limit(0);
+    if (error) throw error;
+    focusCount.value = typeof count === "number" ? count : 0;
+  } catch {
+    focusCount.value = null;
+  } finally {
+    loadingFocusCount.value = false;
+  }
+}
+
 function handleVisibility() {
   if (document.visibilityState === "visible") {
     fetchProjectsCount();
+    fetchFocusCount();
   }
 }
 
@@ -56,10 +78,8 @@ function setupRouteRefresh() {
 }
 
 onMounted(async () => {
-  // ensure auth initialized (main.js already ran it, but be defensive)
   if (!auth.initialized) await auth.init();
-  await fetchProjectsCount();
-
+  await Promise.all([fetchProjectsCount(), fetchFocusCount()]);
   setupRouteRefresh();
   document.addEventListener("visibilitychange", handleVisibility);
 });
@@ -69,11 +89,11 @@ onUnmounted(() => {
   document.removeEventListener("visibilitychange", handleVisibility);
 });
 
-// re-fetch when auth changes (login / logout)
 watch(
     () => [auth.initialized, auth.user?.id, auth.isAdmin],
     () => {
       fetchProjectsCount();
+      fetchFocusCount();
     }
 );
 </script>
@@ -106,6 +126,30 @@ watch(
           <div class="area-footer">
             <div class="footer-left muted">Manage projects →</div>
             <button class="quick-create" @click.stop="$router.push('/admin/create-project')">+ Create</button>
+          </div>
+        </div>
+
+        <div class="area-card" role="button" @click="$router.push('/admin/current-focus')">
+          <div class="area-card-body">
+            <div class="area-icon">🎯</div>
+            <div class="area-main">
+              <div class="area-row">
+                <h4 class="area-title">Current Focus</h4>
+                <div class="projects-meta">
+                  <div class="projects-count" aria-live="polite">
+                    <small v-if="loadingFocusCount" class="muted">Loading…</small>
+                    <small v-else-if="focusCount === null" class="muted">—</small>
+                    <small v-else class="muted">{{ focusCount }} item{{ focusCount === 1 ? "" : "s" }}</small>
+                  </div>
+                  <button class="icon-button" @click.stop="fetchFocusCount" :disabled="loadingFocusCount" aria-label="Refresh focus count">🔄</button>
+                </div>
+              </div>
+              <p class="area-desc muted">Manage what you're currently working on.</p>
+            </div>
+          </div>
+          <div class="area-footer">
+            <div class="footer-left muted">Manage focus →</div>
+            <button class="quick-create" @click.stop="$router.push('/admin/current-focus/create')">+ Add</button>
           </div>
         </div>
       </div>

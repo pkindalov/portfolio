@@ -21,6 +21,9 @@ const routes = [
   { path: "/admin/dashboard", name: "AdminDashboard", meta: { requiresAdmin: true, title: "Dashboard | Admin" }, component: () => import("@/features/admin/views/AdminDashboardView.vue") },
   { path: "/admin/projects", name: "AdminDashboardProjects", meta: { requiresAdmin: true, title: "Projects | Admin" }, component: () => import("@/features/admin/views/projects/AdminDashboardProjectsView.vue") },
   { path: "/admin/create-category", name: "AdminCreateCategory", meta: { requiresAdmin: true, title: "Create Category | Admin" }, component: () => import("@/features/admin/views/categories/AdminCreateCategoryView.vue") },
+  { path: "/admin/current-focus", name: "AdminCurrentFocus", meta: { requiresAdmin: true, title: "Current Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminCurrentFocusListView.vue") },
+  { path: "/admin/current-focus/create", name: "AdminCreateCurrentFocus", meta: { requiresAdmin: true, title: "Add Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminCreateCurrentFocusView.vue") },
+  { path: "/admin/current-focus/:id/edit", name: "AdminEditCurrentFocus", props: true, meta: { requiresAdmin: true, title: "Edit Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminEditCurrentFocusView.vue") },
   { path: "/:pathMatch(.*)*", name: "NotFound", meta: { title: "404 | Panayot Kindalov" }, component: () => import("@/shared/views/NotFoundView.vue") },
 ];
 

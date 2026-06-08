@@ -16,19 +16,16 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
-  milestonesCompleted: {
-    type: Array,
-    default: () => [],
+  imageUrl: {
+    type: String,
+    default: null,
   },
-  milestonesActive: {
-    type: Array,
-    default: () => [],
-  }
 })
 </script>
 
 <template>
   <div class="focus-item">
+    <img v-if="props.imageUrl" :src="props.imageUrl" :alt="props.header" class="focus-image" />
     <div class="focus-header">
       <h3>{{ props.header }}</h3>
       <span class="focus-status">{{ props.status }}</span>
@@ -43,14 +40,6 @@ const props = defineProps({
         <div class="progress-bar-fill" :style="{width: props.progressNumPercent + '%'}"></div>
       </div>
     </div>
-    <div class="focus-milestones">
-      <div class="milestone completed" v-if="props.milestonesCompleted && props.milestonesCompleted.length > 0"
-           v-for="(milestone, index) of props.milestonesCompleted" :key="index">✓ {{ milestone }}
-      </div>
-      <div class="milestone active" v-if="props.milestonesActive && props.milestonesActive.length > 0"
-           v-for="(milestone, index) of props.milestonesActive" :key="index">→ {{ milestone }}
-      </div>
-    </div>
   </div>
 </template>
 
@@ -62,6 +51,15 @@ const props = defineProps({
   box-shadow: var(--card-shadow);
   transition: var(--transition);
   overflow: hidden;
+}
+
+.focus-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  display: block;
 }
 
 .focus-header {
@@ -130,45 +128,7 @@ const props = defineProps({
   min-width: 6%;
 }
 
-.focus-milestones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.milestone {
-  padding: 8px 15px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  background-color: #f8f9fa;
-  color: var(--light-text);
-  transition: var(--transition);
-  flex: 1 1 180px;
-  min-width: 140px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: normal;
-}
-
-.milestone.completed {
-  background-color: rgba(46, 204, 113, 0.1);
-  color: #2ecc71;
-}
-
-.milestone.active {
-  background-color: rgba(30, 174, 219, 0.1);
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
 @media (max-width: 420px) {
-  .milestone {
-    white-space: normal;
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
   .focus-status {
     align-self: flex-start;
   }
