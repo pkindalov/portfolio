@@ -1,14 +1,11 @@
+import tournamentImg from '@/assets/images/golyam-interes-osporvani-machove-belyazaha-turnira-tenis-masa-yambol.jpg';
+
 export default  {
     'table-tennis': [
         {
-            // src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/table_tennis_1.jpeg',
-            src: 'https://steemitimages.com/640x0/https://cdn.steemitimages.com/DQmby8TehECU6YDbsgr6phKTQg5DvtxT41qHsBUbB2SsSgi/Screenshot_7.png',
-            alt: 'Table Tennis Action Shot'
+            src: tournamentImg,
+            alt: 'Yambol Table Tennis Tournament 2025'
         },
-        // {
-        //     src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/table_tennis_2.jpeg',
-        //     alt: 'Table Tennis Player'
-        // }
     ],
     'digital-art': [
         {
@@ -79,10 +76,17 @@ export const cardsData = [
 the mental strategy involved.`,
         tags: ['Sport', 'Competition', 'Strategy', 'Fitness'],
         achievements: [
-            // { title: 'Local Photo Contest Winner', date: '2024' },
-            // { title: 'Photography Exhibition', date: '2023' }
+            {
+                title: 'Yambol Table Tennis Tournament Participant',
+                date: '28.12.2025',
+                detail: {
+                    images: [{ src: tournamentImg, alt: 'Yambol Table Tennis Tournament 2025' }],
+                    videoUrl: '/videos/tournament-table-tennis-yambol-2025.mp4',
+                    links: [{ label: 'Full Article', href: 'https://radio999bg.com/yambol/golyam-interes-osporvani-machove-belyazaha-turnira-tenis-masa-yambol', external: true }]
+                }
+            }
         ],
-        // gallery: 2,
+        gallery: 1,
         links: []
     },
     {

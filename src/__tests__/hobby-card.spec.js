@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import HobbyCard from "@/features/beyond-code/components/HobbyCard.vue";
 
 const base = {
@@ -188,5 +189,176 @@ describe("HobbyCard — actions slot (custom)", () => {
     });
     expect(wrapper.find("button.custom-btn").exists()).toBe(true);
     expect(wrapper.find("button.gallery-btn").exists()).toBe(false);
+  });
+});
+
+describe("HobbyCard — achievement detail modal", () => {
+  const achievementWithDetail = {
+    title: "Yambol Tournament",
+    date: "28.12.2025",
+    detail: {
+      images: [{ src: "tournament.jpg", alt: "Tournament photo" }],
+      videoUrl: "/videos/tournament.mp4",
+      links: [{ label: "Full Article", href: "https://example.com", external: true }],
+    },
+  };
+
+  afterEach(() => {
+    document.body.style.overflow = "";
+  });
+
+  const mountWithDetail = (achievements = [achievementWithDetail]) =>
+    mount(HobbyCard, { props: { ...base, achievements }, attachTo: document.body });
+
+  it("achievement with detail gets clickable class", () => {
+    const wrapper = mountWithDetail();
+    expect(wrapper.find(".achievement-item").classes()).toContain("achievement-item--clickable");
+    wrapper.unmount();
+  });
+
+  it("achievement without detail does not get clickable class", () => {
+    const wrapper = mountCard();
+    expect(wrapper.find(".achievement-item").classes()).not.toContain("achievement-item--clickable");
+  });
+
+  it("achievement with detail shows chevron arrow", () => {
+    const wrapper = mountWithDetail();
+    expect(wrapper.find(".achievement-arrow").exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("achievement without detail does not show chevron arrow", () => {
+    const wrapper = mountCard();
+    expect(wrapper.find(".achievement-arrow").exists()).toBe(false);
+  });
+
+  it("clicking achievement with detail opens the modal", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-overlay")).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it("clicking achievement without detail does not open the modal", async () => {
+    const wrapper = mountCard();
+    await wrapper.find(".achievement-item").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-overlay")).toBeNull();
+  });
+
+  it("opening modal locks body scroll", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.body.style.overflow).toBe("hidden");
+    wrapper.unmount();
+  });
+
+  it("modal shows the achievement title and date", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    const modal = document.querySelector(".achievement-modal");
+    expect(modal.querySelector("h3").textContent).toBe("Yambol Tournament");
+    expect(modal.querySelector(".achievement-modal-date").textContent).toBe("28.12.2025");
+    wrapper.unmount();
+  });
+
+  it("modal shows images with correct src and alt", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    const img = document.querySelector(".achievement-modal-img");
+    expect(img).not.toBeNull();
+    expect(img.getAttribute("src")).toBe("tournament.jpg");
+    expect(img.getAttribute("alt")).toBe("Tournament photo");
+    wrapper.unmount();
+  });
+
+  it("modal shows video with correct src and preload=metadata", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    const video = document.querySelector(".achievement-modal-video");
+    expect(video).not.toBeNull();
+    expect(video.getAttribute("src")).toBe("/videos/tournament.mp4");
+    expect(video.getAttribute("preload")).toBe("metadata");
+    wrapper.unmount();
+  });
+
+  it("modal shows link with correct href, target and label", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    const link = document.querySelector(".achievement-modal-link");
+    expect(link).not.toBeNull();
+    expect(link.getAttribute("href")).toBe("https://example.com");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.textContent.trim()).toContain("Full Article");
+    wrapper.unmount();
+  });
+
+  it("modal non-external link does not set target=_blank", async () => {
+    const internalLink = {
+      ...achievementWithDetail,
+      detail: { ...achievementWithDetail.detail, links: [{ label: "Page", href: "/page", external: false }] },
+    };
+    const wrapper = mountWithDetail([internalLink]);
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    const link = document.querySelector(".achievement-modal-link");
+    expect(link.getAttribute("target")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("close button dismisses the modal and restores body scroll", async () => {
+    const wrapper = mountWithDetail();
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    document.querySelector(".achievement-modal-close").click();
+    await nextTick();
+    expect(document.querySelector(".achievement-overlay")).toBeNull();
+    expect(document.body.style.overflow).toBe("auto");
+    wrapper.unmount();
+  });
+
+  it("modal does not show images section when images array is empty", async () => {
+    const noImages = { ...achievementWithDetail, detail: { ...achievementWithDetail.detail, images: [] } };
+    const wrapper = mountWithDetail([noImages]);
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-modal-images")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("modal does not show video when videoUrl is absent", async () => {
+    const noVideo = { ...achievementWithDetail, detail: { ...achievementWithDetail.detail, videoUrl: "" } };
+    const wrapper = mountWithDetail([noVideo]);
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-modal-video")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("modal does not show links section when links array is empty", async () => {
+    const noLinks = { ...achievementWithDetail, detail: { ...achievementWithDetail.detail, links: [] } };
+    const wrapper = mountWithDetail([noLinks]);
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-modal-links")).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("modal with empty detail object opens but renders no image, video, or links sections", async () => {
+    const emptyDetail = { title: "Empty detail", date: "2025", detail: {} };
+    const wrapper = mountWithDetail([emptyDetail]);
+    await wrapper.find(".achievement-item--clickable").trigger("click");
+    await nextTick();
+    expect(document.querySelector(".achievement-overlay")).not.toBeNull();
+    expect(document.querySelector(".achievement-modal-images")).toBeNull();
+    expect(document.querySelector(".achievement-modal-video")).toBeNull();
+    expect(document.querySelector(".achievement-modal-links")).toBeNull();
+    wrapper.unmount();
   });
 });
