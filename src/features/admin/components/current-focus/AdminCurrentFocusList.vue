@@ -4,6 +4,11 @@ import { useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
+const stripHtml = (html) => {
+  if (!html) return "";
+  return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+};
+
 const router = useRouter();
 const toast = useToast();
 const store = useCurrentFocusStore();
@@ -98,7 +103,7 @@ async function confirmDelete() {
               <strong class="title">{{ focus.title }}</strong>
               <span class="status-badge" :class="focus.status">{{ STATUS_LABELS[focus.status] ?? focus.status }}</span>
             </div>
-            <p class="desc muted">{{ focus.description }}</p>
+            <p class="desc muted">{{ stripHtml(focus.description) }}</p>
             <div class="progress-row">
               <div class="progress-bar-wrapper">
                 <div class="progress-bar-fill" :style="{ width: focus.progress + '%' }"></div>

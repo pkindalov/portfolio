@@ -1,16 +1,20 @@
 <script setup>
+import { ref } from "vue";
+import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
+import Lightbox from "@/shared/components/ui/Lightbox.vue";
+
 const props = defineProps({
   header: {
     type: String,
-    default: '',
+    default: "",
   },
   status: {
     type: String,
-    default: 'In Progress',
+    default: "In Progress",
   },
   description: {
     type: String,
-    default: '',
+    default: "",
   },
   progressNumPercent: {
     type: Number,
@@ -20,27 +24,51 @@ const props = defineProps({
     type: String,
     default: null,
   },
-})
+});
+
+const lightboxOpen = ref(false);
 </script>
 
 <template>
   <div class="focus-item">
-    <img v-if="props.imageUrl" :src="props.imageUrl" :alt="props.header" class="focus-image" />
+    <button
+      v-if="props.imageUrl"
+      type="button"
+      class="image-btn"
+      @click="lightboxOpen = true"
+      :aria-label="`View full image for ${props.header}`"
+    >
+      <img :src="props.imageUrl" :alt="props.header" class="focus-image" />
+    </button>
+
     <div class="focus-header">
       <h3>{{ props.header }}</h3>
       <span class="focus-status">{{ props.status }}</span>
     </div>
-    <p class="focus-description">{{ props.description }}</p>
+    <div
+      class="focus-description"
+      v-html="stripPreCodeTagsKeepContent(props.description)"
+    ></div>
     <div class="progress-container">
       <div class="progress-info">
         <span>Overall Progress</span>
         <span class="progress-percent">{{ props.progressNumPercent }}%</span>
       </div>
       <div class="progress-bar-wrapper">
-        <div class="progress-bar-fill" :style="{width: props.progressNumPercent + '%'}"></div>
+        <div
+          class="progress-bar-fill"
+          :style="{ width: props.progressNumPercent + '%' }"
+        ></div>
       </div>
     </div>
   </div>
+
+  <Lightbox
+    v-if="props.imageUrl"
+    :images="[{ src: props.imageUrl, alt: props.header }]"
+    v-model="lightboxOpen"
+    :startIndex="0"
+  />
 </template>
 
 <style scoped>
@@ -53,13 +81,36 @@ const props = defineProps({
   overflow: hidden;
 }
 
+.image-btn {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  margin-top: calc(-1 * clamp(16px, 2.5vw, 35px));
+  margin-left: calc(-1 * clamp(16px, 2.5vw, 35px));
+  margin-right: calc(-1 * clamp(16px, 2.5vw, 35px));
+  margin-bottom: 1rem;
+  width: calc(100% + 2 * clamp(16px, 2.5vw, 35px));
+  overflow: hidden;
+}
+
+.image-btn:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .focus-image {
   width: 100%;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+  /* object-fit: cover; */
+  object-fit: scale-down;
   display: block;
+  transition: transform 0.3s ease;
+}
+
+.image-btn:hover .focus-image {
+  transform: scale(1.03);
 }
 
 .focus-header {
@@ -85,7 +136,29 @@ const props = defineProps({
   color: var(--light-text);
   margin: 14px 0 20px;
   line-height: 1.6;
-  font-size: clamp(.9rem, 1.6vw, 1rem);
+  font-size: clamp(0.9rem, 1.6vw, 1rem);
+}
+
+.focus-description :deep(p) {
+  margin: 0 0 0.5em;
+}
+.focus-description :deep(p:last-child) {
+  margin-bottom: 0;
+}
+.focus-description :deep(ul),
+.focus-description :deep(ol) {
+  padding-left: 1.4em;
+  margin: 0.4em 0;
+}
+.focus-description :deep(strong) {
+  font-weight: 600;
+}
+.focus-description :deep(em) {
+  font-style: italic;
+}
+.focus-description :deep(a) {
+  color: var(--primary-color);
+  text-decoration: underline;
 }
 
 .progress-container {
@@ -108,7 +181,7 @@ const props = defineProps({
 .progress-percent {
   color: var(--primary-color);
   font-weight: 700;
-  font-size: clamp(.95rem, 1.6vw, 1.1rem);
+  font-size: clamp(0.95rem, 1.6vw, 1.1rem);
   margin-left: 12px;
   white-space: nowrap;
 }
@@ -122,7 +195,11 @@ const props = defineProps({
 
 .progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--primary-color), var(--primary-color));
+  background: linear-gradient(
+    90deg,
+    var(--primary-color),
+    var(--primary-color)
+  );
   border-radius: 6px;
   transition: width 1s ease-in-out;
   min-width: 6%;

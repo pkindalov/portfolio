@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
+import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
 
 const props = defineProps({
   focusId: {
@@ -87,14 +88,12 @@ function cancel() {
 
         <!-- Description -->
         <div class="field-group" :class="{ error: store.errors.description }">
-          <label for="focus-desc">Description</label>
-          <textarea
-            id="focus-desc"
+          <label>Description</label>
+          <RichTextEditor
             v-model="store.description"
-            rows="4"
             placeholder="What are you working on and why?"
             @blur="store.validateField('description')"
-          ></textarea>
+          />
           <span v-if="store.errors.description" class="field-error">{{ store.errors.description }}</span>
         </div>
 
