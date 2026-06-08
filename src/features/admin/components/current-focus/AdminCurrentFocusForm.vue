@@ -17,6 +17,7 @@ const store = useCurrentFocusStore();
 
 const isEditMode = !!props.focusId;
 const existingImageUrl = ref(null);
+const originalImageUrl = ref(null);
 const loadError = ref(null);
 const showPreview = ref(false);
 
@@ -37,6 +38,7 @@ onMounted(async () => {
     store.progress = focus.progress;
     store.status = focus.status;
     existingImageUrl.value = focus.image_url ?? null;
+    originalImageUrl.value = focus.image_url ?? null;
   }
 });
 
@@ -56,7 +58,7 @@ function removeExistingImage() {
 async function handleSubmit() {
   let result;
   if (isEditMode) {
-    result = await store.updateFocus(props.focusId, existingImageUrl.value);
+    result = await store.updateFocus(props.focusId, existingImageUrl.value, originalImageUrl.value);
   } else {
     result = await store.createFocus();
   }

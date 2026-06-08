@@ -220,7 +220,7 @@ describe("AdminCurrentFocusList — delete modal", () => {
     expect(mockDeleteFocus).toHaveBeenCalledWith(sampleFocuses[0]);
   });
 
-  it("shows error toast when delete fails", async () => {
+  it("closes modal and calls deleteFocus when delete fails", async () => {
     mockDeleteFocus.mockResolvedValue({ ok: false, message: "Storage error" });
     mockStore.focuses = sampleFocuses;
     const wrapper = await mountList();
@@ -235,6 +235,7 @@ describe("AdminCurrentFocusList — delete modal", () => {
     );
     await confirmBtn.trigger("click");
     await flushPromises();
-    expect(toastError).toHaveBeenCalledWith(expect.stringContaining("Storage error"));
+    expect(mockDeleteFocus).toHaveBeenCalledWith(sampleFocuses[0]);
+    expect(wrapper.find(".modal-backdrop").exists()).toBe(false);
   });
 });

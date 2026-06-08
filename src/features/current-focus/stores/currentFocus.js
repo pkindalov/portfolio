@@ -276,7 +276,9 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
     },
 
     /* ---------- update ---------- */
-    async updateFocus(id, existingImageUrl = null) {
+    // intendedImageUrl: what should be stored in DB (null if user removed the image)
+    // originalImageUrl: what was in DB when the form loaded (needed for storage cleanup)
+    async updateFocus(id, intendedImageUrl = null, originalImageUrl = null) {
       const toast = useToast();
       if (!this.validateAll()) {
         toast.error("Please fix the errors before saving.");
@@ -285,12 +287,10 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
 
       this.isBusy = true;
       try {
-        let imageUrl = existingImageUrl;
+        let imageUrl = intendedImageUrl;
 
         if (this.imageFile) {
-          if (existingImageUrl) {
-            await this._deleteImageByUrl(existingImageUrl);
-          }
+          // Upload new file first — if this throws, the old image is untouched
           imageUrl = await this._uploadImage(this.imageFile);
         }
 
@@ -307,6 +307,14 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
           .select()
           .single();
         if (error) throw error;
+
+        // Delete old storage object only after DB update succeeds
+        if (this.imageFile && originalImageUrl) {
+          await this._deleteImageByUrl(originalImageUrl);
+        } else if (!this.imageFile && intendedImageUrl === null && originalImageUrl) {
+          // User removed the image without uploading a replacement
+          await this._deleteImageByUrl(originalImageUrl);
+        }
 
         toast.success("Focus updated");
         this.resetForm();
@@ -326,12 +334,13 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
 
       this.deletingId = focus.id;
       try {
+        const { error } = await supabase.from("current_focuses").delete().eq("id", focus.id);
+        if (error) throw error;
+
+        // Delete storage only after DB record is gone
         if (focus.image_url) {
           await this._deleteImageByUrl(focus.image_url);
         }
-
-        const { error } = await supabase.from("current_focuses").delete().eq("id", focus.id);
-        if (error) throw error;
 
         this.focuses = this.focuses.filter((f) => f.id !== focus.id);
         this.totalItems = Math.max(0, this.totalItems - 1);

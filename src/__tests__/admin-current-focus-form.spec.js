@@ -208,7 +208,7 @@ describe("AdminCurrentFocusForm — edit mode", () => {
     const wrapper = await mountEditForm("5");
     await wrapper.find("form").trigger("submit");
     await flushPromises();
-    expect(mockUpdateFocus).toHaveBeenCalledWith("5", null);
+    expect(mockUpdateFocus).toHaveBeenCalledWith("5", null, null);
     expect(router.currentRoute.value.path).toBe("/admin/current-focus");
   });
 

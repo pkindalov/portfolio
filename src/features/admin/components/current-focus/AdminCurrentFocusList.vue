@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useToast } from "vue-toastification";
 import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
 const stripHtml = (html) => {
@@ -10,7 +9,6 @@ const stripHtml = (html) => {
 };
 
 const router = useRouter();
-const toast = useToast();
 const store = useCurrentFocusStore();
 
 const showDeleteModal = ref(false);
@@ -69,8 +67,6 @@ async function confirmDelete() {
   if (res.ok) {
     const lastPage = Math.max(1, Math.ceil(store.totalItems / itemsPerPage.value));
     if (currentPage.value > lastPage) currentPage.value = lastPage;
-  } else {
-    toast.error("Delete failed: " + (res.message || ""));
   }
   focusToDelete.value = null;
 }
