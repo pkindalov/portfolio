@@ -17,6 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['open-gallery'])
 
 const selectedAchievement = ref(null)
+const selectedImage = ref(null)
 
 function handleOpenGallery() {
   emit('open-gallery')
@@ -31,6 +32,14 @@ function openAchievementDetail(achievement) {
 function closeAchievementModal() {
   selectedAchievement.value = null
   document.body.style.overflow = 'auto'
+}
+
+function openLightbox(img) {
+  selectedImage.value = img
+}
+
+function closeLightbox() {
+  selectedImage.value = null
 }
 </script>
 
@@ -106,6 +115,10 @@ function closeAchievementModal() {
   </div>
 
   <Teleport to="body">
+    <div v-if="selectedImage" class="lightbox-overlay" @click="closeLightbox">
+      <img :src="selectedImage.src" :alt="selectedImage.alt" class="lightbox-img" />
+    </div>
+
     <div v-if="selectedAchievement" class="achievement-overlay" @click.self="closeAchievementModal">
       <div class="achievement-modal">
         <div class="achievement-modal-header">
@@ -124,6 +137,7 @@ function closeAchievementModal() {
               :src="img.src"
               :alt="img.alt"
               class="achievement-modal-img"
+              @click="openLightbox(img)"
             />
           </div>
 
@@ -404,6 +418,26 @@ function closeAchievementModal() {
   width: 100%;
   border-radius: var(--border-radius);
   object-fit: cover;
+  cursor: zoom-in;
+}
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background-color: #000000cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+.lightbox-img {
+  max-width: 95vw;
+  max-height: 95vh;
+  object-fit: contain;
+  border-radius: var(--border-radius);
+  box-shadow: 0 0 40px #00000066;
 }
 
 .achievement-modal-video {
