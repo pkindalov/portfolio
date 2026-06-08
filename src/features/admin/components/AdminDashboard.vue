@@ -4,13 +4,11 @@ import { useRouter, useRoute } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase";
 import { useAuthStore } from "@/features/admin/stores/auth";
-import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
 const router = useRouter();
 const route = useRoute();
 const toast = useToast();
 const auth = useAuthStore();
-const focusStore = useCurrentFocusStore();
 
 const projectsCount = ref(null);
 const loadingCount = ref(false);

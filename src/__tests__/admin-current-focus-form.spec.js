@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
+import { createPinia } from "pinia";
 import AdminCurrentFocusForm from "@/features/admin/components/current-focus/AdminCurrentFocusForm.vue";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -56,7 +57,7 @@ const mountCreateForm = async () => {
   await router.push("/admin/current-focus/create");
   await router.isReady();
   const wrapper = mount(AdminCurrentFocusForm, {
-    global: { plugins: [router] },
+    global: { plugins: [router, createPinia()] },
     props: { focusId: null },
   });
   await flushPromises();
@@ -67,7 +68,7 @@ const mountEditForm = async (id = "5") => {
   await router.push(`/admin/current-focus/${id}/edit`);
   await router.isReady();
   const wrapper = mount(AdminCurrentFocusForm, {
-    global: { plugins: [router] },
+    global: { plugins: [router, createPinia()] },
     props: { focusId: id },
   });
   await flushPromises();

@@ -27,6 +27,8 @@ onMounted(() => {
           :description="focus.description"
           :progressNumPercent="focus.progress"
           :imageUrl="focus.image_url"
+          :milestonesCompleted="focus.milestones_completed || []"
+          :milestonesActive="focus.milestones_active || []"
         />
       </div>
     </div>

@@ -99,7 +99,7 @@ function cancel() {
           </div>
 
           <!-- Description -->
-          <div class="field-group" :class="{ error: store.errors.description }">
+          <div id="focus-desc" class="field-group" :class="{ error: store.errors.description }">
             <label>Description</label>
             <RichTextEditor
               v-model="store.description"

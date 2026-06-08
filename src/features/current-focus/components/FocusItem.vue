@@ -24,6 +24,14 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  milestonesCompleted: {
+    type: Array,
+    default: () => [],
+  },
+  milestonesActive: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const lightboxOpen = ref(false);
@@ -61,6 +69,11 @@ const lightboxOpen = ref(false);
         ></div>
       </div>
     </div>
+
+    <ul v-if="props.milestonesCompleted.length || props.milestonesActive.length" class="milestones">
+      <li v-for="m in props.milestonesCompleted" :key="m" class="milestone completed">✓ {{ m }}</li>
+      <li v-for="m in props.milestonesActive" :key="m" class="milestone active">→ {{ m }}</li>
+    </ul>
   </div>
 
   <Lightbox
@@ -209,5 +222,29 @@ const lightboxOpen = ref(false);
   .focus-status {
     align-self: flex-start;
   }
+}
+
+.milestones {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.milestone {
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.milestone.completed {
+  color: var(--text-color);
+  opacity: 0.7;
+}
+
+.milestone.active {
+  color: var(--primary-color);
+  font-weight: 500;
 }
 </style>
