@@ -38,7 +38,11 @@ onMounted(() => {
   store.fetchFocusesAdmin(currentPage.value, itemsPerPage.value);
 });
 
-watch([currentPage, itemsPerPage], () => {
+watch(itemsPerPage, () => {
+  currentPage.value = 1;
+});
+
+watch(currentPage, () => {
   store.fetchFocusesAdmin(currentPage.value, itemsPerPage.value);
 });
 
@@ -315,6 +319,7 @@ async function confirmDelete() {
 
 .create-btn { white-space: nowrap; }
 .page-btn { min-width: 36px; text-align: center; }
+.active-page { background-color: var(--primary-color); color: #fff; border-color: var(--primary-color); }
 
 .pagination-wrap { margin-top: 1.25rem; }
 

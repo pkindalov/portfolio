@@ -286,6 +286,107 @@ describe("currentFocus store — createFocus", () => {
     expect(result.ok).toBe(false);
     expect(toastError).toHaveBeenCalled();
   });
+
+  it("deletes uploaded image from storage when DB insert fails", async () => {
+    const file = new File(["img"], "photo.jpg", { type: "image/jpeg" });
+    store.imageFile = file;
+
+    const storageChain = makeStorageChain();
+    mockStorageFrom.mockReturnValue(storageChain);
+
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: null, error: { message: "insert error" } });
+    mockFrom.mockReturnValue(chain);
+
+    await store.createFocus();
+    expect(storageChain.remove).toHaveBeenCalled();
+  });
+
+  it("does not call storage remove when insert succeeds", async () => {
+    const file = new File(["img"], "photo.jpg", { type: "image/jpeg" });
+    store.imageFile = file;
+
+    const storageChain = makeStorageChain();
+    mockStorageFrom.mockReturnValue(storageChain);
+
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: { id: 12 }, error: null });
+    mockFrom.mockReturnValue(chain);
+
+    await store.createFocus();
+    expect(storageChain.remove).not.toHaveBeenCalled();
+  });
+});
+
+// ─── updateFocus ──────────────────────────────────────────────────────────────
+
+describe("currentFocus store — updateFocus", () => {
+  beforeEach(() => {
+    store.title = "Updated Title";
+    store.description = "Updated description with enough length here.";
+    store.progress = 60;
+    store.status = "active";
+    store.imageFile = null;
+  });
+
+  it("returns validation_failed when form is invalid", async () => {
+    store.title = "";
+    const result = await store.updateFocus(1, null, null);
+    expect(result.ok).toBe(false);
+    expect(result.message).toBe("validation_failed");
+  });
+
+  it("updates DB row and returns ok on success (no new image)", async () => {
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: { id: 1 }, error: null });
+    mockFrom.mockReturnValue(chain);
+
+    const result = await store.updateFocus(1, null, null);
+    expect(result.ok).toBe(true);
+    expect(toastSuccess).toHaveBeenCalled();
+  });
+
+  it("deletes uploaded image from storage when DB update fails", async () => {
+    const file = new File(["img"], "photo.jpg", { type: "image/jpeg" });
+    store.imageFile = file;
+
+    const storageChain = makeStorageChain();
+    mockStorageFrom.mockReturnValue(storageChain);
+
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: null, error: { message: "update error" } });
+    mockFrom.mockReturnValue(chain);
+
+    const result = await store.updateFocus(1, null, null);
+    expect(result.ok).toBe(false);
+    expect(storageChain.remove).toHaveBeenCalled();
+  });
+
+  it("does not call storage remove when DB update succeeds with new image", async () => {
+    const file = new File(["img"], "photo.jpg", { type: "image/jpeg" });
+    store.imageFile = file;
+
+    const storageChain = makeStorageChain();
+    mockStorageFrom.mockReturnValue(storageChain);
+
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: { id: 1 }, error: null });
+    mockFrom.mockReturnValue(chain);
+
+    // No originalImageUrl so cleanup of old image is skipped too
+    await store.updateFocus(1, null, null);
+    expect(storageChain.remove).not.toHaveBeenCalled();
+  });
+
+  it("shows error toast when update fails", async () => {
+    const chain = makeChain();
+    chain.single.mockResolvedValue({ data: null, error: { message: "update error" } });
+    mockFrom.mockReturnValue(chain);
+
+    const result = await store.updateFocus(1, null, null);
+    expect(result.ok).toBe(false);
+    expect(toastError).toHaveBeenCalled();
+  });
 });
 
 // ─── deleteFocus ──────────────────────────────────────────────────────────────

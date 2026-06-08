@@ -78,7 +78,8 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
     isFormValid: (state) => {
       const titleOk = hasMinLength(state.title, 3);
       const descOk = hasMinLength(state.description, 10);
-      const progressOk = Number.isInteger(state.progress) && state.progress >= 0 && state.progress <= 100;
+      const p = Number(state.progress);
+      const progressOk = Number.isInteger(p) && p >= 0 && p <= 100;
       const imageOk = validateImageFile(state.imageFile).ok;
       return titleOk && descOk && progressOk && imageOk;
     },
@@ -246,10 +247,10 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
       }
 
       this.isBusy = true;
+      let uploadedUrl = null;
       try {
-        let imageUrl = null;
         if (this.imageFile) {
-          imageUrl = await this._uploadImage(this.imageFile);
+          uploadedUrl = await this._uploadImage(this.imageFile);
         }
 
         const { data, error } = await supabase
@@ -259,16 +260,18 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
             description: this.description.trim(),
             progress: Number(this.progress),
             status: this.status,
-            image_url: imageUrl,
+            image_url: uploadedUrl,
           })
           .select()
           .single();
         if (error) throw error;
 
+        uploadedUrl = null; // DB succeeded — prevent cleanup in catch
         toast.success("Focus created");
         this.resetForm();
         return { ok: true, data };
       } catch (err) {
+        if (uploadedUrl) await this._deleteImageByUrl(uploadedUrl);
         toast.error("Failed to create focus: " + (err?.message ?? ""));
         return { ok: false, message: err?.message ?? "Failed to create" };
       } finally {
@@ -287,12 +290,14 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
       }
 
       this.isBusy = true;
+      let newlyUploadedUrl = null;
       try {
         let imageUrl = intendedImageUrl;
 
         if (this.imageFile) {
           // Upload new file first — if this throws, the old image is untouched
           imageUrl = await this._uploadImage(this.imageFile);
+          newlyUploadedUrl = imageUrl;
         }
 
         const { data, error } = await supabase
@@ -309,6 +314,8 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
           .single();
         if (error) throw error;
 
+        newlyUploadedUrl = null; // DB succeeded — prevent cleanup in catch
+
         // Delete old storage object only after DB update succeeds
         if (this.imageFile && originalImageUrl) {
           await this._deleteImageByUrl(originalImageUrl);
@@ -321,6 +328,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
         this.resetForm();
         return { ok: true, data };
       } catch (err) {
+        if (newlyUploadedUrl) await this._deleteImageByUrl(newlyUploadedUrl);
         toast.error("Failed to update focus: " + (err?.message ?? ""));
         return { ok: false, message: err?.message ?? "Failed to update" };
       } finally {
