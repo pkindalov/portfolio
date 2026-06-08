@@ -10,3 +10,9 @@ import Projects from "@/features/projects/components/Projects.vue";
     </div>
   </section>
 </template>
+
+<style scoped>
+.projects-page {
+  padding-top: 7rem;
+}
+</style>

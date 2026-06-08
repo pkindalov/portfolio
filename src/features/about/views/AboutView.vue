@@ -3,7 +3,13 @@ import About from "@/features/about/components/About.vue";
 </script>
 
 <template>
-  <About />
+  <div class="page-offset">
+    <About />
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.page-offset {
+  padding-top: 2rem;
+}
+</style>

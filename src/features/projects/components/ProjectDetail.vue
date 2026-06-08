@@ -224,7 +224,7 @@ const donationLinks = {
 .project-detail {
   padding: 2rem;
   max-width: 800px;
-  margin: 5rem auto;
+  margin: 7rem auto 5rem;
 }
 
 .project-title {
@@ -305,6 +305,6 @@ const donationLinks = {
 
 @media (max-width: 640px) {
   .description { font-size: 1rem; }
-  .project-detail { margin: 3rem 1rem; padding: 1.5rem; }
+  .project-detail { margin: 7rem 1rem 2rem; padding: 1.5rem; }
 }
 </style>

@@ -3,7 +3,13 @@ import Contact from "@/features/contact/components/Contact.vue";
 </script>
 
 <template>
-  <Contact />
+  <div class="page-offset">
+    <Contact />
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.page-offset {
+  padding-top: 2rem;
+}
+</style>

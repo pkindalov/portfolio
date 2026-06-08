@@ -3,7 +3,13 @@ import Skills from "@/features/skills/components/Skills.vue";
 </script>
 
 <template>
-  <Skills />
+  <div class="page-offset">
+    <Skills />
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.page-offset {
+  padding-top: 2rem;
+}
+</style>

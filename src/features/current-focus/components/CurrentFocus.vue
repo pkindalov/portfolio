@@ -44,7 +44,8 @@ onMounted(() => {
 }
 
 .current-focus {
-  padding: clamp(40px, 6vw, 100px) 0;
+  padding-top: 7rem;
+  padding-bottom: clamp(2.5rem, 6vw, 6.25rem);
   background-color: #f8f9fa;
 }
 

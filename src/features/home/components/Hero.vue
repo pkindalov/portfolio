@@ -62,7 +62,7 @@
   display: flex;
   align-items: center;
   position: relative;
-  padding-top: 5rem;
+  padding-top: 7rem;
 }
 
 .hero-content {
