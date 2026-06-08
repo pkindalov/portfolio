@@ -8,7 +8,13 @@ import aboutStats from "@/features/about/data/aboutStats.js";
     <div class="container">
       <div class="about-content">
         <div class="about-image">
-          <img :src="profileImg" alt="Panayot Kindalov" loading="lazy" width="300" height="400" />
+          <img
+            :src="profileImg"
+            alt="Panayot Kindalov"
+            loading="lazy"
+            width="300"
+            height="400"
+          />
         </div>
 
         <div class="about-text">
@@ -76,6 +82,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
   grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
   margin: 2.5rem 0;
+  justify-items: start;
 }
 
 @media (min-width: 768px) {
