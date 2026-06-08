@@ -190,9 +190,8 @@ const donationLinks = {
     </div>
 
     <DonationButtons
-        buymeacoffee=""
         :kofi="donationLinks.kofi"
-         kofiMode="auto"
+        kofiMode="button"
         :paypal="donationLinks.paypal"
         :revolut="donationLinks.revolut"
         :isAdmin="isAdmin"
