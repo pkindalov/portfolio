@@ -10,7 +10,7 @@ const mockStore = vi.hoisted(() => ({
     {
       id: 1,
       title: "Focus A",
-      status: "In Progress",
+      status: "active",
       description: "Desc A",
       progress: 50,
       image_url: null,
@@ -20,7 +20,7 @@ const mockStore = vi.hoisted(() => ({
     {
       id: 2,
       title: "Focus B",
-      status: "Completed",
+      status: "completed",
       description: "Desc B",
       progress: 100,
       image_url: null,
@@ -62,10 +62,10 @@ describe("CurrentFocus — rendering", () => {
     expect(items[1].find("h3").text()).toBe("Focus B");
   });
 
-  it("passes status to each FocusItem", () => {
+  it("maps raw DB status values to readable labels", () => {
     const wrapper = mountComponent();
     const statuses = wrapper.findAll(".focus-status").map((el) => el.text());
-    expect(statuses).toContain("In Progress");
+    expect(statuses).toContain("Active");
     expect(statuses).toContain("Completed");
   });
 

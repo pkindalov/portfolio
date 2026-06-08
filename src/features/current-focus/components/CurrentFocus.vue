@@ -3,6 +3,7 @@ import { onMounted } from "vue";
 import FocusItem from "@/features/current-focus/components/FocusItem.vue";
 import { useCurrentFocusStore } from "@/features/current-focus/stores/currentFocus.js";
 
+const STATUS_LABELS = { active: "Active", paused: "Paused", completed: "Completed" };
 const store = useCurrentFocusStore();
 
 onMounted(() => {
@@ -23,7 +24,7 @@ onMounted(() => {
           v-for="focus in store.focuses"
           :key="focus.id"
           :header="focus.title"
-          :status="focus.status"
+          :status="STATUS_LABELS[focus.status] ?? focus.status"
           :description="focus.description"
           :progressNumPercent="focus.progress"
           :imageUrl="focus.image_url"

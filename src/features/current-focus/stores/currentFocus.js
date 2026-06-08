@@ -121,6 +121,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
             this.imagePreview = ev.target.result;
             resolve();
           };
+          reader.onerror = () => resolve();
           reader.readAsDataURL(file);
         });
       }
