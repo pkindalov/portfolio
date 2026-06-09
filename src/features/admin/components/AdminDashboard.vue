@@ -155,7 +155,7 @@ watch(
         </div>
       </div>
 
-      <div v-if="lastError" style="margin-top:1rem;color:tomato">Error: {{ lastError }}</div>
+      <div v-if="lastError" class="error-banner">Error: {{ lastError }}</div>
     </div>
   </div>
 </template>
@@ -207,8 +207,8 @@ watch(
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease;
+    transform 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out;
   width: 100%;
   text-decoration: none;
   color: inherit;
@@ -238,7 +238,7 @@ watch(
 }
 .area-icon {
   font-size: 2rem;
-  width: 48px;
+  width: 3rem;
   text-align: center;
 }
 .area-main {
@@ -273,13 +273,13 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: 6px;
   border: 1px solid var(--border-color);
   background: transparent;
   cursor: pointer;
-  padding: 2px;
+  padding: 0.125rem;
 }
 .icon-button:focus-visible {
   outline: 2px solid rgba(14, 165, 233, 0.18);
@@ -311,7 +311,7 @@ watch(
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
-  transition: transform 0.08s ease;
+  transition: transform 0.2s ease-in-out;
 }
 .quick-create:active {
   transform: translateY(1px);
@@ -324,6 +324,11 @@ watch(
 /* small helpers */
 .muted {
   color: var(--text-light);
+}
+
+.error-banner {
+  margin-top: 1rem;
+  color: tomato;
 }
 
 /* responsive */

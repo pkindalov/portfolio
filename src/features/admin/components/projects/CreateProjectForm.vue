@@ -236,12 +236,12 @@ onBeforeUnmount(() => {
           @blur="projects.validateField('slug')"
       />
 
-      <div style="display:flex; gap:0.5rem; align-items:center; margin-top:4px;">
+      <div class="slug-row">
         <small v-if="projects.errors.slug" class="error">{{ projects.errors.slug }}</small>
         <small v-else class="muted">
-          Preview: <strong style="margin-left:6px">{{ computedSlug }}</strong>
-          <span v-if="!isSlugManual" class="muted" style="margin-left:6px">— auto</span>
-          <span v-else class="muted" style="margin-left:6px">— manual</span>
+          Preview: <strong class="slug-value">{{ computedSlug }}</strong>
+          <span v-if="!isSlugManual" class="muted slug-mode">— auto</span>
+          <span v-else class="muted slug-mode">— manual</span>
         </small>
       </div>
 
@@ -251,17 +251,16 @@ onBeforeUnmount(() => {
       <label for="description">Description</label>
       <RichTextEditor v-model="projects.description" :placeholder="'Short description...'" :uploadPathHint="projects.computedSlug"/>
 
-      <!--      Show raw editor: <button @click="showRawEditor = !showRawEditor">{{showRawEditor ? 'Off' : 'On'}}</button>-->
       Show raw editor:
       <Switch v-model="showRawEditor" label-on-text="Raw" label-off-text="Preview" />
-      <textarea v-if="showRawEditor" rows="15" cols="5" v-model="projects.description">{{ projects.description }}</textarea>
+      <textarea v-if="showRawEditor" rows="15" cols="5" v-model="projects.description"></textarea>
 
-      <div style="margin-top:6px">
+      <div class="field-helper">
         <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
         <small v-else class="muted">You can insert images via the toolbar.</small>
       </div>
 
-      <div v-if="editorUploading" style="margin-top:8px">
+      <div v-if="editorUploading" class="upload-status">
         <small class="muted">Uploading image…</small>
       </div>
     </div>
@@ -330,7 +329,7 @@ onBeforeUnmount(() => {
       <div class="progress-bar">
         <div class="progress-fill" :style="{ width: uploadPercent + '%' }"></div>
       </div>
-      <div class="progress-sub muted" style="margin-top:6px">
+      <div class="progress-sub muted">
         {{ projects.completedUnits }}/{{ projects.totalUnits }} files uploaded
       </div>
     </div>
@@ -556,4 +555,30 @@ onBeforeUnmount(() => {
 .error-input { border-color:#c0392b; }
 .primary-button[disabled] { background-color:#ccc; cursor:not-allowed; }
 
+.slug-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.slug-value {
+  margin-left: 0.375rem;
+}
+
+.slug-mode {
+  margin-left: 0.375rem;
+}
+
+.field-helper {
+  margin-top: 0.375rem;
+}
+
+.upload-status {
+  margin-top: 0.5rem;
+}
+
+.progress-sub {
+  margin-top: 0.375rem;
+}
 </style>

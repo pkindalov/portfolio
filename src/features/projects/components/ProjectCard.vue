@@ -46,10 +46,6 @@ const truncatedText = computed(() => {
   return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut) + "...";
 });
 
-// Toggle function (called from button). We stop propagation in the template.
-// const toggleExpand = () => {
-//   isExpanded.value = !isExpanded.value;
-// };
 </script>
 
 <template>
@@ -83,15 +79,6 @@ const truncatedText = computed(() => {
       </div>
 
       <div class="actions">
-<!--        <button-->
-<!--            v-if="needsTruncate"-->
-<!--            class="read-more-btn"-->
-<!--            @click.stop.prevent="toggleExpand"-->
-<!--            :aria-expanded="isExpanded"-->
-<!--        >-->
-<!--          {{ isExpanded ? "Show less" : "Read more" }}-->
-<!--        </button>-->
-
         <!-- View project button (navigates to detail page) -->
         <router-link
             :to="`/projects/${props.id}`"
@@ -122,7 +109,7 @@ const truncatedText = computed(() => {
 }
 
 .project-image {
-  height: 200px;
+  height: 12.5rem;
   overflow: hidden;
 }
 

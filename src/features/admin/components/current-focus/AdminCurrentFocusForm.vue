@@ -83,7 +83,10 @@ function cancel() {
         </button>
       </div>
 
-      <div v-if="store.isLoading" class="muted">Loading…</div>
+      <div v-if="store.isLoading" class="loading-state">
+        <span class="loading-spinner"></span>
+        <span class="muted">Loading…</span>
+      </div>
       <div v-else-if="loadError" class="error-msg">{{ loadError }}</div>
 
       <div v-else class="form-preview-layout" :class="{ split: showPreview }">
@@ -340,4 +343,26 @@ function cancel() {
 
 .muted { color: var(--text-light); }
 .error-msg { color: tomato; }
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 </style>

@@ -296,7 +296,7 @@ async function confirmDelete() {
 
 .progress-bar-wrapper {
   flex: 1;
-  height: 8px;
+  height: 0.5rem;
   background: #f1f1f1;
   border-radius: 4px;
   overflow: hidden;
@@ -307,7 +307,7 @@ async function confirmDelete() {
   background: var(--primary-color);
   border-radius: 4px;
   transition: width 0.4s ease;
-  min-width: 4px;
+  min-width: 0.25rem;
 }
 
 .progress-label { font-size: 0.85rem; white-space: nowrap; }

@@ -406,7 +406,6 @@ async function removeReferenceFromProject(url) {
               <div
                   v-if="storageFiles.length > 0"
                   class="batch-actions"
-                  style="margin-top: 8px"
               >
                 <button class="outline-button" @click="refresh">Refresh</button>
                 <button
@@ -420,7 +419,7 @@ async function removeReferenceFromProject(url) {
               </div>
             </section>
 
-            <section class="section" style="margin-top: 1rem">
+            <section class="section section--spaced">
               <h4>Embedded image URLs found in description</h4>
               <div v-if="embeddedUrls.length === 0" class="muted">
                 No embedded images found (or project missing).
@@ -492,14 +491,7 @@ async function removeReferenceFromProject(url) {
           <strong>{{ confirm.name || confirm.url }}</strong> ? This permanently
           removes the file from storage.
         </p>
-        <div
-            style="
-            display: flex;
-            gap: 0.5rem;
-            justify-content: flex-end;
-            margin-top: 1rem;
-          "
-        >
+        <div class="confirm-actions">
           <button class="outline-button" @click="cancelConfirm">Cancel</button>
           <button
               class="primary-button"
@@ -624,6 +616,16 @@ async function removeReferenceFromProject(url) {
   margin-bottom: 0.75rem;
 }
 
+.section--spaced {
+  margin-top: 1rem;
+}
+
+.batch-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
 .small {
   max-width: 420px;
   padding: 1rem;
@@ -646,6 +648,13 @@ async function removeReferenceFromProject(url) {
   background: var(--primary-color, #0ea5e9);
   color: white;
   border-color: var(--primary-dark, #0891b2);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
 }
 
 /* Responsive: make sure long names wrap nicely */

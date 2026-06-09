@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 .image-container {
   width: 100%;
   max-width: 100%;
-  height: 400px;
+  height: 25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
 
 .project-image {
   width: 100%;
-  height: 400px;
+  height: 25rem;
   object-fit: cover;
   border-radius: 12px;
   cursor: pointer;
@@ -181,8 +181,17 @@ onBeforeUnmount(() => {
   cursor: pointer;
   padding: 0.4rem 0.8rem;
   border-radius: 50%;
-  transition: background 0.15s;
+  transition: background 0.2s ease-in-out, transform 0.2s ease-in-out;
   z-index: 10;
+}
+
+.nav-button:hover {
+  background: rgba(255, 255, 255, 1);
+}
+
+.nav-button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .nav-button:disabled {
@@ -191,11 +200,11 @@ onBeforeUnmount(() => {
 }
 
 .left {
-  left: 10px;
+  left: 0.625rem;
 }
 
 .right {
-  right: 10px;
+  right: 0.625rem;
 }
 
 .dots {
@@ -206,13 +215,24 @@ onBeforeUnmount(() => {
 }
 
 .dot-button {
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   background: #ddd;
   border-radius: 50%;
   border: none;
   padding: 0;
   cursor: pointer;
+  transition: background 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+
+.dot-button:hover {
+  background: #aaa;
+  transform: scale(1.2);
+}
+
+.dot-button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .dot-button.active {
@@ -241,13 +261,24 @@ onBeforeUnmount(() => {
 
 .modal-close {
   position: absolute;
-  top: 20px;
-  right: 30px;
+  top: 1.25rem;
+  right: 1.875rem;
   color: white;
   font-size: 2rem;
   font-weight: bold;
   cursor: pointer;
   background: transparent;
   border: none;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.modal-close:hover {
+  opacity: 0.75;
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import {ref, onMounted, computed} from 'vue'
+import {ref, onMounted, onUnmounted, computed} from 'vue'
 import HobbyCard from "@/features/beyond-code/components/HobbyCard.vue";
 import galleryData from "@/features/beyond-code/data/hobbiesData.js";
 import latestDeviantArt from "@/features/beyond-code/data/latestDeviantArt.js";
@@ -140,7 +140,7 @@ const createDemoDeviantArtContent = function () {
 
   // Add a note about demo content
   const demoNote = document.createElement('div');
-  demoNote.style.cssText = 'text-align: center; padding: 1rem; color: #666; font-size: 0.875rem; grid-column: 1 / -1;';
+  demoNote.className = 'demo-note';
   demoNote.innerHTML = '📝 Demo content shown (RSS feed temporarily unavailable)';
   deviantartGrid.value.appendChild(demoNote);
 }
@@ -299,6 +299,11 @@ const fetchDeviantArtLatest = function (e, username) {
 // Create a persistent observer for lazy loading images
 let imageObserver = null;
 
+// Store global listener refs for cleanup in onUnmounted
+let windowClickHandler = null;
+let documentKeydownHandler = null;
+let scrollAnimationObserver = null;
+
 const initLazyLoadImgs = function () {
   // Create observer if it doesn't exist
   if (!imageObserver) {
@@ -306,16 +311,16 @@ const initLazyLoadImgs = function () {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const img = entry.target;
-          img.style.opacity = '0';
-          img.style.transition = 'opacity 0.3s ease';
+          img.classList.add('lazy-img-loading');
 
           img.onload = function () {
-            this.style.opacity = '1';
+            this.classList.remove('lazy-img-loading');
+            this.classList.add('lazy-img-loaded');
           };
 
-          // Handle images that are already loaded
           if (img.complete) {
-            img.style.opacity = '1';
+            img.classList.remove('lazy-img-loading');
+            img.classList.add('lazy-img-loaded');
           }
 
           observer.unobserve(img);
@@ -348,19 +353,20 @@ const attachCloseListeners = function () {
     });
   });
 
-  // Close modal when clicking outside
-  window.addEventListener('click', function (event) {
+  // Store refs so they can be removed in onUnmounted
+  windowClickHandler = function (event) {
     if (event.target === galleryModal.value || event.target === imageModal.value || event.target === deviantartModal.value) {
       closeModals();
     }
-  });
-
-  // Close modal with Escape key
-  document.addEventListener('keydown', function (event) {
+  };
+  documentKeydownHandler = function (event) {
     if (event.key === 'Escape') {
       closeModals();
     }
-  });
+  };
+
+  window.addEventListener('click', windowClickHandler);
+  document.addEventListener('keydown', documentKeydownHandler);
 }
 
 const addSmoothScrollingLinks = function () {
@@ -383,39 +389,31 @@ const addSmoothScrollingLinks = function () {
 }
 
 const addHoverEffectCards = function () {
-  // Add hover effects to cards
-  const hobbyCards = document.querySelectorAll('.hobby-card');
-  hobbyCards.forEach(card => {
-    card.addEventListener('mouseenter', function () {
-      this.style.transform = 'translateY(-4px)';
-    });
+  // Hover transform is handled by CSS in HobbyCard.vue (.hobby-card:hover)
+  // Only handle scroll-triggered entrance animations here
 
-    card.addEventListener('mouseleave', function () {
-      this.style.transform = 'translateY(0)';
-    });
-  });
-
-  // Add scroll-triggered animations
   const observerOptions = {
     threshold: 0.1,
     rootMargin: '0px 0px -50px 0px'
   };
 
-  const observer = new IntersectionObserver((entries) => {
+  scrollAnimationObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
+        // JS transforms required: reset the per-element entrance animation
         entry.target.style.opacity = '1';
         entry.target.style.transform = 'translateY(0)';
       }
     });
   }, observerOptions);
 
-  // Observe hobby cards for scroll animations
+  const hobbyCards = document.querySelectorAll('.hobby-card');
   hobbyCards.forEach((card, index) => {
+    // JS inline styles required: stagger delay (index * 0.1s) is computed per element
     card.style.opacity = '0';
     card.style.transform = 'translateY(20px)';
     card.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
-    observer.observe(card);
+    scrollAnimationObserver.observe(card);
   });
 }
 
@@ -445,6 +443,7 @@ const addClickEffectPrimaryBtns = function () {
       const x = e.clientX - rect.left - size / 2;
       const y = e.clientY - rect.top - size / 2;
 
+      // JS inline styles required: size and position are computed from click coordinates
       ripple.style.cssText = `
                 position: absolute;
                 width: ${size}px;
@@ -477,6 +476,13 @@ onMounted(() => {
   addHoverEffectCards();
   addRippleAnimationCSS();
   addClickEffectPrimaryBtns();
+});
+
+onUnmounted(() => {
+  if (windowClickHandler) window.removeEventListener('click', windowClickHandler);
+  if (documentKeydownHandler) document.removeEventListener('keydown', documentKeydownHandler);
+  if (imageObserver) imageObserver.disconnect();
+  if (scrollAnimationObserver) scrollAnimationObserver.disconnect();
 });
 
 </script>
@@ -714,4 +720,20 @@ onMounted(() => {
   }
 }
 
+.demo-note {
+  text-align: center;
+  padding: 1rem;
+  color: #666;
+  font-size: 0.875rem;
+  grid-column: 1 / -1;
+}
+
+.lazy-img-loading {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.lazy-img-loaded {
+  opacity: 1;
+}
 </style>

@@ -202,13 +202,15 @@ const donationLinks = {
 
   </section>
 
-  <section v-if="loading || loadError || !project">
-    <p v-if="loading">Loading…</p>
-    <p v-if="loadError">{{ loadError }}</p>
-    <div v-if="!project">
+  <section v-if="loading || loadError || !project" class="project-status">
+    <div v-if="loading" class="loading-state">
+      <span class="loading-spinner"></span>
+      <span>Loading project…</span>
+    </div>
+    <p v-if="loadError" class="load-error">{{ loadError }}</p>
+    <div v-if="!loading && !project">
       <router-link class="back-button" to="/projects">Check other project</router-link>
     </div>
-
   </section>
 
 
@@ -285,7 +287,7 @@ const donationLinks = {
 .image-container {
   width: 100%;
   max-width: 100%;
-  height: 400px;
+  height: 25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -295,13 +297,45 @@ const donationLinks = {
 
 .project-image {
   width: 100%;
-  height: 400px;
+  height: 25rem;
   object-fit: cover;
   border-radius: 12px;
   cursor: pointer;
   transition: transform 0.3s ease;
 }
 .project-image:hover { transform: scale(1.02); }
+
+.project-status {
+  padding: 2rem;
+  max-width: 50rem;
+  margin: 7rem auto 5rem;
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-light);
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.load-error {
+  color: #c0392b;
+}
 
 @media (max-width: 640px) {
   .description { font-size: 1rem; }

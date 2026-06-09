@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch, onBeforeUnmount } from "vue";
+import { useToast } from "vue-toastification";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -23,6 +24,7 @@ const emit = defineEmits(["update:modelValue", "blur"]);
 // local refs
 const imagePicker = ref(null);
 const uploading = ref(false);
+const toast = useToast();
 const projects = useProjectsStore(); // fallback uploader if props.uploadFile not provided
 
 // safe helpers to guard editor shape
@@ -143,12 +145,12 @@ async function onImagePicked(e) {
   const accepted = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
   const MAX_FILE = 5 * 1024 * 1024;
   if (!accepted.includes(file.type)) {
-    alert("Only PNG/JPEG/WEBP images are allowed.");
+    toast.error("Only PNG/JPEG/WEBP images are allowed.");
     e.target.value = "";
     return;
   }
   if (file.size > MAX_FILE) {
-    alert("Image must be smaller than 5MB.");
+    toast.error("Image must be smaller than 5MB.");
     e.target.value = "";
     return;
   }
@@ -175,7 +177,7 @@ async function onImagePicked(e) {
     ed?.chain().focus().setImage({ src: publicUrl }).run();
   } catch (err) {
     console.error("editor image upload failed", err);
-    alert("Image upload failed — check console for details.");
+    toast.error("Image upload failed — check console for details.");
   } finally {
     uploading.value = false;
     e.target.value = "";
@@ -204,7 +206,7 @@ onBeforeUnmount(() => {
         type="file"
         accept="image/*"
         @change="onImagePicked"
-        style="display:none"
+        class="visually-hidden"
     />
 
     <div class="rte-meta">
@@ -258,4 +260,5 @@ onBeforeUnmount(() => {
   margin-top: 8px;
 }
 .muted { color: var(--text-light); font-size: 0.9rem; }
+.visually-hidden { display: none; }
 </style>
