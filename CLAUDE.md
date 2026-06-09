@@ -62,7 +62,7 @@ Behavioral guidelines to reduce common LLM coding mistakes.
 ## CSS & DOM
 
 - **Responsive**: Use `rem`, `em`, `vh/vw`, or `clamp()`. `px` only for borders/fixed details.
-- **No Inline Styles**: Use classes. Comment if JS transforms are required for animation.
+- **No Inline Styles**: Use classes. Comment if JS transforms are required for animation. **Never** write direct script assignments that generate inline style attributes (e.g., do not use `document.body.style.overflow = 'hidden'`). Toggle a semantic CSS class on the element instead.
 - **Memory**: Store event listener references for proper cleanup.
 - **DOM**: Cache queries; never query the DOM repeatedly inside loops. No `window` pollution. Clean up manual window listeners or observers in `onUnmounted`.
 
