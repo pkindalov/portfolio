@@ -31,7 +31,7 @@ const openGallery = function (hobby) {
   galleryModalTitle.value = `${hobbyTitles[hobby]} Gallery`;
   galleryImages.value = images;
   galleryModalOpen.value = true;
-  document.body.style.overflow = 'hidden';
+  document.body.classList.add('no-scroll');
 };
 
 const openImageModal = function (src, alt) {
@@ -45,7 +45,7 @@ const closeModals = function () {
   galleryModalOpen.value = false;
   imageModalOpen.value = false;
   deviantArtModalOpen.value = false;
-  document.body.style.overflow = 'auto';
+  document.body.classList.remove('no-scroll');
 };
 
 const buildItemsFromRss = function (xmlDoc) {
@@ -90,7 +90,7 @@ const openDeviantArtGallery = async function (username) {
   deviantArtItems.value = [];
   deviantArtIsDemo.value = false;
   deviantArtModalOpen.value = true;
-  document.body.style.overflow = 'hidden';
+  document.body.classList.add('no-scroll');
 
   try {
     const rssUrls = [

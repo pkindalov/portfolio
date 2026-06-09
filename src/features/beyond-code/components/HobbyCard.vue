@@ -26,12 +26,12 @@ const handleOpenGallery = function () {
 const openAchievementDetail = function (achievement) {
   if (!achievement.detail) return;
   selectedAchievement.value = achievement;
-  document.body.style.overflow = 'hidden';
+  document.body.classList.add('no-scroll');
 };
 
 const closeAchievementModal = function () {
   selectedAchievement.value = null;
-  document.body.style.overflow = 'auto';
+  document.body.classList.remove('no-scroll');
 };
 
 const openLightbox = function (img) {

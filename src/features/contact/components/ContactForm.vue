@@ -56,7 +56,7 @@ const isFormValid = computed(() => {
   });
 });
 
-const submit = function () {
+const submit = async function () {
   if (!validate()) {
     toast.error("Please fix the errors before submitting.");
     return;
@@ -64,19 +64,16 @@ const submit = function () {
 
   isSubmitting.value = true;
 
-  emailjs
-    .send(serviceID, templateID, { ...form }, publicKey)
-    .then(() => {
-      toast.success("📬 Message sent successfully!");
-      Object.keys(form).forEach((k) => (form[k] = ""));
-    })
-    .catch((err) => {
-      console.error(err);
-      toast.error("❌ Failed to send: " + err.text);
-    })
-    .finally(() => {
-      isSubmitting.value = false;
-    });
+  try {
+    await emailjs.send(serviceID, templateID, { ...form }, publicKey);
+    toast.success("📬 Message sent successfully!");
+    Object.keys(form).forEach((k) => (form[k] = ""));
+  } catch (err) {
+    console.error(err);
+    toast.error("❌ Failed to send: " + err.text);
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 </script>
 

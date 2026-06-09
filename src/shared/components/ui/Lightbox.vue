@@ -105,13 +105,13 @@ function preload(src) {
 
 function openLightbox() {
   loading.value = true;
-  document.body.style.overflow = 'hidden';
+  document.body.classList.add('no-scroll');
   window.addEventListener('keydown', onKey);
   emit('opened');
 }
 
 function closeLightbox() {
-  document.body.style.overflow = '';
+  document.body.classList.remove('no-scroll');
   window.removeEventListener('keydown', onKey);
   emit('closed');
 }
