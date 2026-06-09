@@ -288,6 +288,10 @@ const donationLinks = {
   border: 1px solid var(--border-color);
 }
 .back-button:hover { transform: translateY(-1px); }
+.back-button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
 
 .image-container {
   width: 100%;

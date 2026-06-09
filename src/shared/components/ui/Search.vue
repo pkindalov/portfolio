@@ -97,8 +97,12 @@ const handleSearch = async function () {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  min-width: 220px;
+  min-width: 13.75rem;
   background: transparent;
+}
+.search-input:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .outline-button {
@@ -107,5 +111,13 @@ const handleSearch = async function () {
   border-radius: 8px;
   border: 1px solid var(--border-color);
   cursor: pointer;
+  transition: var(--transition, all 0.2s ease-in-out);
+}
+.outline-button:hover {
+  background: var(--hover-bg, rgba(0, 0, 0, 0.05));
+}
+.outline-button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 </style>

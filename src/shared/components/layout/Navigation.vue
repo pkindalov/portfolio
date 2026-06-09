@@ -448,7 +448,7 @@ const exitAdmin = async function () {
   top: 0;
   right: -100%;
   width: 80%;
-  max-width: 340px;
+  max-width: 21.25rem;
   height: 100vh;
   background-color: var(--card-bg);
   z-index: 1001;
@@ -660,7 +660,7 @@ const exitAdmin = async function () {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  min-width: 150px;
+  min-width: 9.375rem;
   z-index: 2000;
 }
 

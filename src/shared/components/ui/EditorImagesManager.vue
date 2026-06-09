@@ -582,19 +582,19 @@ async function removeReferenceFromProject(url) {
 }
 
 .thumb {
-  width: 84px;
-  height: 64px;
+  width: 5.25rem;
+  height: 4rem;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-color, #ddd);
   background: #f6f6f6;
-  flex: 0 0 84px;
+  flex: 0 0 5.25rem;
 }
 
 .file-meta {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
   min-width: 0;
 }
 
@@ -637,11 +637,17 @@ async function removeReferenceFromProject(url) {
 
 .primary-button,
 .outline-button {
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border-radius: 6px;
   cursor: pointer;
   border: 1px solid var(--border-color, #ddd);
   background: transparent;
+  transition: var(--transition, all 0.2s ease-in-out);
+}
+.primary-button:focus-visible,
+.outline-button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .primary-button {

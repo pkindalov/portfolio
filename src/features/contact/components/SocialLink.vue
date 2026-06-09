@@ -17,8 +17,8 @@ defineProps({
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
   background-color: rgba(14, 165, 233, 0.1);
   color: #0369a1;
@@ -29,5 +29,9 @@ defineProps({
   background-color: var(--primary-color);
   color: white;
   transform: translateY(-3px);
+}
+.social-link:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 </style>

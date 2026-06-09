@@ -427,8 +427,8 @@ function onWheel(e) {
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
   border: none;
-  width: 42px;
-  height: 42px;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: 8px;
   font-size: 1.2rem;
   cursor: pointer;
@@ -436,6 +436,10 @@ function onWheel(e) {
 }
 .nav:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.16);
+}
+.nav:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
 }
 .nav:disabled {
   opacity: 0.4
@@ -452,6 +456,10 @@ function onWheel(e) {
 }
 .zoom:hover {
   background: rgba(0, 0, 0, 0.7);
+}
+.zoom:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
 }
 
 .counter {
@@ -477,6 +485,10 @@ function onWheel(e) {
 }
 .lb-close:hover {
   background: rgba(255, 255, 255, 0.16);
+}
+.lb-close:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {

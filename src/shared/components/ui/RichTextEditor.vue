@@ -223,18 +223,26 @@ onBeforeUnmount(() => {
 }
 .editor-toolbar {
   display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
 }
 .tool {
-  padding: 6px 8px;
+  padding: 0.375rem 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--border-color);
   background: transparent;
   cursor: pointer;
+  transition: background 0.2s ease-in-out;
+}
+.tool:hover {
+  background: var(--hover-bg, rgba(0, 0, 0, 0.05));
+}
+.tool:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 .tiptap-content {
-  min-height: 140px;
+  min-height: 8.75rem;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 0.75rem;
@@ -243,7 +251,7 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 .tiptap-content .ProseMirror {
-  min-height: 100px;
+  min-height: 6.25rem;
   outline: none;
   border: none;
   padding: 0;
