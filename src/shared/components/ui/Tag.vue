@@ -1,7 +1,7 @@
 <script setup>
 const props = defineProps({
-  classNameStr: String,
-  to: [String, Object]
+  classNameStr: { type: String, default: "" },
+  to: { type: [String, Object], default: null },
 })
 </script>
 

@@ -5,21 +5,12 @@ import Tag from "@/shared/components/ui/Tag.vue";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 
 const props = defineProps({
-  id: Number,
-  img: {
-    type: String,
-    default: projectDefaultImg
-  },
-  alt: String,
-  title: String,
-  tags: {
-    type: Array,
-    default: () => []
-  },
-  description: {
-    type: String,
-    default: ""
-  },
+  id: { type: Number, default: null },
+  img: { type: String, default: projectDefaultImg },
+  alt: { type: String, default: "" },
+  title: { type: String, default: "" },
+  tags: { type: Array, default: () => [] },
+  description: { type: String, default: "" },
 });
 
 const isExpanded = ref(false);

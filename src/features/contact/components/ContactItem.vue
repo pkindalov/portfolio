@@ -1,7 +1,7 @@
 <script setup>
 defineProps({
-  icon: String,
-  text: String,
+  icon: { type: String, default: "" },
+  text: { type: String, default: "" },
 });
 </script>
 <template>

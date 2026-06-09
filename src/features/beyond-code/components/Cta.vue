@@ -10,9 +10,7 @@
         Do you share any of these hobbies? I'd love to connect with fellow
         enthusiasts, share experiences, and learn from each other's journeys.
       </p>
-      <router-link to="/contact">
-        <button class="primary-button">Get In Touch</button>
-      </router-link>
+      <router-link to="/contact" class="primary-button">Get In Touch</router-link>
 
     </div>
   </section>

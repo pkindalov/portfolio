@@ -147,7 +147,6 @@ const openDeviantArtGallery = async function (username) {
   }
 };
 
-// Scroll entrance animation — stagger delay is computed per-element so inline styles are required
 let scrollAnimationObserver = null;
 
 const addHoverEffectCards = function () {
@@ -156,19 +155,13 @@ const addHoverEffectCards = function () {
   scrollAnimationObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        // JS transforms required: reset per-element entrance animation
-        entry.target.style.opacity = '1';
-        entry.target.style.transform = 'translateY(0)';
+        entry.target.classList.add('is-visible');
       }
     });
   }, observerOptions);
 
-  document.querySelectorAll('.hobby-card').forEach((card, index) => {
-    // JS inline styles required: stagger delay (index * 0.1s) is computed per element
-    card.style.opacity = '0';
-    card.style.transform = 'translateY(20px)';
-    card.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
-    scrollAnimationObserver.observe(card);
+  document.querySelectorAll('.hobbies-grid > div').forEach(wrapper => {
+    scrollAnimationObserver.observe(wrapper);
   });
 };
 
@@ -191,40 +184,47 @@ onUnmounted(() => {
 
 <template>
   <div class="hobbies-grid">
-    <HobbyCard
-      title="Digital Art Creation"
-      img-src="https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg"
-      img-alt="Digital Art Creation"
-      skill="Intermediate"
-      :started-year="2020"
-      :description="digitalArtHobby.description"
-      :tags="['Digital Art', 'Creativity', 'DeviantArt', 'Illustration', 'Design']"
-      :achievements="[
-        { title: 'Featured Artist on DeviantArt', date: '2024' },
-        { title: '100+ Followers Milestone', date: '2023' },
-      ]"
-      :gallery-count="3"
-      @open-gallery="openGallery('digital-art')"
-    >
-      <template #actions>
-        <button class="gallery-btn" @click="openGallery('digital-art')">
-          <i class="fas fa-images"></i> Gallery (3)
-        </button>
-        <button
-          class="deviantart-btn"
-          :class="{ loading: deviantArtBtnLoading }"
-          :disabled="deviantArtBtnLoading"
-          @click="openDeviantArtGallery('th3r3v3nan7')"
-        >
-          <i class="fas fa-sync-alt"></i> Latest DeviantArt
-        </button>
-        <a href="https://www.deviantart.com/th3r3v3nan7" class="external-link" target="_blank" rel="noreferrer">
-          <i class="fas fa-external-link-alt"></i> DeviantArt Profile
-        </a>
-      </template>
-    </HobbyCard>
+    <!-- inline delay required: stagger delay is index-computed per element, cannot use a static CSS class -->
+    <div :style="{ '--stagger-delay': '0s' }">
+      <HobbyCard
+        title="Digital Art Creation"
+        img-src="https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg"
+        img-alt="Digital Art Creation"
+        skill="Intermediate"
+        :started-year="2020"
+        :description="digitalArtHobby.description"
+        :tags="['Digital Art', 'Creativity', 'DeviantArt', 'Illustration', 'Design']"
+        :achievements="[
+          { title: 'Featured Artist on DeviantArt', date: '2024' },
+          { title: '100+ Followers Milestone', date: '2023' },
+        ]"
+        :gallery-count="3"
+        @open-gallery="openGallery('digital-art')"
+      >
+        <template #actions>
+          <button class="gallery-btn" @click="openGallery('digital-art')">
+            <i class="fas fa-images"></i> Gallery (3)
+          </button>
+          <button
+            class="deviantart-btn"
+            :class="{ loading: deviantArtBtnLoading }"
+            :disabled="deviantArtBtnLoading"
+            @click="openDeviantArtGallery('th3r3v3nan7')"
+          >
+            <i class="fas fa-sync-alt"></i> Latest DeviantArt
+          </button>
+          <a href="https://www.deviantart.com/th3r3v3nan7" class="external-link" target="_blank" rel="noreferrer">
+            <i class="fas fa-external-link-alt"></i> DeviantArt Profile
+          </a>
+        </template>
+      </HobbyCard>
+    </div>
 
-    <div v-for="card in cardsDataFiltered" :key="card.key">
+    <div
+      v-for="(card, index) in cardsDataFiltered"
+      :key="card.key"
+      :style="{ '--stagger-delay': (index + 1) * 0.1 + 's' }"
+    >
       <HobbyCard
         :title="card.title"
         :img-src="card.img"
@@ -340,6 +340,17 @@ onUnmounted(() => {
   gap: 2rem;
   max-width: 96rem;
   margin: 3rem auto;
+}
+
+.hobbies-grid > div {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease var(--stagger-delay, 0s), transform 0.6s ease var(--stagger-delay, 0s);
+}
+
+.hobbies-grid > div.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .deviantart-btn {

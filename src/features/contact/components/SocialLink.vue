@@ -1,13 +1,13 @@
 <script setup>
 defineProps({
-  href: String,
-  ariaLabel: String,
-  icon: String,
+  href: { type: String, default: "" },
+  ariaLabel: { type: String, default: "" },
+  icon: { type: String, default: "" },
 });
 </script>
 
 <template>
-  <a :href="href" class="social-link" :aria-label="ariaLabel" target="_blank">
+  <a :href="href" class="social-link" :aria-label="ariaLabel" target="_blank" rel="noopener noreferrer">
     <slot name="icon">{{ icon }}</slot>
   </a>
 </template>

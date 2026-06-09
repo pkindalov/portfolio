@@ -54,7 +54,8 @@ async function fetchFocusCount() {
       .limit(0);
     if (error) throw error;
     focusCount.value = typeof count === "number" ? count : 0;
-  } catch {
+  } catch (err) {
+    console.error("[dashboard] Failed to fetch focus count:", err);
     focusCount.value = null;
   } finally {
     loadingFocusCount.value = false;

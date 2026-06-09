@@ -47,8 +47,8 @@ import aboutStats from "@/features/about/data/aboutStats.js";
             />
           </div>
 
-          <a href="/resources/PanayotKindalovResumeActual2025.pdf" download>
-            <button class="primary-button">Download Resume</button>
+          <a href="/resources/PanayotKindalovResumeActual2025.pdf" download class="primary-button">
+            Download Resume
           </a>
         </div>
       </div>

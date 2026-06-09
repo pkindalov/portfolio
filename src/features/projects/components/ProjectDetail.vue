@@ -47,7 +47,6 @@ const openLightbox = (index = 0) => {
   if (!lightboxImages.value || !lightboxImages.value.length) return;
   lightboxIndex.value = Math.max(0, Math.min(index, lightboxImages.value.length - 1));
   lightboxOpen.value = true;
-  console.debug('[ProjectDetail] openLightbox index:', lightboxIndex.value);
 };
 
 const attachDescriptionImageHandlers = async () => {

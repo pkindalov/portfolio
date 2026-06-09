@@ -95,6 +95,17 @@ function goToNext() {
   cursor: not-allowed;
 }
 
+.pagination-controls button.active {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.pagination-controls button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
 .pagination-controls span {
   font-size: 0.95rem;
   color: var(--text-light);

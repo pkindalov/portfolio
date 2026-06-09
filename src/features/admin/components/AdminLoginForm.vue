@@ -97,7 +97,7 @@ const login = async function () {
 
 /* error text */
 .server-error {
-  color: red;
+  color: var(--color-error, #c0392b);
   font-size: 0.9rem;
   margin-top: 0.75rem;
 }

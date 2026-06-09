@@ -18,6 +18,8 @@ onMounted(async () => {
   isLoading.value = true;
   try {
     await store.fetchProjectsByCount(3);
+  } catch (err) {
+    console.error("Failed to fetch featured projects:", err);
   } finally {
     isLoading.value = false;
   }
@@ -48,9 +50,7 @@ onMounted(async () => {
       </div>
 
       <div class="center-button">
-        <router-link to="/projects">
-          <button class="outline-button">View All Projects</button>
-        </router-link>
+        <router-link to="/projects" class="outline-button">View All Projects</router-link>
       </div>
     </div>
   </section>
