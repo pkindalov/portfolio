@@ -87,7 +87,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
 
 @media (min-width: 768px) {
   .about-content {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 18.75rem 1fr;
   }
 }
 </style>

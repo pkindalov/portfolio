@@ -52,9 +52,9 @@ const emit = defineEmits(["update:modelValue"]);
   white-space: nowrap;
 }
 .toggle-track {
-  width: 48px;
-  height: 28px;
-  background: #e5e7eb;
+  width: 3rem;
+  height: 1.75rem;
+  background: var(--border-color, #e5e7eb);
   border-radius: 9999px;
   position: relative;
   transition: background 0.2s;
@@ -63,8 +63,8 @@ const emit = defineEmits(["update:modelValue"]);
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   background: #fff;
   border-radius: 50%;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
@@ -74,10 +74,10 @@ const emit = defineEmits(["update:modelValue"]);
   background: var(--primary-color, #4f46e5);
 }
 .toggle-input:checked + .toggle-track .toggle-thumb {
-  transform: translateX(20px);
+  transform: translateX(1.25rem);
 }
 .toggle-text {
   font-size: 0.9rem;
-  color: #374151;
+  color: var(--text-color, #374151);
 }
 </style>

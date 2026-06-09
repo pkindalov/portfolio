@@ -181,6 +181,10 @@ const truncatedText = computed(() => {
   color: var(--primary-color);
   text-decoration: underline;
 }
+.read-more-btn:hover {
+  color: var(--primary-dark, var(--primary-color));
+  text-decoration-thickness: 2px;
+}
 .read-more-btn:focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;

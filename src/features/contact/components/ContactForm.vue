@@ -151,6 +151,10 @@ const submit = function () {
   cursor: pointer;
   transition: var(--transition);
 }
+.primary-button:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
 
 input,
 textarea {

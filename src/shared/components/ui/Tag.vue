@@ -21,5 +21,15 @@ const props = defineProps({
   padding: 0.25rem 0.75rem;
   border-radius: 20px;
   font-size: 0.8rem;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+  text-decoration: none;
+  display: inline-block;
+}
+.tag:hover {
+  background-color: rgba(14, 165, 233, 0.2);
+}
+.tag:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 </style>

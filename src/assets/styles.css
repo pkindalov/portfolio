@@ -266,7 +266,7 @@ section {
   }
 
   .about-content {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 18.75rem 1fr;
   }
 
   .contact-content {

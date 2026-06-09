@@ -259,8 +259,8 @@ onUnmounted(() => {
         <div class="modal-body">
           <div class="gallery-grid">
             <div
-              v-for="(image, idx) in galleryImages"
-              :key="idx"
+              v-for="image in galleryImages"
+              :key="image.src"
               class="gallery-item"
               role="button"
               tabindex="0"
