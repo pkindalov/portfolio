@@ -345,7 +345,7 @@ async function removeReferenceFromProject(url) {
       <div class="modal">
         <header class="modal-header">
           <h3>Editor Images — {{ slug || "no slug" }}</h3>
-          <button class="close" @click="close">✕</button>
+          <button class="close" @click="close" aria-label="Close image manager">✕</button>
         </header>
 
         <div class="modal-body">
@@ -536,7 +536,7 @@ async function removeReferenceFromProject(url) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
 }
 
 .close {

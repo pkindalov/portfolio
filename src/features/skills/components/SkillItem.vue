@@ -39,7 +39,7 @@ defineProps({
 }
 
 .skill-bar {
-  height: 8px;
+  height: 0.5rem;
   background-color: var(--border-color);
   border-radius: 4px;
 }

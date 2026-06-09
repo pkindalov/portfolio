@@ -68,7 +68,8 @@ const safeDescription = computed(() =>
         <span class="progress-percent">{{ props.progressNumPercent }}%</span>
       </div>
       <div class="progress-bar-wrapper">
-        <div
+        <!-- inline width required: JS-driven dynamic value can't use a static CSS class -->
+      <div
           class="progress-bar-fill"
           :style="{ width: props.progressNumPercent + '%' }"
         ></div>
@@ -205,7 +206,7 @@ const safeDescription = computed(() =>
 }
 
 .progress-bar-wrapper {
-  height: 12px;
+  height: 0.75rem;
   background-color: var(--border-color);
   border-radius: 6px;
   overflow: hidden;
