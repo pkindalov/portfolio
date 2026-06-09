@@ -4,12 +4,12 @@ import {computed, ref} from "vue";
 const props = defineProps({
   start: {
     type: Number,
-    required: true,
+    required: false,
     default: 0,
   },
   end: {
     type: Number,
-    required: true,
+    required: false,
     default: 50,
   },
   defaultSelected: {
