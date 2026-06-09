@@ -328,7 +328,7 @@ function changePerPage() {
   --shadow-lg: 0 8px 24px rgba(13, 28, 41, 0.06);
   --shadow-sm: 0 4px 10px rgba(2, 6, 23, 0.04);
 
-  max-width: 760px;
+  max-width: 47.5rem;
   margin: 4.5rem auto;
   padding: 1.25rem;
   box-sizing: border-box;
@@ -424,7 +424,7 @@ button[type="submit"] {
   cursor: pointer;
   font-weight: 600;
   transition: transform 100ms ease, box-shadow 120ms ease, opacity 120ms;
-  min-height: 40px;
+  min-height: 2.5rem;
 }
 .actions > button[type="submit"]:hover:not([disabled]) {
   transform: translateY(-1px);
@@ -478,7 +478,7 @@ button.muted {
   gap: 1rem;
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--border);
-  min-height: 48px;
+  min-height: 3rem;
   box-sizing: border-box;
 }
 
@@ -515,7 +515,7 @@ button.muted {
   border: 1px solid var(--border);
   background: #fff;
   cursor: pointer;
-  min-height: 34px;
+  min-height: 2.125rem;
 }
 .small:hover {
   transform: translateY(-1px);
@@ -552,9 +552,9 @@ button.muted {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   margin-top: 1rem;
-  padding: 12px;
+  padding: 0.75rem;
   border-top: 1px solid var(--border);
   background: rgba(255,255,255,0.6);
   border-radius: 12px;
@@ -571,17 +571,17 @@ button.muted {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-right: 8px;
+  padding-right: 0.5rem;
 }
 
 /* controls group (right) */
 .controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   flex: 0 0 auto;
   background: rgba(15, 23, 42, 0.03);
-  padding: 6px;
+  padding: 0.375rem;
   border-radius: 999px;
   box-shadow: 0 6px 14px rgba(2,6,23,0.03);
   -webkit-overflow-scrolling: touch;
@@ -592,9 +592,9 @@ button.muted {
   appearance: none;
   background: transparent;
   border: 0;
-  padding: 8px 10px;
-  min-width: 38px;
-  height: 38px;
+  padding: 0.5rem 0.625rem;
+  min-width: 2.375rem;
+  height: 2.375rem;
   line-height: 1;
   border-radius: 999px;
   cursor: pointer;
@@ -631,11 +631,11 @@ button.muted {
 .perpage {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   margin-left: 0.9rem;
   padding-left: 0.9rem;
   border-left: 1px solid var(--border);
-  height: 36px;
+  height: 2.25rem;
   border-radius: 6px;
   background: rgba(250, 250, 251, 0.6);
 }
@@ -649,7 +649,7 @@ button.muted {
   cursor: pointer;
   font-size: 0.95rem;
   appearance: none;
-  min-width: 72px;
+  min-width: 4.5rem;
   text-align: center;
 }
 
@@ -673,8 +673,8 @@ button.muted {
 /* mobile behavior: stack and center */
 @media (max-width: 640px) {
   .pagination {
-    padding: 10px;
-    gap: 10px;
+    padding: 0.625rem;
+    gap: 0.625rem;
     align-items: stretch;
     flex-direction: column;
   }
@@ -691,21 +691,21 @@ button.muted {
     justify-content: center;
     width: 100%;
     background: transparent;
-    padding: 6px 0;
+    padding: 0.375rem 0;
     box-shadow: none;
   }
 
   .controls button {
-    min-width: 48px;
-    height: 44px;
-    padding: 10px 12px;
+    min-width: 3rem;
+    height: 2.75rem;
+    padding: 0.625rem 0.75rem;
   }
 
   .perpage {
     order: 3;
     width: 100%;
     justify-content: space-between;
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     margin-left: 0;
     background: transparent;
     border-left: none;
@@ -714,15 +714,15 @@ button.muted {
 
   .perpage::before { content: "Show"; }
 
-  .perpage-select { min-width: 120px; text-align: right; }
+  .perpage-select { min-width: 7.5rem; text-align: right; }
 }
 
 /* tiny screens: allow horizontal scroll for controls */
 @media (max-width: 380px) {
   .controls {
     overflow-x: auto;
-    gap: 6px;
-    padding: 6px 8px;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
   }
   .controls::-webkit-scrollbar { height: 6px; }
   .controls::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.06); border-radius: 6px; }
@@ -744,7 +744,7 @@ button.muted {
 }
 .modal {
   width: 100%;
-  max-width: 520px;
+  max-width: 32.5rem;
   background: var(--surface);
   border-radius: 12px;
   padding: 1rem;

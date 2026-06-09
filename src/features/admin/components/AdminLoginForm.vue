@@ -54,7 +54,7 @@ const login = async function () {
 /* card */
 .admin-card {
   width: 100%;
-  max-width: 460px;
+  max-width: 28.75rem;
   background: var(--card-bg);
   border-radius: var(--border-radius);
   padding: 2rem;

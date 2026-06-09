@@ -164,7 +164,7 @@ watch(
 
 <style scoped>
 .admin-wrap {
-  max-width: 1100px;
+  max-width: 68.75rem;
   margin: 2rem auto;
   padding-top: 5.2rem;
   padding-left: 1rem;

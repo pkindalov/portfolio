@@ -226,7 +226,7 @@ const donationLinks = {
 <style scoped>
 .project-detail {
   padding: 2rem;
-  max-width: 800px;
+  max-width: 50rem;
   margin: 7rem auto 5rem;
 }
 

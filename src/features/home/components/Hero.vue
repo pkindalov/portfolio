@@ -62,7 +62,7 @@
 }
 
 .hero-content {
-  max-width: 600px;
+  max-width: 37.5rem;
 }
 
 .hero-tag {

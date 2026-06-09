@@ -100,7 +100,11 @@ const clearFilters = function () {
   border-radius: 6px;
   border: 1px solid var(--border-color);
   background: transparent;
-  min-width: 140px;
+  min-width: 8.75rem;
+}
+.filter-sort-controls select:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* Clear button aligned with selects */

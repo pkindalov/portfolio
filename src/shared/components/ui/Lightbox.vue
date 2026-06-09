@@ -362,7 +362,7 @@ function onWheel(e) {
 
 .lb-content {
   width: 100%;
-  max-width: 1200px;
+  max-width: 75rem;
   max-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -407,7 +407,7 @@ function onWheel(e) {
 
 .lb-footer {
   width: calc(100% - 0.5rem);
-  max-width: 1200px;
+  max-width: 75rem;
   margin-top: 0.5rem;
   display: flex;
   align-items: center;

@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .admin-wrap {
-  max-width: 900px;
+  max-width: 56.25rem;
   margin: 0 auto;
 }
 .no-margin {
@@ -406,12 +406,12 @@ onBeforeUnmount(() => {
   margin-top: 0.75rem;
 }
 .preview-wrapper {
-  width: 260px;
+  width: 16.25rem;
   margin-top: 0.5rem;
 }
 .cover-preview {
   width: 100%;
-  height: 140px;
+  height: 8.75rem;
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -423,11 +423,11 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 .preview-item {
-  width: 120px;
+  width: 7.5rem;
 }
 .thumb {
   width: 100%;
-  height: 80px;
+  height: 5rem;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-color);
@@ -484,12 +484,12 @@ onBeforeUnmount(() => {
 
 
 /* TipTap content */
-.tiptap-content { min-height:140px; border:1px solid var(--border-color); border-radius:8px; padding:0.75rem; }
-.editor-toolbar { display:flex; gap:6px; margin-bottom:8px; }
-.tool { padding:6px 8px; border-radius:6px; border:1px solid var(--border-color); background:transparent; cursor:pointer; }
+.tiptap-content { min-height:8.75rem; border:1px solid var(--border-color); border-radius:8px; padding:0.75rem; }
+.editor-toolbar { display:flex; gap:0.375rem; margin-bottom:0.5rem; }
+.tool { padding:0.375rem 0.5rem; border-radius:6px; border:1px solid var(--border-color); background:transparent; cursor:pointer; }
 
 .tiptap-content {
-  min-height: 140px;
+  min-height: 8.75rem;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 0.75rem;
@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
 
 /* the actual editable element inside TipTap is .ProseMirror */
 .tiptap-content .ProseMirror {
-  min-height: 100px;   /* space for text */
+  min-height: 6.25rem;
   outline: none;       /* remove browser default focus outline */
   border: none;        /* remove any inner borders */
   padding: 0;          /* outer padding handled by .tiptap-content */
@@ -534,11 +534,11 @@ onBeforeUnmount(() => {
 
 /* Previews (cover/images) */
 .preview-block { margin-top:0.75rem; }
-.preview-wrapper { width:260px; margin-top:0.5rem; }
-.cover-preview { width:100%; height:140px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); }
+.preview-wrapper { width:16.25rem; margin-top:0.5rem; }
+.cover-preview { width:100%; height:8.75rem; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); }
 .preview-list { display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap; }
-.preview-item { width:120px; }
-.thumb { width:100%; height:80px; object-fit:cover; border-radius:6px; border:1px solid var(--border-color); }
+.preview-item { width:7.5rem; }
+.thumb { width:100%; height:5rem; object-fit:cover; border-radius:6px; border:1px solid var(--border-color); }
 
 /* Progress */
 .progress-wrap { margin:1rem 0; }

@@ -275,7 +275,7 @@ const clearSearch = async function() {
 
 /* wrapper padding tuned for small screens */
 .admin-wrap {
-  max-width: 1100px;
+  max-width: 68.75rem;
   margin: 2rem auto;
   padding-top: 3.2rem; /* reduced for phones */
   padding-left: 0.75rem;
@@ -310,8 +310,8 @@ const clearSearch = async function() {
 /* first control (the Search component) should take available space */
 .search-area > :first-child {
   flex: 1 1 200px;
-  min-width: 140px;
-  min-height: 38px;
+  min-width: 8.75rem;
+  min-height: 2.375rem;
 }
 
 /* keep selects and buttons compact and non-shrinking */
@@ -328,9 +328,9 @@ const clearSearch = async function() {
   border: 1px solid var(--border-color);
   background: transparent;
   appearance: none;
-  height: 38px;
+  height: 2.375rem;
   line-height: 1;
-  min-width: 88px;
+  min-width: 5.5rem;
 }
 
 /* create button */
@@ -372,16 +372,16 @@ const clearSearch = async function() {
 
 /* cover-area: fixed width on desktop, full width on phones */
 .cover-area {
-  width: 160px;
-  min-width: 160px;
+  width: 10rem;
+  min-width: 10rem;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-  .cover-area { width: 140px; min-width: 140px; }
+@media (max-width: 56.25rem) {
+  .cover-area { width: 8.75rem; min-width: 8.75rem; }
 }
 
 @media (max-width: 700px) {
@@ -397,7 +397,7 @@ const clearSearch = async function() {
   border-radius: 8px;
   border: 1px solid var(--border-color);
   display: block;
-  max-height: 220px;
+  max-height: 13.75rem;
 }
 
 /* no-cover box matches image sizing */
@@ -448,16 +448,16 @@ const clearSearch = async function() {
 /* make buttons easier to tap on phones and avoid overflow */
 .primary-button,
 .outline-button {
-  min-height: 36px;
+  min-height: 2.25rem;
   line-height: 1;
   padding: 0.45rem 0.7rem;
 }
 
 /* reduce page button size on small screens to fit better */
-.page-btn { min-width: 36px; padding: 0.3rem 0.5rem; text-align:center; }
+.page-btn { min-width: 2.25rem; padding: 0.3rem 0.5rem; text-align:center; }
 
 @media (max-width: 420px) {
-  .page-btn { min-width: 30px; font-size: 0.9rem; padding: 0.25rem 0.4rem; }
+  .page-btn { min-width: 1.875rem; font-size: 0.9rem; padding: 0.25rem 0.4rem; }
 }
 
 /* pagination: allow horizontal scroll if buttons overflow */
@@ -495,7 +495,7 @@ const clearSearch = async function() {
 .modal {
   box-sizing: border-box;
   width: 100%;
-  max-width: 520px;
+  max-width: 32.5rem;
   background: white;
   padding: 1.25rem;
   border-radius: 12px;

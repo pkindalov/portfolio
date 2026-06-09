@@ -194,7 +194,7 @@ function cancel() {
 *, *::before, *::after { box-sizing: border-box; }
 
 .admin-wrap {
-  max-width: 720px;
+  max-width: 45rem;
   margin: 2rem auto;
   padding-top: 3.2rem;
   padding-left: 0.75rem;
@@ -203,7 +203,7 @@ function cancel() {
 }
 
 .admin-wrap.with-preview {
-  max-width: 1200px;
+  max-width: 75rem;
 }
 
 .card-header {
@@ -231,7 +231,7 @@ function cancel() {
   align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 56.25rem) {
   .form-preview-layout.split {
     grid-template-columns: 1fr;
   }
@@ -309,7 +309,7 @@ function cancel() {
 
 .image-preview {
   width: 100%;
-  max-width: 480px;
+  max-width: 30rem;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 8px;
@@ -331,7 +331,7 @@ function cancel() {
 }
 
 .primary-button, .outline-button {
-  min-height: 38px;
+  min-height: 2.375rem;
   padding: 0.5rem 1rem;
   line-height: 1;
 }

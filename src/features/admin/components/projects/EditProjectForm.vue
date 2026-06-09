@@ -908,7 +908,7 @@ onMounted(fetchProject);
 <style scoped>
 /* Layout offset so card doesn't hide under fixed navbar */
 .admin-wrap {
-  max-width: 1100px;
+  max-width: 68.75rem;
   margin: 0 auto;
   padding-top: 5.2rem; /* adjust to match your navbar height */
   padding-left: 1rem;
@@ -1002,12 +1002,12 @@ onMounted(fetchProject);
 }
 
 .preview-large {
-  max-width: 420px;
+  max-width: 26.25rem;
 }
 
 .cover-preview {
   width: 100%;
-  height: 160px;
+  height: 10rem;
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -1021,7 +1021,7 @@ onMounted(fetchProject);
 }
 
 .preview-item {
-  width: 120px;
+  width: 7.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1029,7 +1029,7 @@ onMounted(fetchProject);
 
 .thumb {
   width: 100%;
-  height: 80px;
+  height: 5rem;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-color);
@@ -1056,7 +1056,7 @@ onMounted(fetchProject);
 
 .modal {
   width: 100%;
-  max-width: 520px;
+  max-width: 32.5rem;
   background: white;
   padding: 1.25rem;
   border-radius: 12px;
@@ -1124,7 +1124,7 @@ onMounted(fetchProject);
 /* Responsive tweak */
 @media (min-width: 768px) {
   .cover-preview {
-    height: 200px;
+    height: 12.5rem;
   }
 }
 

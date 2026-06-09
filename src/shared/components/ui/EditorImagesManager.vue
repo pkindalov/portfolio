@@ -520,7 +520,7 @@ async function removeReferenceFromProject(url) {
 
 .modal {
   width: 100%;
-  max-width: 840px;
+  max-width: 52.5rem;
   background: var(--card-bg, #fff);
   padding: 1rem;
   border-radius: 8px;
@@ -529,7 +529,7 @@ async function removeReferenceFromProject(url) {
 }
 
 .modal.small {
-  max-width: 420px;
+  max-width: 26.25rem;
 }
 
 .modal-header {
@@ -627,7 +627,7 @@ async function removeReferenceFromProject(url) {
 }
 
 .small {
-  max-width: 420px;
+  max-width: 26.25rem;
   padding: 1rem;
 }
 
@@ -669,12 +669,12 @@ async function removeReferenceFromProject(url) {
   text-overflow: ellipsis;
   white-space: nowrap;
   display: inline-block;
-  max-width: 420px;
+  max-width: 26.25rem;
 }
 
 .embedded-meta a {
   display: inline-block;
-  max-width: 420px;
+  max-width: 26.25rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

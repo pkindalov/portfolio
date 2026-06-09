@@ -168,7 +168,7 @@ async function confirmDelete() {
 *, *::before, *::after { box-sizing: border-box; }
 
 .admin-wrap {
-  max-width: 1100px;
+  max-width: 68.75rem;
   margin: 2rem auto;
   padding-top: 3.2rem;
   padding-left: 0.75rem;
@@ -213,8 +213,8 @@ async function confirmDelete() {
 }
 
 .cover-area {
-  width: 160px;
-  min-width: 160px;
+  width: 10rem;
+  min-width: 10rem;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -269,7 +269,7 @@ async function confirmDelete() {
 }
 
 .status-badge {
-  padding: 2px 10px;
+  padding: 0.125rem 0.625rem;
   border-radius: 20px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -320,13 +320,13 @@ async function confirmDelete() {
 }
 
 .primary-button, .outline-button {
-  min-height: 36px;
+  min-height: 2.25rem;
   padding: 0.45rem 0.7rem;
   line-height: 1;
 }
 
 .create-btn { white-space: nowrap; }
-.page-btn { min-width: 36px; text-align: center; }
+.page-btn { min-width: 2.25rem; text-align: center; }
 .active-page { background-color: var(--primary-color); color: #fff; border-color: var(--primary-color); }
 
 .pagination-wrap { margin-top: 1.25rem; }
@@ -356,7 +356,7 @@ async function confirmDelete() {
 .modal {
   box-sizing: border-box;
   width: 100%;
-  max-width: 520px;
+  max-width: 32.5rem;
   background: white;
   padding: 1.25rem;
   border-radius: 12px;
