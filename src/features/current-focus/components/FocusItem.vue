@@ -206,7 +206,7 @@ const safeDescription = computed(() =>
 
 .progress-bar-wrapper {
   height: 12px;
-  background-color: #f1f1f1;
+  background-color: var(--border-color);
   border-radius: 6px;
   overflow: hidden;
 }

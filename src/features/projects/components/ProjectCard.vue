@@ -181,8 +181,8 @@ const truncatedText = computed(() => {
   color: var(--primary-color);
   text-decoration: underline;
 }
-.read-more-btn:focus {
-  outline: 2px solid rgba(0,0,0,0.12);
+.read-more-btn:focus-visible {
+  outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
 
@@ -213,8 +213,8 @@ const truncatedText = computed(() => {
   filter: brightness(.98);
 }
 
-.view-btn:focus {
-  outline: 2px solid rgba(0,0,0,0.12);
+.view-btn:focus-visible {
+  outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }
 </style>

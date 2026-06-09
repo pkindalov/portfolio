@@ -298,7 +298,10 @@ function onPageChange(newPageNumber) {
           @clear="onFilterClear"
       />
 
-      <div v-if="sbLoading" class="muted">Loading projects from server…</div>
+      <div v-if="sbLoading" class="loading-state">
+        <span class="loading-spinner"></span>
+        <span>Loading projects…</span>
+      </div>
       <div v-else-if="sbError" class="muted error-text">
         Failed to load remote projects: {{ sbError }}
       </div>
@@ -334,6 +337,29 @@ function onPageChange(newPageNumber) {
 
 .error-text {
   color: var(--color-error, #c0392b);
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-light);
+  margin-bottom: 1.5rem;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .projects-grid {

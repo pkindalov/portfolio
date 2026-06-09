@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -41,6 +41,15 @@ const openLightbox = function (img) {
 const closeLightbox = function () {
   selectedImage.value = null;
 };
+
+const handleKeydown = function (e) {
+  if (e.key !== 'Escape') return;
+  if (selectedImage.value) closeLightbox();
+  if (selectedAchievement.value) closeAchievementModal();
+};
+
+onMounted(() => document.addEventListener('keydown', handleKeydown));
+onUnmounted(() => document.removeEventListener('keydown', handleKeydown));
 </script>
 
 <template>
@@ -118,7 +127,15 @@ const closeLightbox = function () {
   </div>
 
   <Teleport to="body">
-    <div v-if="selectedImage" class="lightbox-overlay" @click="closeLightbox">
+    <div
+      v-if="selectedImage"
+      class="lightbox-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Full image view"
+      @click.self="closeLightbox"
+    >
+      <button class="lightbox-close" @click="closeLightbox" aria-label="Close image">&times;</button>
       <img :src="selectedImage.src" :alt="selectedImage.alt" class="lightbox-img" />
     </div>
 
@@ -440,6 +457,35 @@ const closeLightbox = function () {
   align-items: center;
   justify-content: center;
   cursor: zoom-out;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+  z-index: 1;
+}
+
+.lightbox-close:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.lightbox-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .lightbox-img {

@@ -152,16 +152,18 @@ const submit = function () {
   transition: var(--transition);
 }
 
-.form-group input,
-.form-group textarea {
+input,
+textarea {
   padding: 0.75rem 1rem;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   transition: var(--transition);
+  width: 100%;
+  font: inherit;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
+input:focus,
+textarea:focus {
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);

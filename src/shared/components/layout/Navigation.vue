@@ -450,7 +450,7 @@ const exitAdmin = async function () {
   width: 80%;
   max-width: 340px;
   height: 100vh;
-  background-color: white;
+  background-color: var(--card-bg);
   z-index: 1001;
   display: flex;
   flex-direction: column;
@@ -639,7 +639,7 @@ const exitAdmin = async function () {
 .dropdown-menu__btn-link--default {
   display: block;
   padding: 0.5rem 1rem;
-  color: #333;
+  color: var(--text-dark);
   text-decoration: none;
 }
 
@@ -657,8 +657,8 @@ const exitAdmin = async function () {
   position: absolute;
   top: 100%;
   left: 0;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   min-width: 150px;
   z-index: 2000;

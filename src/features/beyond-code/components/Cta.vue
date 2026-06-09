@@ -50,6 +50,6 @@
 }
 
 .cta-section .primary-button:hover {
-  background-color: #f3f4f6;
+  background-color: rgba(255, 255, 255, 0.88);
 }
 </style>

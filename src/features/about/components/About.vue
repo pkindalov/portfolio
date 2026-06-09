@@ -68,7 +68,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
 
 .about-image img {
   border-radius: var(--border-radius);
-  max-height: 400px;
+  max-height: 25rem;
   object-fit: cover;
 }
 

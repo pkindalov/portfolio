@@ -173,8 +173,8 @@ function scrollToTop() {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--border-radius);
   border: 1px solid var(--border-color);
   color: var(--text-light);
