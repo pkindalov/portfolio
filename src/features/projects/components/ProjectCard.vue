@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from "vue";
+import DOMPurify from "dompurify";
 import Tag from "@/shared/components/ui/Tag.vue";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 
@@ -71,7 +72,7 @@ const truncatedText = computed(() => {
     <div class="project-content">
       <div class="project-description">
         <template v-if="isExpanded">
-          <div v-html="props.description"></div>
+          <div v-html="DOMPurify.sanitize(props.description)"></div>
         </template>
         <template v-else>
           <p class="preview-text" v-text="truncatedText"></p>

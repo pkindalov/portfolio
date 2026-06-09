@@ -13,35 +13,34 @@ const adminDropdownRef = ref(null);
 
 const mobileAdminOpen = ref(false);
 
-function toggleMobileMenu() {
+const toggleMobileMenu = function () {
   menuOpen.value = !menuOpen.value;
-  // if closing menu, also close any mobile admin submenus
   if (!menuOpen.value) {
     mobileAdminOpen.value = false;
   }
-}
+};
 
-function closeMobileMenu() {
+const closeMobileMenu = function () {
   menuOpen.value = false;
   adminDropdownOpen.value = false;
   mobileAdminOpen.value = false;
-}
+};
 
-function toggleAdminDropdown(evt) {
+const toggleAdminDropdown = function (evt) {
   evt?.stopPropagation?.();
   adminDropdownOpen.value = !adminDropdownOpen.value;
-}
+};
 
-function closeAdminDropdown() {
+const closeAdminDropdown = function () {
   adminDropdownOpen.value = false;
-}
+};
 
-function toggleMobileAdmin(evt) {
+const toggleMobileAdmin = function (evt) {
   evt?.stopPropagation?.();
   mobileAdminOpen.value = !mobileAdminOpen.value;
-}
+};
 
-function handleDocumentClick(e) {
+const handleDocumentClick = function (e) {
   if (
       adminDropdownOpen.value &&
       adminDropdownRef.value &&
@@ -49,14 +48,19 @@ function handleDocumentClick(e) {
   ) {
     closeAdminDropdown();
   }
-  // if menu is open and clicked outside of it, close (for desktop clicks)
-}
+};
 
 const scrolled = ref(false);
 
-function handleScroll() {
+const handleScroll = function () {
   scrolled.value = window.scrollY > 50;
-}
+};
+
+const handleKeydown = function (e) {
+  if (e.key === "Escape") {
+    closeMobileMenu();
+  }
+};
 
 onMounted(() => {
   window.addEventListener("scroll", handleScroll);
@@ -70,34 +74,27 @@ onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
 });
 
-function handleKeydown(e) {
-  if (e.key === "Escape") {
-    // close mobile menu and admin menus
-    closeMobileMenu();
-  }
-}
-
-// improved route active check — supports wildcard suffix '*' for startsWith
-function isActiveRoute(path) {
+// supports wildcard suffix '*' for startsWith matching
+const isActiveRoute = function (path) {
   if (!path) return false;
   if (path.endsWith("*")) {
     const base = path.slice(0, -1);
     return route.path.startsWith(base);
   }
   return route.path === path;
-}
+};
 
 const isAdmin = computed(() => !!auth.isAdmin);
 const displayName = computed(
     () => auth.profile?.full_name || auth.user?.email || "Admin",
 );
 
-async function exitAdmin() {
+const exitAdmin = async function () {
   await auth.signOut();
   closeAdminDropdown();
   closeMobileMenu();
   router.replace({name: "Home"});
-}
+};
 </script>
 
 <template>
@@ -429,9 +426,9 @@ async function exitAdmin() {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: 48px;
-  height: 48px;
-  padding: 14px 9px;
+  width: 3rem;
+  height: 3rem;
+  padding: 0.875rem 0.5625rem;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -584,7 +581,7 @@ async function exitAdmin() {
 
 /* Menu Button Animation */
 .mobile-menu-button.active span:nth-child(1) {
-  transform: translateY(9px) rotate(45deg);
+  transform: translateY(0.5625rem) rotate(45deg);
 }
 
 .mobile-menu-button.active span:nth-child(2) {
@@ -592,7 +589,7 @@ async function exitAdmin() {
 }
 
 .mobile-menu-button.active span:nth-child(3) {
-  transform: translateY(-9px) rotate(-45deg);
+  transform: translateY(-0.5625rem) rotate(-45deg);
 }
 
 /* Overlay */

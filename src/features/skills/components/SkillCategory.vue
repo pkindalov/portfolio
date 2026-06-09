@@ -2,8 +2,8 @@
 import SkillItem from "@/features/skills/components/SkillItem.vue";
 
 defineProps({
-  title: String,
-  skills: Array,
+  title: { type: String, default: "" },
+  skills: { type: Array, default: () => [] },
 });
 </script>
 

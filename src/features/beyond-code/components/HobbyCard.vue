@@ -19,28 +19,28 @@ const emit = defineEmits(['open-gallery'])
 const selectedAchievement = ref(null)
 const selectedImage = ref(null)
 
-function handleOpenGallery() {
-  emit('open-gallery')
-}
+const handleOpenGallery = function () {
+  emit('open-gallery');
+};
 
-function openAchievementDetail(achievement) {
-  if (!achievement.detail) return
-  selectedAchievement.value = achievement
-  document.body.style.overflow = 'hidden'
-}
+const openAchievementDetail = function (achievement) {
+  if (!achievement.detail) return;
+  selectedAchievement.value = achievement;
+  document.body.style.overflow = 'hidden';
+};
 
-function closeAchievementModal() {
-  selectedAchievement.value = null
-  document.body.style.overflow = 'auto'
-}
+const closeAchievementModal = function () {
+  selectedAchievement.value = null;
+  document.body.style.overflow = 'auto';
+};
 
-function openLightbox(img) {
-  selectedImage.value = img
-}
+const openLightbox = function (img) {
+  selectedImage.value = img;
+};
 
-function closeLightbox() {
-  selectedImage.value = null
-}
+const closeLightbox = function () {
+  selectedImage.value = null;
+};
 </script>
 
 <template>
@@ -54,7 +54,7 @@ function closeLightbox() {
       <div class="card-header">
         <h3 class="card-title">{{ title }}</h3>
         <div class="card-meta" v-if="startedYear">
-          <i class="fas fa-calendar-alt"></i>
+          <i class="fas fa-calendar-alt" aria-hidden="true"></i>
           <span>Started in {{ startedYear }}</span>
         </div>
       </div>
@@ -67,7 +67,7 @@ function closeLightbox() {
 
       <div class="achievements" v-if="$slots.achievements || (achievements && achievements.length)">
         <div class="achievements-header">
-          <i class="fas fa-trophy"></i>
+          <i class="fas fa-trophy" aria-hidden="true"></i>
           <span>Recent Achievements</span>
         </div>
 
@@ -77,11 +77,14 @@ function closeLightbox() {
             :key="achievement.title"
             class="achievement-item"
             :class="{ 'achievement-item--clickable': achievement.detail }"
+            :role="achievement.detail ? 'button' : undefined"
+            :tabindex="achievement.detail ? '0' : undefined"
             @click="openAchievementDetail(achievement)"
+            @keydown.enter.space.prevent="openAchievementDetail(achievement)"
           >
             <span class="achievement-title">{{ achievement.title }}</span>
             <span class="achievement-date" v-if="achievement.date">({{ achievement.date }})</span>
-            <i v-if="achievement.detail" class="fas fa-chevron-right achievement-arrow"></i>
+            <i v-if="achievement.detail" class="fas fa-chevron-right achievement-arrow" aria-hidden="true"></i>
           </div>
         </slot>
       </div>
@@ -94,7 +97,7 @@ function closeLightbox() {
               @click="handleOpenGallery"
               type="button"
           >
-            <i class="fas fa-images"></i>
+            <i class="fas fa-images" aria-hidden="true"></i>
             Gallery ({{ galleryCount }})
           </button>
 
@@ -106,7 +109,7 @@ function closeLightbox() {
               :target="link.external ? '_blank' : null"
               rel="noreferrer"
           >
-            <i class="fas fa-external-link-alt"></i>
+            <i class="fas fa-external-link-alt" aria-hidden="true"></i>
             {{ link.label }}
           </a>
         </slot>
@@ -119,14 +122,21 @@ function closeLightbox() {
       <img :src="selectedImage.src" :alt="selectedImage.alt" class="lightbox-img" />
     </div>
 
-    <div v-if="selectedAchievement" class="achievement-overlay" @click.self="closeAchievementModal">
+    <div
+      v-if="selectedAchievement"
+      class="achievement-overlay"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="selectedAchievement.title"
+      @click.self="closeAchievementModal"
+    >
       <div class="achievement-modal">
         <div class="achievement-modal-header">
           <div class="achievement-modal-title-group">
             <h3>{{ selectedAchievement.title }}</h3>
             <span v-if="selectedAchievement.date" class="achievement-modal-date">{{ selectedAchievement.date }}</span>
           </div>
-          <button class="achievement-modal-close" @click="closeAchievementModal">&times;</button>
+          <button class="achievement-modal-close" @click="closeAchievementModal" aria-label="Close modal">&times;</button>
         </div>
 
         <div class="achievement-modal-body">
@@ -159,7 +169,7 @@ function closeLightbox() {
               :target="link.external ? '_blank' : null"
               rel="noreferrer"
             >
-              <i class="fas fa-external-link-alt"></i>
+              <i class="fas fa-external-link-alt" aria-hidden="true"></i>
               {{ link.label }}
             </a>
           </div>
@@ -171,7 +181,7 @@ function closeLightbox() {
 
 <style scoped>
 .hobby-card {
-  background-color: #fff;
+  background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   overflow: hidden;
@@ -205,7 +215,7 @@ function closeLightbox() {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background-color: #ffffffe6;
+  background-color: rgba(255, 255, 255, 0.9);
   color: var(--text-light);
   padding: 0.25rem 0.75rem;
   border-radius: 9999px;
@@ -283,7 +293,7 @@ function closeLightbox() {
 .achievements-header i {
   width: 1rem;
   height: 1rem;
-  color: #d97706;
+  color: var(--color-warning, #d97706);
 }
 
 .achievement-item {
@@ -303,7 +313,7 @@ function closeLightbox() {
 }
 
 .achievement-item--clickable:hover {
-  background-color: #f3f4f6;
+  background-color: var(--border-color);
   color: var(--primary-color);
 }
 
@@ -348,7 +358,7 @@ function closeLightbox() {
 }
 
 .achievement-modal {
-  background: #fff;
+  background: var(--card-bg);
   border-radius: var(--border-radius);
   width: 100%;
   max-width: 36rem;
@@ -367,7 +377,7 @@ function closeLightbox() {
   border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--card-bg);
   z-index: 1;
 }
 
@@ -397,7 +407,7 @@ function closeLightbox() {
 }
 
 .achievement-modal-close:hover {
-  background-color: #f3f4f6;
+  background-color: var(--border-color);
   color: var(--text-dark);
 }
 

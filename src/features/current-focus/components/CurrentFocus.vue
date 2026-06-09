@@ -46,7 +46,7 @@ onMounted(() => {
 .current-focus {
   padding-top: 7rem;
   padding-bottom: clamp(2.5rem, 6vw, 6.25rem);
-  background-color: #f8f9fa;
+  background-color: var(--card-bg);
 }
 
 .muted {
@@ -56,9 +56,9 @@ onMounted(() => {
 
 .focus-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: clamp(16px, 3vw, 40px);
-  margin-top: clamp(24px, 4vw, 50px);
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin-top: clamp(1.5rem, 4vw, 3.125rem);
 }
 
 @media (max-width: 420px) {
@@ -69,7 +69,7 @@ onMounted(() => {
 
   .focus-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 0.875rem;
   }
 }
 </style>

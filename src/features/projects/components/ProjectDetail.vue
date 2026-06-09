@@ -9,6 +9,7 @@ import { useAuthStore } from "@/features/admin/stores/auth.js";
 import { useProjectsStore } from "@/features/projects/stores/projects.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
 import Lightbox from "@/shared/components/ui/Lightbox.vue";
+import DOMPurify from "dompurify";
 import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
 
 const store = useProjectsStore();
@@ -22,9 +23,9 @@ const loadError = computed(() => store.loadingError);
 const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
-function onImagesChanged() {
+const onImagesChanged = function () {
   store.loadProjectByIdOrSlug(projectIdOrSlug);
-}
+};
 
 // console.log(store.project);
 onMounted(() => {
@@ -68,7 +69,7 @@ const attachDescriptionImageHandlers = async () => {
   const attached = [];
 
   imgs.forEach((imgEl) => {
-    imgEl.style.cursor = "pointer";
+    imgEl.classList.add("description-img--clickable");
     imgEl.setAttribute("role", "button");
     imgEl.setAttribute("tabindex", "0");
 
@@ -99,7 +100,7 @@ const attachDescriptionImageHandlers = async () => {
     attached.forEach(({ el, onClick, onKeydown }) => {
       el.removeEventListener("click", onClick);
       el.removeEventListener("keydown", onKeydown);
-      el.style.cursor = "";
+      el.classList.remove("description-img--clickable");
       el.removeAttribute("role");
       el.removeAttribute("tabindex");
     });
@@ -163,7 +164,7 @@ const donationLinks = {
     <div
         ref="descriptionRef"
         class="description"
-        v-html="stripPreCodeTagsKeepContent(project.description)"
+        v-html="DOMPurify.sanitize(stripPreCodeTagsKeepContent(project.description))"
     ></div>
 
     <div class="tags">
@@ -238,7 +239,7 @@ const donationLinks = {
 .project-category {
   font-size: 0.95rem;
   margin-bottom: 1rem;
-  color: #555;
+  color: var(--text-light);
 }
 
 .description {
@@ -255,6 +256,10 @@ const donationLinks = {
   box-shadow: 0 6px 20px rgba(2,6,23,0.06);
   display: block;
   margin: 0.75rem 0;
+}
+
+.description :deep(.description-img--clickable) {
+  cursor: pointer;
 }
 
 .tags {
@@ -275,12 +280,12 @@ const donationLinks = {
   display: inline-block;
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
-  background-color: #f9fafb;
-  color: #333;
+  background-color: var(--card-bg);
+  color: var(--text-dark);
   text-decoration: none;
   font-weight: 500;
   transition: all 0.25s ease;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border-color);
 }
 .back-button:hover { transform: translateY(-1px); }
 
@@ -334,7 +339,7 @@ const donationLinks = {
 }
 
 .load-error {
-  color: #c0392b;
+  color: var(--color-error, #c0392b);
 }
 
 @media (max-width: 640px) {

@@ -299,7 +299,7 @@ function onPageChange(newPageNumber) {
       />
 
       <div v-if="sbLoading" class="muted">Loading projects from server…</div>
-      <div v-else-if="sbError" class="muted" style="color: #c0392b">
+      <div v-else-if="sbError" class="muted error-text">
         Failed to load remote projects: {{ sbError }}
       </div>
 
@@ -330,6 +330,10 @@ function onPageChange(newPageNumber) {
 <style scoped>
 .projects {
   background-color: var(--bg-color);
+}
+
+.error-text {
+  color: var(--color-error, #c0392b);
 }
 
 .projects-grid {

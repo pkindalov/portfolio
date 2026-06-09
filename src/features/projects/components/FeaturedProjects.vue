@@ -2,17 +2,25 @@
 import ProjectCard from "@/features/projects/components/ProjectCard.vue";
 import { useProjectsStore } from "@/features/projects/stores/projects.js";
 import projectData from "@/features/projects/data/projectData.js";
-import {stripPreCodeTagsKeepContent} from "@/shared/utils/common.js";
-import { computed, onMounted } from "vue";
+import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
+import { computed, onMounted, ref } from "vue";
+
 const store = useProjectsStore();
+const isLoading = ref(false);
+
 const featured = computed(() => {
   return Array.isArray(store.featuredProjects) && store.featuredProjects.length
     ? store.featuredProjects
     : projectData.slice(0, 3);
 });
 
-onMounted(() => {
-  store.fetchProjectsByCount(3);
+onMounted(async () => {
+  isLoading.value = true;
+  try {
+    await store.fetchProjectsByCount(3);
+  } finally {
+    isLoading.value = false;
+  }
 });
 </script>
 
@@ -20,7 +28,13 @@ onMounted(() => {
   <section id="projects" class="projects">
     <div class="container">
       <h2 class="section-title">Featured Projects</h2>
-      <div class="projects-grid">
+
+      <div v-if="isLoading" class="loading-state">
+        <span class="loading-spinner"></span>
+        <span>Loading projects…</span>
+      </div>
+
+      <div v-else class="projects-grid">
         <ProjectCard
           v-for="project in featured"
           :key="project.id + '-' + (project.slug ?? '')"
@@ -32,6 +46,7 @@ onMounted(() => {
           :id="project.id"
         />
       </div>
+
       <div class="center-button">
         <router-link to="/projects">
           <button class="outline-button">View All Projects</button>
@@ -51,6 +66,29 @@ onMounted(() => {
   grid-template-columns: 1fr;
   gap: 2.5rem;
   margin-bottom: 3rem;
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-light);
+  margin-bottom: 3rem;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .center-button {

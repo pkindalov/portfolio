@@ -1,7 +1,7 @@
 <script setup>
 defineProps({
-  name: String,
-  percent: Number,
+  name: { type: String, default: "" },
+  percent: { type: Number, default: 0 },
 });
 </script>
 
@@ -12,6 +12,7 @@ defineProps({
       <span class="skill-percent">{{ percent }}%</span>
     </div>
     <div class="skill-bar">
+      <!-- inline width required: JS-driven dynamic value can't use a static CSS class -->
       <div class="skill-progress" :style="{ width: percent + '%' }"></div>
     </div>
   </div>

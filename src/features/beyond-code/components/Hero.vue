@@ -7,7 +7,7 @@
     <div class="container">
       <div class="hero-content">
         <div class="hero-icon">
-          <i class="fas fa-heart"></i>
+          <i class="fas fa-heart" aria-hidden="true"></i>
         </div>
         <h1 class="section-title">My Personal Life & Hobbies</h1>
         <p class="hero-description">
@@ -18,11 +18,11 @@
         </p>
         <div class="hero-badges">
           <div class="hero-badge">
-            <i class="fas fa-user"></i>
+            <i class="fas fa-user" aria-hidden="true"></i>
             <span>Personal Journey</span>
           </div>
           <div class="hero-badge">
-            <i class="fas fa-sparkles"></i>
+            <i class="fas fa-sparkles" aria-hidden="true"></i>
             <span>Continuous Learning</span>
           </div>
         </div>
@@ -34,7 +34,7 @@
 
 <style scoped>
 .hero-section {
-  background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+  background: linear-gradient(135deg, var(--hero-gradient-start, #dbeafe), var(--hero-gradient-end, #e0e7ff));
   padding: 5rem 0;
 }
 
@@ -74,7 +74,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px; /* adjust size to match visual balance */
+  font-size: 1.75rem;
   color: var(--primary-color);
 }
 

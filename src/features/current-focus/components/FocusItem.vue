@@ -91,9 +91,9 @@ const safeDescription = computed(() =>
 
 <style scoped>
 .focus-item {
-  background-color: white;
+  background-color: var(--card-bg);
   border-radius: var(--radius);
-  padding: clamp(16px, 2.5vw, 35px);
+  padding: clamp(1rem, 2.5vw, 2.1875rem);
   box-shadow: var(--card-shadow);
   transition: var(--transition);
   overflow: hidden;
@@ -105,11 +105,11 @@ const safeDescription = computed(() =>
   border: none;
   background: none;
   cursor: zoom-in;
-  margin-top: calc(-1 * clamp(16px, 2.5vw, 35px));
-  margin-left: calc(-1 * clamp(16px, 2.5vw, 35px));
-  margin-right: calc(-1 * clamp(16px, 2.5vw, 35px));
+  margin-top: calc(-1 * clamp(1rem, 2.5vw, 2.1875rem));
+  margin-left: calc(-1 * clamp(1rem, 2.5vw, 2.1875rem));
+  margin-right: calc(-1 * clamp(1rem, 2.5vw, 2.1875rem));
   margin-bottom: 1rem;
-  width: calc(100% + 2 * clamp(16px, 2.5vw, 35px));
+  width: calc(100% + 2 * clamp(1rem, 2.5vw, 2.1875rem));
   overflow: hidden;
 }
 
@@ -136,12 +136,12 @@ const safeDescription = computed(() =>
   flex-direction: column;
   gap: 0.6rem;
   align-items: flex-start;
-  margin-bottom: 15px;
+  margin-bottom: 1rem;
 }
 
 .focus-status {
-  padding: 6px 14px;
-  border-radius: 20px;
+  padding: 0.375rem 0.875rem;
+  border-radius: 1.25rem;
   font-size: 0.72rem;
   font-weight: 600;
   background-color: rgba(30, 174, 219, 0.1);
@@ -152,7 +152,7 @@ const safeDescription = computed(() =>
 
 .focus-description {
   color: var(--light-text);
-  margin: 14px 0 20px;
+  margin: 0.875rem 0 1.25rem;
   line-height: 1.6;
   font-size: clamp(0.9rem, 1.6vw, 1rem);
 }
@@ -180,14 +180,14 @@ const safeDescription = computed(() =>
 }
 
 .progress-container {
-  margin-bottom: 18px;
+  margin-bottom: 1.125rem;
 }
 
 .progress-info {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
   font-size: 0.9rem;
 }
 
@@ -200,7 +200,7 @@ const safeDescription = computed(() =>
   color: var(--primary-color);
   font-weight: 700;
   font-size: clamp(0.95rem, 1.6vw, 1.1rem);
-  margin-left: 12px;
+  margin-left: 0.75rem;
   white-space: nowrap;
 }
 

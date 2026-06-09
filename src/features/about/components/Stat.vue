@@ -1,7 +1,7 @@
 <script setup>
 defineProps({
-  statNumber: String,
-  statLabel: String,
+  statNumber: { type: String, default: "" },
+  statLabel: { type: String, default: "" },
 });
 </script>
 <template>

@@ -168,16 +168,16 @@ const submit = function () {
 }
 
 .error {
-  color: red;
+  color: var(--color-error, #c0392b);
   font-size: 0.85rem;
 }
 
 .error-input {
-  border-color: red;
+  border-color: var(--color-error, #c0392b);
 }
 
 .primary-button[disabled] {
-  background-color: #ccc;
+  background-color: var(--border-color);
   cursor: not-allowed;
 }
 </style>
