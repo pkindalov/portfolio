@@ -4,7 +4,7 @@ import { mount } from "@vue/test-utils";
 import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
 
 vi.mock("@/features/beyond-code/data/hobbiesData.js", () => ({
-  default: { "digital-art": [{ src: "art1.jpg", alt: "Art 1" }], gaming: [] },
+  default: { "digital-art": [{ src: "art1.jpg", alt: "Art 1" }], gaming: [{ src: "game1.jpg", alt: "Game 1" }] },
   cardsData: [
     {
       key: "digital-art",
@@ -27,12 +27,15 @@ vi.mock("@/features/beyond-code/data/hobbiesData.js", () => ({
       started: 2015,
       tags: ["Fun"],
       achievements: [],
-      gallery: 0,
+      gallery: 1,
       links: [],
     },
   ],
   hobbyTitles: { "digital-art": "Digital Art", gaming: "Gaming" },
   demoArtworks: [],
+  dailyDeviationsData: [
+    { title: "Test DD", url: "https://www.deviantart.com/test", localImage: "/test.jpg" },
+  ],
 }));
 
 vi.mock("@/features/beyond-code/data/latestDeviantArt.js", () => ({
