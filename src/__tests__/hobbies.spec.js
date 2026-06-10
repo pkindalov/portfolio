@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
 
 vi.mock("@/features/beyond-code/data/hobbiesData.js", () => ({
-  default: { "digital-art": [], gaming: [] },
+  default: { "digital-art": [{ src: "art1.jpg", alt: "Art 1" }], gaming: [] },
   cardsData: [
     {
       key: "digital-art",
@@ -52,6 +53,10 @@ beforeEach(() => {
   mockObserve.mockClear();
 });
 
+afterEach(() => {
+  document.body.classList.remove("no-scroll");
+});
+
 describe("Hobbies — rendering", () => {
   it("renders the hobbies grid container", () => {
     const wrapper = mount(Hobbies);
@@ -68,19 +73,31 @@ describe("Hobbies — rendering", () => {
     expect(wrapper.text()).toContain("Gaming");
   });
 
-  it("renders the gallery modal element", () => {
-    const wrapper = mount(Hobbies);
-    expect(wrapper.find("#gallery-modal").exists()).toBe(true);
+  it("renders the gallery modal element", async () => {
+    const wrapper = mount(Hobbies, { attachTo: document.body });
+    await wrapper.find(".gallery-btn").trigger("click");
+    await nextTick();
+    expect(document.querySelector("#gallery-modal")).not.toBeNull();
+    wrapper.unmount();
   });
 
-  it("renders the image modal element", () => {
-    const wrapper = mount(Hobbies);
-    expect(wrapper.find("#image-modal").exists()).toBe(true);
+  it("renders the image modal element", async () => {
+    const wrapper = mount(Hobbies, { attachTo: document.body });
+    await wrapper.find(".gallery-btn").trigger("click");
+    await nextTick();
+    const galleryItem = document.querySelector(".gallery-item");
+    galleryItem.click();
+    await nextTick();
+    expect(document.querySelector("#image-modal")).not.toBeNull();
+    wrapper.unmount();
   });
 
-  it("renders the deviantart modal element", () => {
-    const wrapper = mount(Hobbies);
-    expect(wrapper.find("#deviantart-modal").exists()).toBe(true);
+  it("renders the deviantart modal element", async () => {
+    const wrapper = mount(Hobbies, { attachTo: document.body });
+    await wrapper.find(".deviantart-btn").trigger("click");
+    await nextTick();
+    expect(document.querySelector("#deviantart-modal")).not.toBeNull();
+    wrapper.unmount();
   });
 });
 

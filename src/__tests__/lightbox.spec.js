@@ -160,7 +160,7 @@ describe("Lightbox — zoom controls", () => {
 describe("Lightbox — body scroll", () => {
   it("locks body scroll when opened", () => {
     mount(Lightbox, { props: { modelValue: true, images } });
-    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.body.classList.contains("no-scroll")).toBe(true);
   });
 });
 

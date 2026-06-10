@@ -27,7 +27,7 @@ describe("Cta — rendering", () => {
 
   it("renders the 'Get In Touch' button", () => {
     const wrapper = mountCta();
-    expect(wrapper.find("button.primary-button").text()).toBe("Get In Touch");
+    expect(wrapper.find("a.primary-button").text()).toBe("Get In Touch");
   });
 
   it("links to /contact", () => {

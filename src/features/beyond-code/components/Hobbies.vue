@@ -244,6 +244,7 @@ onUnmounted(() => {
   <Teleport to="body">
     <!-- Gallery modal -->
     <div
+      id="gallery-modal"
       v-if="galleryModalOpen"
       class="modal"
       role="dialog"
@@ -276,6 +277,7 @@ onUnmounted(() => {
 
     <!-- Full-image modal -->
     <div
+      id="image-modal"
       v-if="imageModalOpen"
       class="modal"
       role="dialog"
@@ -291,6 +293,7 @@ onUnmounted(() => {
 
     <!-- DeviantArt modal -->
     <div
+      id="deviantart-modal"
       v-if="deviantArtModalOpen"
       class="modal"
       role="dialog"

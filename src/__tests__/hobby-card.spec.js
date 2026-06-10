@@ -205,6 +205,7 @@ describe("HobbyCard — achievement detail modal", () => {
 
   afterEach(() => {
     document.body.style.overflow = "";
+    document.body.classList.remove("no-scroll");
   });
 
   const mountWithDetail = (achievements = [achievementWithDetail]) =>
@@ -251,7 +252,7 @@ describe("HobbyCard — achievement detail modal", () => {
     const wrapper = mountWithDetail();
     await wrapper.find(".achievement-item--clickable").trigger("click");
     await nextTick();
-    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.body.classList.contains("no-scroll")).toBe(true);
     wrapper.unmount();
   });
 
@@ -319,7 +320,7 @@ describe("HobbyCard — achievement detail modal", () => {
     document.querySelector(".achievement-modal-close").click();
     await nextTick();
     expect(document.querySelector(".achievement-overlay")).toBeNull();
-    expect(document.body.style.overflow).toBe("auto");
+    expect(document.body.classList.contains("no-scroll")).toBe(false);
     wrapper.unmount();
   });
 
