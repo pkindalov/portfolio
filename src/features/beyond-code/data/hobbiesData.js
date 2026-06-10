@@ -118,6 +118,24 @@ export const hobbyTitles = {
     'reading': 'Reading & Literature'
 };
 
+export const dailyDeviationsData = [
+    {
+        title: 'Highland Offering',
+        url: 'https://www.deviantart.com/th3r3v3nan7/art/Highland-Offering-1278336780',
+        localImage: '/daily-deviations/highland-offering.jpg',
+    },
+    {
+        title: "Mouse's Magical Strawberry Surprise",
+        url: 'https://www.deviantart.com/th3r3v3nan7/art/Mouse-s-Magical-Strawberry-Surprise-1218174029',
+        localImage: '/daily-deviations/mouses-magical-strawberry-surprise.jpg',
+    },
+    {
+        title: 'Frosted Dawn',
+        url: 'https://www.deviantart.com/th3r3v3nan7/art/Frosted-Dawn-1146181666',
+        localImage: '/daily-deviations/frosted-dawn.jpg',
+    },
+];
+
 export const demoArtworks = [
     {
         title: "Digital Fantasy Portrait",

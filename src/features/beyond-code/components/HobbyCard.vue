@@ -74,6 +74,8 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeydown));
         <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
       </div>
 
+      <slot name="showcase" />
+
       <div class="achievements" v-if="$slots.achievements || (achievements && achievements.length)">
         <div class="achievements-header">
           <i class="fas fa-trophy" aria-hidden="true"></i>

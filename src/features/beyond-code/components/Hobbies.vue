@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import HobbyCard from "@/features/beyond-code/components/HobbyCard.vue";
 import galleryData from "@/features/beyond-code/data/hobbiesData.js";
 import latestDeviantArt from "@/features/beyond-code/data/latestDeviantArt.js";
-import { cardsData, hobbyTitles, demoArtworks } from "@/features/beyond-code/data/hobbiesData.js";
+import { cardsData, hobbyTitles, demoArtworks, dailyDeviationsData } from "@/features/beyond-code/data/hobbiesData.js";
 
 const digitalArtHobby = computed(() => cardsData.find(hobby => hobby.key === 'digital-art') ?? {});
 const cardsDataFiltered = computed(() => cardsData.filter(hobby => hobby.key !== 'digital-art'));
@@ -17,6 +17,13 @@ const galleryImages = ref([]);
 const imageModalOpen = ref(false);
 const imageModalSrc = ref('');
 const imageModalAlt = ref('');
+
+// --- Daily Deviations showcase ---
+const dailyDeviationsItems = ref(dailyDeviationsData.map(d => ({ ...d, imageError: false })));
+
+const handleDDImageError = function (index) {
+  dailyDeviationsItems.value[index].imageError = true;
+};
 
 // --- DeviantArt modal ---
 const deviantArtModalOpen = ref(false);
@@ -195,12 +202,46 @@ onUnmounted(() => {
         :description="digitalArtHobby.description"
         :tags="['Digital Art', 'Creativity', 'DeviantArt', 'Illustration', 'Design']"
         :achievements="[
-          { title: 'Featured Artist on DeviantArt', date: '2024' },
-          { title: '100+ Followers Milestone', date: '2023' },
+          { title: '840+ Watchers Milestone', date: '2025' },
         ]"
         :gallery-count="3"
         @open-gallery="openGallery('digital-art')"
       >
+        <template #showcase>
+          <div class="dd-showcase">
+            <div class="dd-showcase-header">
+              <i class="fas fa-star dd-star" aria-hidden="true"></i>
+              <span class="dd-showcase-title">Daily Deviation Picks</span>
+              <span class="dd-badge">×3 Featured by DeviantArt</span>
+            </div>
+            <div class="dd-grid">
+              <a
+                v-for="(item, index) in dailyDeviationsItems"
+                :key="item.url"
+                :href="item.url"
+                target="_blank"
+                rel="noreferrer"
+                class="dd-card"
+                :aria-label="`View ${item.title} on DeviantArt`"
+              >
+                <div class="dd-card-img-wrap">
+                  <img
+                    v-if="!item.imageError"
+                    :src="item.localImage"
+                    :alt="item.title"
+                    loading="lazy"
+                    @error="handleDDImageError(index)"
+                  />
+                  <div v-else class="dd-card-placeholder">
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                  </div>
+                  <span class="dd-label">DD</span>
+                </div>
+                <p class="dd-card-title">{{ item.title }}</p>
+              </a>
+            </div>
+          </div>
+        </template>
         <template #actions>
           <button class="gallery-btn" @click="openGallery('digital-art')">
             <i class="fas fa-images"></i> Gallery (3)
@@ -540,5 +581,137 @@ onUnmounted(() => {
   color: var(--text-light);
   font-size: 0.875rem;
   grid-column: 1 / -1;
+}
+
+/* Daily Deviations showcase */
+.dd-showcase {
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--border-radius);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.07) 0%, rgba(245, 158, 11, 0.04) 100%);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+.dd-showcase-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.dd-star {
+  color: #d97706;
+  font-size: 0.9rem;
+}
+
+.dd-showcase-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.dd-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #92400e;
+  background-color: rgba(217, 119, 6, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.dd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.dd-card {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  transition: transform 0.2s ease-in-out;
+}
+
+.dd-card:hover {
+  transform: translateY(-2px);
+}
+
+.dd-card:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: var(--border-radius);
+}
+
+.dd-card-img-wrap {
+  position: relative;
+  aspect-ratio: 1;
+  background-color: var(--border-color);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dd-card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease-in-out;
+  display: block;
+}
+
+.dd-card:hover .dd-card-img-wrap img {
+  transform: scale(1.06);
+}
+
+.dd-card-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.dd-card-placeholder i {
+  font-size: 1.5rem;
+  color: #d97706;
+  opacity: 0.5;
+}
+
+.dd-label {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #92400e;
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.2rem;
+  line-height: 1.4;
+}
+
+.dd-card-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-light);
+  line-height: 1.3;
+  text-align: center;
+  padding: 0 0.15rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 </style>
