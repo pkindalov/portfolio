@@ -204,8 +204,6 @@ onUnmounted(() => {
         :achievements="[
           { title: '840+ Watchers Milestone', date: '2025' },
         ]"
-        :gallery-count="3"
-        @open-gallery="openGallery('digital-art')"
       >
         <template #showcase>
           <div class="dd-showcase">
@@ -243,9 +241,6 @@ onUnmounted(() => {
           </div>
         </template>
         <template #actions>
-          <button class="gallery-btn" @click="openGallery('digital-art')">
-            <i class="fas fa-images"></i> Gallery (3)
-          </button>
           <button
             class="deviantart-btn"
             :class="{ loading: deviantArtBtnLoading }"

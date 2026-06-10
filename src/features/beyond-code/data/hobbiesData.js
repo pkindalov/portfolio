@@ -7,20 +7,6 @@ export default  {
             alt: 'Yambol Table Tennis Tournament 2025'
         },
     ],
-    'digital-art': [
-        {
-            src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_1.jpeg',
-            alt: 'Digital Art Creation Process'
-        },
-        {
-            src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_2.jpeg',
-            alt: 'Digital Art Workspace'
-        },
-        {
-            src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/digital_art_3.jpeg',
-            alt: 'Digital Artist Setup'
-        }
-    ],
     'photography': [
         {
             src: 'https://skyagent-artifacts.skywork.ai/page/qus57u83px/images/photography_1.jpeg',
