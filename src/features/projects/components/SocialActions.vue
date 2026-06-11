@@ -22,17 +22,6 @@ onMounted(() => {
 
 <template>
   <div ref="container" class="social-actions">
-    <!-- Facebook Like -->
-    <div
-      class="fb-like"
-      :data-href="projectUrl"
-      data-layout="button_count"
-      data-action="like"
-      data-size="small"
-      data-share="false"
-      data-colorscheme="light"
-    />
-
     <!-- Facebook Share -->
     <div
       class="fb-share-button"
