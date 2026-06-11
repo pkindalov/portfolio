@@ -37,7 +37,7 @@ const fetchProject = async function (idOrSlug) {
 
   const isNumericId = /^\d+$/.test(idOrSlug);
   const filter = isNumericId ? `id=eq.${idOrSlug}` : `slug=eq.${encodeURIComponent(idOrSlug)}`;
-  const url = `${supabaseUrl}/rest/v1/projects?${filter}&select=id,slug,title,description,cover_image,images&limit=1`;
+  const url = `${supabaseUrl}/rest/v1/projects?${filter}&isDraft=eq.false&select=id,slug,title,description,cover_image,images&limit=1`;
 
   const response = await fetch(url, {
     headers: {
