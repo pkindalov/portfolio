@@ -1,39 +1,30 @@
 <script setup>
-import { ref, onMounted } from "vue";
-
 const props = defineProps({
   projectId: { type: Number, required: true },
   projectTitle: { type: String, default: "" },
 });
 
-const container = ref(null);
 const projectUrl = `${window.location.origin}/projects/${props.projectId}`;
-const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(projectUrl)}`;
-
-onMounted(() => {
-  if (window.FB) {
-    window.FB.XFBML.parse(container.value);
-  }
-  // When FB SDK hasn't loaded yet it will auto-parse XFBML (xfbml=1 in index.html),
-  // but if we navigate to this page *after* the SDK already loaded we must parse manually.
-  // The window.FB check above handles that case — no additional hook needed.
-});
+const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(projectUrl)}`;
+const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(projectUrl)}`;
 </script>
 
 <template>
-  <div ref="container" class="social-actions">
-    <!-- Facebook Share -->
-    <div
-      class="fb-share-button"
-      :data-href="projectUrl"
-      data-layout="button_count"
-      data-size="small"
-    />
-
-    <!-- LinkedIn Share -->
+  <div class="social-actions">
     <a
-      class="linkedin-share-btn"
-      :href="linkedInUrl"
+      class="share-btn share-btn--facebook"
+      :href="facebookShareUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Share on Facebook"
+    >
+      <i class="fa-brands fa-facebook-f" />
+      Share
+    </a>
+
+    <a
+      class="share-btn share-btn--linkedin"
+      :href="linkedInShareUrl"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Share on LinkedIn"
@@ -48,45 +39,47 @@ onMounted(() => {
 .social-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.75rem;
   margin-top: 0.875rem;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-.social-actions :deep(iframe),
-.social-actions :deep(span) {
-  vertical-align: middle !important;
-}
-
-.linkedin-share-btn {
+.share-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0 0.65rem;
-  height: 20px;
-  border-radius: 2px;
-  background: #0a66c2;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: 1;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  transition: all 0.2s ease-in-out;
 }
 
-.linkedin-share-btn:hover {
-  filter: brightness(1.12);
+.share-btn i {
+  font-size: 0.85rem;
+}
+
+.share-btn--facebook {
+  background-color: #1877f2;
+}
+
+.share-btn--linkedin {
+  background-color: #0a66c2;
+}
+
+.share-btn:hover {
+  filter: brightness(1.1);
   transform: translateY(-1px);
 }
 
-.linkedin-share-btn:focus-visible {
-  outline: 2px solid #0a66c2;
+.share-btn:focus-visible {
+  outline: 2px solid var(--primary-color, #0d6efd);
   outline-offset: 2px;
-}
-
-.linkedin-share-btn i {
-  font-size: 0.7rem;
 }
 </style>

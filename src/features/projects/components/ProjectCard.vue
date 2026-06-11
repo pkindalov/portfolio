@@ -127,7 +127,11 @@ const truncatedText = computed(() => {
 
 .project-content {
   padding: 1rem 1.5rem 1.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
+
 
 .project-tags {
   display: flex;
@@ -158,8 +162,10 @@ const truncatedText = computed(() => {
 }
 
 /* actions (read more + view project) */
+/* margin-top: auto pins the action rows to the card bottom so buttons align across cards */
 .actions {
-  margin-top: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
   display: flex;
   gap: 0.75rem;
   align-items: center;
