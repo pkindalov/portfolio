@@ -31,6 +31,23 @@ const socialLinks = [
   },
 ];
 
+const siteUrl = window.location.origin;
+
+const shareLinks = [
+  {
+    label: 'Share this site on Facebook',
+    network: 'facebook',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(siteUrl)}`,
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 320 512" fill="currentColor"><path d="M80 299.3V512H196V299.3h86.5l18-97.8H196V166.9c0-51.7 20.3-71.5 72.7-71.5c16.3 0 29.4 .4 37 1.2V7.9C291.4 4 256.4 0 236.2 0C129.3 0 80 50.5 80 159.4v42.1H14v97.8H80z"/></svg>`,
+  },
+  {
+    label: 'Share this site on LinkedIn',
+    network: 'linkedin',
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl)}`,
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>`,
+  },
+];
+
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -57,6 +74,18 @@ function scrollToTop() {
               rel="noopener noreferrer"
               class="social-icon"
               v-html="social.icon"
+            ></a>
+            <span class="socials-divider" aria-hidden="true"></span>
+            <a
+              v-for="share in shareLinks"
+              :key="share.label"
+              :href="share.href"
+              :aria-label="share.label"
+              :title="share.label"
+              target="_blank"
+              rel="noopener noreferrer"
+              :class="['social-icon', 'share-icon', `share-icon--${share.network}`]"
+              v-html="share.icon"
             ></a>
           </div>
         </div>
@@ -186,6 +215,53 @@ function scrollToTop() {
   background-color: var(--primary-color);
   border-color: var(--primary-color);
   transform: translateY(-2px);
+}
+
+.socials-divider {
+  width: 1px;
+  align-self: stretch;
+  background-color: var(--border-color);
+  margin: 0 0.25rem;
+}
+
+/* share icons: brand-filled + arrow badge to distinguish from profile links */
+.share-icon {
+  position: relative;
+  color: #fff;
+}
+
+.share-icon::after {
+  content: '\2197';
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  color: var(--text-light);
+  font-size: 0.6rem;
+  line-height: 1;
+}
+
+.share-icon--facebook,
+.share-icon--facebook:hover {
+  background-color: #1877f2;
+  border-color: #1877f2;
+}
+
+.share-icon--linkedin,
+.share-icon--linkedin:hover {
+  background-color: #0a66c2;
+  border-color: #0a66c2;
+}
+
+.share-icon:hover {
+  filter: brightness(1.12);
 }
 
 /* Nav */
