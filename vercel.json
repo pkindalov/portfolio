@@ -1,5 +1,16 @@
 {
   "rewrites": [
+    {
+      "source": "/projects/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|WhatsApp|Pinterest|vkShare).*"
+        }
+      ],
+      "destination": "/api/project-og?id=:id"
+    },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import DOMPurify from "dompurify";
 import Tag from "@/shared/components/ui/Tag.vue";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
+import SocialActions from "./SocialActions.vue";
 
 const props = defineProps({
   id: { type: Number, default: null },
@@ -80,6 +81,8 @@ const truncatedText = computed(() => {
           Read More
         </router-link>
       </div>
+
+      <SocialActions :project-id="props.id" :project-title="props.title" />
     </div>
   </article>
 </template>
