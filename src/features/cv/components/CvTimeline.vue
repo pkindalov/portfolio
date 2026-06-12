@@ -27,6 +27,10 @@ const groupedSections = computed(function() {
   });
 });
 
+let lastScrollTime = 0;
+let suppressScrollSpy = false;
+let suppressTimer = null;
+
 const selectEntry = function(id) {
   emit('update:activeId', id);
   const el = entryEls.value[id];
@@ -37,10 +41,6 @@ const selectEntry = function(id) {
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 };
-
-let lastScrollTime = 0;
-let suppressScrollSpy = false;
-let suppressTimer = null;
 
 const handleScroll = function() {
   if (suppressScrollSpy) return;
