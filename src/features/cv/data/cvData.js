@@ -50,13 +50,13 @@ export const cvEntries = [
     organization: 'Software University',
     location: 'Bulgaria',
     period: 'May 2016 – Sep 2018',
-    summary: 'Software engineering degree covering algorithms, data structures, and web development.',
+    summary: 'Software engineering degree with a practical focus on web development and software architecture.',
     highlights: [
       'Practical focus on web development, databases, and software architecture.',
       'Built multiple full-stack projects throughout the program.',
     ],
     projects: [],
-    tags: ['Software Engineering', 'Algorithms', 'Data Structures', 'Web Development'],
+    tags: ['Software Engineering', 'Web Development'],
   },
   {
     id: 'js-diploma',

@@ -1,4 +1,5 @@
 <script setup>
+import { RouterLink } from 'vue-router';
 import { typeConfig } from '../data/cvData.js';
 
 defineProps({
@@ -41,7 +42,12 @@ defineProps({
       </div>
 
       <footer class="tags-row">
-        <span v-for="tag in entry.tags" :key="tag" class="tag">{{ tag }}</span>
+        <RouterLink
+          v-for="tag in entry.tags"
+          :key="tag"
+          :to="{ name: 'Projects', query: { page: 1, tag: tag } }"
+          class="tag tag--link"
+        >{{ tag }}</RouterLink>
       </footer>
     </article>
   </Transition>
@@ -206,6 +212,16 @@ defineProps({
   font-weight: 500;
   color: var(--text-light);
   font-family: var(--code-font);
+  text-decoration: none;
+}
+
+.tag--link {
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.tag--link:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
 }
 
 /* Panel swap transition */
