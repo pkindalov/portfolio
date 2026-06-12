@@ -1,19 +1,29 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import CvTimeline from '../components/CvTimeline.vue';
 import CvDetailPanel from '../components/CvDetailPanel.vue';
-import { cvEntries, skillGroups } from '../data/cvData.js';
+import { useCvEntriesStore } from '../stores/cvEntries.js';
+import { useCvSkillsStore } from '../stores/cvSkills.js';
 
 const cvPageUrl = encodeURIComponent(window.location.href);
-
 const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${cvPageUrl}`;
 const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${cvPageUrl}`;
 
-const activeEntryId = ref(cvEntries[0].id);
+const entriesStore = useCvEntriesStore();
+const skillsStore = useCvSkillsStore();
+
+const activeEntryId = ref(null);
+
+onMounted(async () => {
+  await Promise.all([entriesStore.fetchEntries(), skillsStore.fetchSkills()]);
+  if (entriesStore.entries.length) {
+    activeEntryId.value = entriesStore.entries[0].id;
+  }
+});
 
 const activeEntry = computed(function() {
-  return cvEntries.find(function(e) { return e.id === activeEntryId.value; });
+  return entriesStore.entries.find(function(e) { return e.id === activeEntryId.value; }) ?? null;
 });
 </script>
 
@@ -63,9 +73,11 @@ const activeEntry = computed(function() {
           </div>
         </div>
 
-        <div class="skills-section" aria-label="Skills overview">
+        <!-- Skills -->
+        <div v-if="skillsStore.isLoading" class="skills-skeleton" aria-hidden="true"></div>
+        <div v-else-if="skillsStore.skillGroups.length" class="skills-section" aria-label="Skills overview">
           <div
-            v-for="group in skillGroups"
+            v-for="group in skillsStore.skillGroups"
             :key="group.category"
             class="skill-group"
           >
@@ -74,7 +86,7 @@ const activeEntry = computed(function() {
               <component
                 :is="skill.tag ? RouterLink : 'span'"
                 v-for="skill in group.items"
-                :key="skill.name"
+                :key="skill.id"
                 v-bind="skill.tag ? { to: { name: 'Projects', query: { page: 1, tag: skill.tag } } } : {}"
                 class="skill-chip"
                 :class="{ 'skill-chip--link': !!skill.tag }"
@@ -83,12 +95,26 @@ const activeEntry = computed(function() {
           </div>
         </div>
 
-        <div class="cv-layout">
+        <!-- Timeline + Detail panel -->
+        <div v-if="entriesStore.isLoading" class="cv-loading" aria-live="polite">
+          <span class="loading-spinner"></span>
+          <span class="muted">Loading CV…</span>
+        </div>
+        <div v-else-if="entriesStore.loadingError" class="cv-error muted">
+          {{ entriesStore.loadingError }}
+        </div>
+        <div v-else-if="!entriesStore.entries.length" class="cv-empty muted">
+          No entries yet.
+        </div>
+        <div v-else class="cv-layout">
           <div class="cv-timeline-col">
-            <CvTimeline v-model:activeId="activeEntryId" />
+            <CvTimeline
+              v-model:activeId="activeEntryId"
+              :entries="entriesStore.entries"
+            />
           </div>
           <div class="cv-detail-col">
-            <CvDetailPanel :entry="activeEntry" />
+            <CvDetailPanel v-if="activeEntry" :entry="activeEntry" />
           </div>
         </div>
 
@@ -166,6 +192,20 @@ const activeEntry = computed(function() {
 }
 
 /* Skills */
+.skills-skeleton {
+  height: 4rem;
+  border-radius: var(--border-radius);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  margin-bottom: 3rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
 .skills-section {
   display: flex;
   flex-direction: column;
@@ -221,6 +261,29 @@ const activeEntry = computed(function() {
   color: var(--primary-color);
 }
 
+/* Loading / empty states */
+.cv-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 0;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.cv-error, .cv-empty { padding: 2rem 0; }
+
 /* Dual-panel layout */
 .cv-layout {
   display: grid;
@@ -228,7 +291,6 @@ const activeEntry = computed(function() {
   gap: 2rem;
 }
 
-/* Mobile: detail card floats at top, timeline scrolls below */
 @media (max-width: 767px) {
   .cv-detail-col {
     order: -1;

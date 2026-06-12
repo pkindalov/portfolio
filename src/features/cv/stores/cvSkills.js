@@ -1,0 +1,179 @@
+import { defineStore } from "pinia";
+import { supabase } from "@/supabase.js";
+import { useToast } from "vue-toastification";
+
+const hasMinLength = (v, n) => typeof v === "string" && v.trim().length >= n;
+
+export const useCvSkillsStore = defineStore("cvSkills", {
+  state: () => ({
+    skills: [],
+    isLoading: false,
+    isBusy: false,
+    loadingError: null,
+    deletingId: null,
+    // form state (for inline add/edit)
+    editingId: null,
+    category: "",
+    name: "",
+    tag: "",
+    sortOrder: 0,
+    errors: {
+      category: "",
+      name: "",
+    },
+  }),
+
+  getters: {
+    isFormValid: (state) => hasMinLength(state.category, 1) && hasMinLength(state.name, 1),
+    skillGroups: (state) => {
+      const map = new Map();
+      for (const skill of state.skills) {
+        if (!map.has(skill.category)) map.set(skill.category, []);
+        map.get(skill.category).push(skill);
+      }
+      return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
+    },
+  },
+
+  actions: {
+    validateField(field) {
+      switch (field) {
+        case "category":
+          this.errors.category = !hasMinLength(this.category, 1) ? "Category is required." : "";
+          break;
+        case "name":
+          this.errors.name = !hasMinLength(this.name, 1) ? "Name is required." : "";
+          break;
+      }
+    },
+
+    validateAll() {
+      ["category", "name"].forEach((k) => this.validateField(k));
+      return Object.values(this.errors).every((msg) => !msg);
+    },
+
+    resetForm() {
+      this.editingId = null;
+      this.category = "";
+      this.name = "";
+      this.tag = "";
+      this.sortOrder = 0;
+      this.errors.category = "";
+      this.errors.name = "";
+    },
+
+    startEdit(skill) {
+      this.editingId = skill.id;
+      this.category = skill.category;
+      this.name = skill.name;
+      this.tag = skill.tag ?? "";
+      this.sortOrder = skill.sort_order ?? 0;
+      this.errors.category = "";
+      this.errors.name = "";
+    },
+
+    /* ---------- public fetch ---------- */
+    async fetchSkills() {
+      this.isLoading = true;
+      this.loadingError = null;
+      try {
+        const { data, error } = await supabase
+          .from("cv_skills")
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .order("name", { ascending: true });
+        if (error) throw error;
+        this.skills = Array.isArray(data) ? data : [];
+      } catch (err) {
+        this.loadingError = err?.message ?? "Failed to load skills";
+        this.skills = [];
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    /* ---------- create ---------- */
+    async createSkill() {
+      const toast = useToast();
+      if (!this.validateAll()) {
+        toast.error("Please fill required fields.");
+        return { ok: false };
+      }
+      this.isBusy = true;
+      try {
+        const { data, error } = await supabase
+          .from("cv_skills")
+          .insert({
+            category: this.category.trim(),
+            name: this.name.trim(),
+            tag: this.tag.trim() || null,
+            sort_order: Number(this.sortOrder) || 0,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        this.skills.push(data);
+        toast.success("Skill added");
+        this.resetForm();
+        return { ok: true, data };
+      } catch (err) {
+        toast.error("Failed to add skill: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.isBusy = false;
+      }
+    },
+
+    /* ---------- update ---------- */
+    async updateSkill(id) {
+      const toast = useToast();
+      if (!this.validateAll()) {
+        toast.error("Please fill required fields.");
+        return { ok: false };
+      }
+      this.isBusy = true;
+      try {
+        const { data, error } = await supabase
+          .from("cv_skills")
+          .update({
+            category: this.category.trim(),
+            name: this.name.trim(),
+            tag: this.tag.trim() || null,
+            sort_order: Number(this.sortOrder) || 0,
+          })
+          .eq("id", id)
+          .select()
+          .single();
+        if (error) throw error;
+        const idx = this.skills.findIndex((s) => s.id === id);
+        if (idx !== -1) this.skills[idx] = data;
+        toast.success("Skill updated");
+        this.resetForm();
+        return { ok: true, data };
+      } catch (err) {
+        toast.error("Failed to update skill: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.isBusy = false;
+      }
+    },
+
+    /* ---------- delete ---------- */
+    async deleteSkill(id) {
+      const toast = useToast();
+      this.deletingId = id;
+      try {
+        const { error } = await supabase.from("cv_skills").delete().eq("id", id);
+        if (error) throw error;
+        this.skills = this.skills.filter((s) => s.id !== id);
+        toast.success("Skill removed");
+        return { ok: true };
+      } catch (err) {
+        toast.error("Failed to remove skill: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.deletingId = null;
+      }
+    },
+  },
+});

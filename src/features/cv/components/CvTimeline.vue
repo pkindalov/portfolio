@@ -1,10 +1,14 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { cvEntries, cvSections, typeConfig } from '../data/cvData.js';
+import { cvSections, typeConfig } from '../data/cvData.js';
 
 const props = defineProps({
   activeId: {
     type: String,
+    default: null,
+  },
+  entries: {
+    type: Array,
     required: true,
   },
 });
@@ -22,9 +26,9 @@ const groupedSections = computed(function() {
   return cvSections.map(function(section) {
     return {
       ...section,
-      entries: cvEntries.filter(function(e) { return e.type === section.type; }),
+      entries: props.entries.filter(function(e) { return e.type === section.type; }),
     };
-  });
+  }).filter(function(section) { return section.entries.length > 0; });
 });
 
 let lastScrollTime = 0;

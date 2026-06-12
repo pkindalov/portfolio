@@ -15,6 +15,8 @@ const loadingCount = ref(false);
 const lastError = ref(null);
 const focusCount = ref(null);
 const loadingFocusCount = ref(false);
+const cvCount = ref(null);
+const loadingCvCount = ref(false);
 
 async function fetchProjectsCount() {
   lastError.value = null;
@@ -62,10 +64,29 @@ async function fetchFocusCount() {
   }
 }
 
+async function fetchCvCount() {
+  if (!auth.user) { cvCount.value = null; return; }
+  loadingCvCount.value = true;
+  try {
+    const { count, error } = await supabase
+      .from("cv_entries")
+      .select("id", { count: "exact" })
+      .limit(0);
+    if (error) throw error;
+    cvCount.value = typeof count === "number" ? count : 0;
+  } catch (err) {
+    console.error("[dashboard] Failed to fetch CV count:", err);
+    cvCount.value = null;
+  } finally {
+    loadingCvCount.value = false;
+  }
+}
+
 function handleVisibility() {
   if (document.visibilityState === "visible") {
     fetchProjectsCount();
     fetchFocusCount();
+    fetchCvCount();
   }
 }
 
@@ -75,13 +96,14 @@ function setupRouteRefresh() {
     if (to.path === "/admin/dashboard" || to.path === "/admin/projects") {
       fetchProjectsCount();
       fetchFocusCount();
+      fetchCvCount();
     }
   });
 }
 
 onMounted(async () => {
   if (!auth.initialized) await auth.init();
-  await Promise.all([fetchProjectsCount(), fetchFocusCount()]);
+  await Promise.all([fetchProjectsCount(), fetchFocusCount(), fetchCvCount()]);
   setupRouteRefresh();
   document.addEventListener("visibilitychange", handleVisibility);
 });
@@ -96,6 +118,7 @@ watch(
     () => {
       fetchProjectsCount();
       fetchFocusCount();
+      fetchCvCount();
     }
 );
 </script>
@@ -152,6 +175,30 @@ watch(
           <div class="area-footer">
             <div class="footer-left muted">Manage focus →</div>
             <button class="quick-create" @click.stop="$router.push('/admin/current-focus/create')">+ Add</button>
+          </div>
+        </div>
+
+        <div class="area-card" role="button" @click="$router.push('/admin/cv')">
+          <div class="area-card-body">
+            <div class="area-icon">📄</div>
+            <div class="area-main">
+              <div class="area-row">
+                <h4 class="area-title">CV</h4>
+                <div class="projects-meta">
+                  <div class="projects-count" aria-live="polite">
+                    <small v-if="loadingCvCount" class="muted">Loading…</small>
+                    <small v-else-if="cvCount === null" class="muted">—</small>
+                    <small v-else class="muted">{{ cvCount }} entr{{ cvCount === 1 ? "y" : "ies" }}</small>
+                  </div>
+                  <button class="icon-button" @click.stop="fetchCvCount" :disabled="loadingCvCount" aria-label="Refresh CV count">🔄</button>
+                </div>
+              </div>
+              <p class="area-desc muted">Manage experience, education, certifications, and skills.</p>
+            </div>
+          </div>
+          <div class="area-footer">
+            <div class="footer-left muted">Manage CV →</div>
+            <button class="quick-create" @click.stop="$router.push('/admin/cv/create')">+ Add entry</button>
           </div>
         </div>
       </div>

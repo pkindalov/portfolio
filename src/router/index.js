@@ -25,6 +25,11 @@ const routes = [
   { path: "/admin/current-focus", name: "AdminCurrentFocus", meta: { requiresAdmin: true, title: "Current Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminCurrentFocusListView.vue") },
   { path: "/admin/current-focus/create", name: "AdminCreateCurrentFocus", meta: { requiresAdmin: true, title: "Add Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminCreateCurrentFocusView.vue") },
   { path: "/admin/current-focus/:id/edit", name: "AdminEditCurrentFocus", props: true, meta: { requiresAdmin: true, title: "Edit Focus | Admin" }, component: () => import("@/features/admin/views/current-focus/AdminEditCurrentFocusView.vue") },
+
+  { path: "/admin/cv", name: "AdminCv", meta: { requiresAdmin: true, title: "CV | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvListView.vue") },
+  { path: "/admin/cv/create", name: "AdminCvCreate", meta: { requiresAdmin: true, title: "Add CV Entry | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvCreateView.vue") },
+  { path: "/admin/cv/:id/edit", name: "AdminCvEdit", props: true, meta: { requiresAdmin: true, title: "Edit CV Entry | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvEditView.vue") },
+  { path: "/admin/cv/skills", name: "AdminCvSkills", meta: { requiresAdmin: true, title: "CV Skills | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvSkillsView.vue") },
   { path: "/:pathMatch(.*)*", name: "NotFound", meta: { title: "404 | Panayot Kindalov" }, component: () => import("@/shared/views/NotFoundView.vue") },
 ];
 

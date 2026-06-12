@@ -1,0 +1,321 @@
+<script setup>
+import { onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
+
+const router = useRouter();
+const store = useCvSkillsStore();
+
+onMounted(() => store.fetchSkills());
+
+async function handleSave() {
+  if (store.isBusy) return;
+  const result = store.editingId
+    ? await store.updateSkill(store.editingId)
+    : await store.createSkill();
+  if (result.ok) store.resetForm();
+}
+
+function cancelEdit() { store.resetForm(); }
+</script>
+
+<template>
+  <div class="admin-wrap">
+    <div class="admin-card">
+      <div class="admin-header">
+        <div class="header-left">
+          <button type="button" class="back-link" @click="router.push('/admin/cv')">← Back to CV Entries</button>
+          <h3 class="section-title no-margin">Skills Manager</h3>
+        </div>
+      </div>
+
+      <!-- Add / Edit form -->
+      <div class="skill-form-card">
+        <h4 class="form-title">{{ store.editingId ? "Edit Skill" : "Add Skill" }}</h4>
+        <form class="skill-form" @submit.prevent="handleSave" novalidate>
+          <div class="form-row">
+            <div class="field-group" :class="{ error: store.errors.category }">
+              <label for="sk-category">Category <span class="required">*</span></label>
+              <input
+                id="sk-category"
+                v-model="store.category"
+                type="text"
+                list="existing-categories"
+                placeholder="e.g. Frontend"
+                @blur="store.validateField('category')"
+              />
+              <datalist id="existing-categories">
+                <option
+                  v-for="group in store.skillGroups"
+                  :key="group.category"
+                  :value="group.category"
+                />
+              </datalist>
+              <span v-if="store.errors.category" class="field-error">{{ store.errors.category }}</span>
+            </div>
+
+            <div class="field-group" :class="{ error: store.errors.name }">
+              <label for="sk-name">Skill Name <span class="required">*</span></label>
+              <input
+                id="sk-name"
+                v-model="store.name"
+                type="text"
+                placeholder="e.g. Vue.js"
+                @blur="store.validateField('name')"
+              />
+              <span v-if="store.errors.name" class="field-error">{{ store.errors.name }}</span>
+            </div>
+
+            <div class="field-group">
+              <label for="sk-tag">Project Filter Tag</label>
+              <input id="sk-tag" v-model="store.tag" type="text" placeholder="e.g. VueJS (optional)" />
+              <small class="hint muted">Links chip to /projects?tag=value</small>
+            </div>
+
+            <div class="field-group">
+              <label for="sk-order">Sort Order</label>
+              <input id="sk-order" v-model.number="store.sortOrder" type="number" min="0" step="1" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button v-if="store.editingId" type="button" class="outline-button" @click="cancelEdit">Cancel</button>
+            <button
+              type="submit"
+              class="primary-button"
+              :disabled="store.isBusy || !store.isFormValid"
+            >
+              <span v-if="store.isBusy">Saving…</span>
+              <span v-else>{{ store.editingId ? "Update" : "Add Skill" }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Skills list -->
+      <div v-if="store.isLoading" class="muted loading-msg">Loading…</div>
+      <div v-else-if="store.loadingError" class="error-msg">{{ store.loadingError }}</div>
+      <div v-else-if="!store.skills.length" class="muted empty-msg">No skills yet.</div>
+
+      <div v-else class="groups-list">
+        <div
+          v-for="group in store.skillGroups"
+          :key="group.category"
+          class="skill-group-block"
+        >
+          <h4 class="group-label">{{ group.category }}</h4>
+          <div class="skills-grid">
+            <div
+              v-for="skill in group.items"
+              :key="skill.id"
+              class="skill-row"
+              :class="{ editing: store.editingId === skill.id }"
+            >
+              <div class="skill-info">
+                <span class="skill-name">{{ skill.name }}</span>
+                <span v-if="skill.tag" class="skill-tag muted">→ {{ skill.tag }}</span>
+                <span class="skill-order muted">order: {{ skill.sort_order }}</span>
+              </div>
+              <div class="skill-actions">
+                <button
+                  class="outline-button xs"
+                  :disabled="store.editingId === skill.id"
+                  @click="store.startEdit(skill)"
+                >Edit</button>
+                <button
+                  class="outline-button xs danger"
+                  :disabled="store.deletingId === skill.id"
+                  @click="store.deleteSkill(skill.id)"
+                >
+                  <span v-if="store.deletingId === skill.id">…</span>
+                  <span v-else>Delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+*, *::before, *::after { box-sizing: border-box; }
+
+.admin-wrap {
+  max-width: 68.75rem;
+  margin: 2rem auto;
+  padding-top: 3.2rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+.admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.back-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-light);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s;
+}
+
+.back-link:hover { color: var(--primary-color); }
+.no-margin { margin: 0; }
+
+/* Add/Edit form card */
+.skill-form-card {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1.75rem;
+  background: var(--bg-color, #f9f9f9);
+}
+
+.form-title {
+  margin: 0 0 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+}
+
+.skill-form { display: flex; flex-direction: column; gap: 0.875rem; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.875rem;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field-group label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.required { color: tomato; }
+
+.field-group input {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  width: 100%;
+}
+
+.field-group.error input { border-color: tomato; }
+.field-error { font-size: 0.78rem; color: tomato; }
+.hint { font-size: 0.78rem; }
+
+.form-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+/* Skills list */
+.loading-msg, .empty-msg { padding: 0.5rem 0; }
+
+.groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.skill-group-block {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+}
+
+.group-label {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-light);
+}
+
+.skills-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background 0.15s;
+  flex-wrap: wrap;
+}
+
+.skill-row:hover { background: rgba(14, 165, 233, 0.04); }
+
+.skill-row.editing {
+  border-color: var(--primary-color);
+  background: rgba(14, 165, 233, 0.05);
+}
+
+.skill-info {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.skill-name { font-size: 0.9rem; font-weight: 500; }
+.skill-tag, .skill-order { font-size: 0.78rem; }
+
+.skill-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
+
+.outline-button.xs {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  min-height: 1.625rem;
+}
+
+.outline-button.danger { border-color: #f87171; color: #dc2626; }
+.outline-button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.06); }
+
+.primary-button, .outline-button {
+  min-height: 2.25rem;
+  padding: 0.45rem 0.7rem;
+  line-height: 1;
+}
+
+.primary-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.muted { color: var(--text-light); }
+.error-msg { color: tomato; }
+</style>

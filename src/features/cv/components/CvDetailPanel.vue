@@ -22,12 +22,15 @@ defineProps({
           <span class="meta-org">{{ entry.organization }}</span>
           <span class="meta-sep" aria-hidden="true">·</span>
           <span>{{ entry.period }}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span>{{ entry.location }}</span>
+          <template v-if="entry.location">
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>{{ entry.location }}</span>
+          </template>
         </div>
+        <p v-if="entry.summary" class="entry-summary">{{ entry.summary }}</p>
       </header>
 
-      <ul class="highlights-list">
+      <ul v-if="entry.highlights?.length" class="highlights-list">
         <li v-for="highlight in entry.highlights" :key="highlight" class="highlight-item">
           {{ highlight }}
         </li>
@@ -41,7 +44,27 @@ defineProps({
         </div>
       </div>
 
-      <footer class="tags-row">
+      <div v-if="entry.certificate_url" class="cert-section">
+        <h5 class="subsection-label">Certificate</h5>
+        <a
+          v-if="entry.certificate_url.endsWith('.pdf')"
+          :href="entry.certificate_url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cert-pdf-link"
+        >View Certificate PDF →</a>
+        <a
+          v-else
+          :href="entry.certificate_url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="cert-img-link"
+        >
+          <img :src="entry.certificate_url" alt="Certificate" class="cert-img" />
+        </a>
+      </div>
+
+      <footer v-if="entry.tags?.length" class="tags-row">
         <component
           :is="item.tag ? RouterLink : 'span'"
           v-for="item in entry.tags"
@@ -129,6 +152,13 @@ defineProps({
   opacity: 0.35;
 }
 
+.entry-summary {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-light);
+  line-height: 1.55;
+}
+
 /* Highlights */
 .highlights-list {
   list-style: none;
@@ -194,6 +224,32 @@ defineProps({
   color: var(--text-light);
   line-height: 1.55;
 }
+
+/* Certificate */
+.cert-section {
+  margin-bottom: 1.5rem;
+  border-top: 1px solid var(--border-color);
+  padding-top: 1.25rem;
+}
+
+.cert-img-link {
+  display: block;
+}
+
+.cert-img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  display: block;
+}
+
+.cert-pdf-link {
+  font-size: 0.9rem;
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.cert-pdf-link:hover { text-decoration: underline; }
 
 /* Tags */
 .tags-row {
