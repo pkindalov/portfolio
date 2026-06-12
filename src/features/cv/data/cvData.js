@@ -26,7 +26,15 @@ export const cvEntries = [
         description: 'Created an admin tool to assume user identities for permission and feature verification.',
       },
     ],
-    tags: ['PHP', 'JavaScript', 'MySQL', 'RESTful APIs', 'React', 'Vue.js', 'CSS'],
+    tags: [
+      { name: 'PHP',          tag: 'PHP'          },
+      { name: 'JavaScript',   tag: 'JavaScript'   },
+      { name: 'MySQL',        tag: 'MySQL'         },
+      { name: 'RESTful APIs', tag: null            },
+      { name: 'React',        tag: 'React'         },
+      { name: 'Vue.js',       tag: 'VueJS'         },
+      { name: 'CSS',          tag: 'CSS'           },
+    ],
   },
   {
     id: 'videnov',
@@ -41,7 +49,13 @@ export const cvEntries = [
       'Provided critical database support and conducted robust functionality testing.',
     ],
     projects: [],
-    tags: ['HTML', 'CSS', 'JavaScript', 'PHP', 'MySQL'],
+    tags: [
+      { name: 'HTML',       tag: 'HTML'       },
+      { name: 'CSS',        tag: 'CSS'        },
+      { name: 'JavaScript', tag: 'JavaScript' },
+      { name: 'PHP',        tag: 'PHP'        },
+      { name: 'MySQL',      tag: 'MySQL'      },
+    ],
   },
   {
     id: 'software-university',
@@ -56,7 +70,10 @@ export const cvEntries = [
       'Built multiple full-stack projects throughout the program.',
     ],
     projects: [],
-    tags: ['Software Engineering', 'Web Development'],
+    tags: [
+      { name: 'Software Engineering', tag: null },
+      { name: 'Web Development',      tag: null },
+    ],
   },
   {
     id: 'js-diploma',
@@ -71,7 +88,12 @@ export const cvEntries = [
       'Practical projects demonstrating DOM manipulation, event handling, and AJAX.',
     ],
     projects: [],
-    tags: ['JavaScript', 'ES6+', 'Async', 'DOM'],
+    tags: [
+      { name: 'JavaScript', tag: 'JavaScript' },
+      { name: 'ES6+',       tag: null         },
+      { name: 'Async',      tag: null         },
+      { name: 'DOM',        tag: null         },
+    ],
   },
   {
     id: 'ts-cert',
@@ -86,22 +108,44 @@ export const cvEntries = [
       'Integration patterns with modern frameworks and build tooling.',
     ],
     projects: [],
-    tags: ['TypeScript', 'Generics', 'Decorators', 'Type System'],
+    tags: [
+      { name: 'TypeScript',  tag: 'TypeScript' },
+      { name: 'Generics',    tag: null         },
+      { name: 'Decorators',  tag: null         },
+      { name: 'Type System', tag: null         },
+    ],
   },
 ];
 
 export const skillGroups = [
   {
     category: 'Frontend',
-    items: ['JavaScript', 'TypeScript', 'Vue.js', 'React', 'HTML5', 'CSS3', 'Bootstrap'],
+    items: [
+      { name: 'JavaScript',  tag: 'JavaScript'  },
+      { name: 'TypeScript',  tag: 'TypeScript'  },
+      { name: 'Vue.js',      tag: 'VueJS'        },
+      { name: 'React',       tag: 'React'        },
+      { name: 'HTML5',       tag: 'HTML'         },
+      { name: 'CSS3',        tag: 'CSS'          },
+      { name: 'Bootstrap',   tag: 'Bootstrap'    },
+    ],
   },
   {
     category: 'Backend',
-    items: ['PHP', 'Ruby on Rails', 'MySQL', 'RESTful APIs', 'AJAX'],
+    items: [
+      { name: 'PHP',          tag: 'PHP'    },
+      { name: 'Ruby on Rails',tag: null     },
+      { name: 'MySQL',        tag: 'MySQL'  },
+      { name: 'RESTful APIs', tag: null     },
+      { name: 'AJAX',         tag: null     },
+    ],
   },
   {
     category: 'Tools',
-    items: ['Git', 'jQuery'],
+    items: [
+      { name: 'Git',    tag: null     },
+      { name: 'jQuery', tag: 'jQuery' },
+    ],
   },
 ];
 

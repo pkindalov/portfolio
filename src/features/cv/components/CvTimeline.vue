@@ -42,7 +42,7 @@ const handleScroll = function() {
   if (now - lastScrollTime < 80) return;
   lastScrollTime = now;
 
-  const targetY = window.innerHeight * 0.4;
+  const targetY = window.innerWidth < 768 ? window.innerHeight * 0.7 : window.innerHeight * 0.4;
   let closestId = null;
   let closestDist = Infinity;
 

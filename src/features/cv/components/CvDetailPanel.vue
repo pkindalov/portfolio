@@ -15,7 +15,7 @@ defineProps({
     <article :key="entry.id" class="detail-card">
       <header class="detail-header">
         <span class="type-badge" :class="`badge--${entry.type}`">
-          {{ typeConfig[entry.type].label }}
+          {{ typeConfig[entry.type]?.label }}
         </span>
         <h2 class="detail-title">{{ entry.title }}</h2>
         <div class="detail-meta">
@@ -28,12 +28,12 @@ defineProps({
       </header>
 
       <ul class="highlights-list">
-        <li v-for="(highlight, index) in entry.highlights" :key="index" class="highlight-item">
+        <li v-for="highlight in entry.highlights" :key="highlight" class="highlight-item">
           {{ highlight }}
         </li>
       </ul>
 
-      <div v-if="entry.projects.length" class="projects-section">
+      <div v-if="entry.projects?.length" class="projects-section">
         <h5 class="subsection-label">Key Projects</h5>
         <div v-for="project in entry.projects" :key="project.name" class="project-item">
           <span class="project-name">{{ project.name }}</span>
@@ -42,12 +42,14 @@ defineProps({
       </div>
 
       <footer class="tags-row">
-        <RouterLink
-          v-for="tag in entry.tags"
-          :key="tag"
-          :to="{ name: 'Projects', query: { page: 1, tag: tag } }"
-          class="tag tag--link"
-        >{{ tag }}</RouterLink>
+        <component
+          :is="item.tag ? RouterLink : 'span'"
+          v-for="item in entry.tags"
+          :key="item.name"
+          v-bind="item.tag ? { to: { name: 'Projects', query: { page: 1, tag: item.tag } } } : {}"
+          class="tag"
+          :class="{ 'tag--link': !!item.tag }"
+        >{{ item.name }}</component>
       </footer>
     </article>
   </Transition>
@@ -217,6 +219,7 @@ defineProps({
 
 .tag--link {
   transition: border-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
 }
 
 .tag--link:hover {

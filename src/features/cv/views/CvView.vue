@@ -40,12 +40,14 @@ const activeEntry = computed(function() {
           >
             <span class="skill-group-label">{{ group.category }}</span>
             <div class="skill-chips">
-              <RouterLink
+              <component
+                :is="skill.tag ? RouterLink : 'span'"
                 v-for="skill in group.items"
-                :key="skill"
-                :to="{ name: 'Projects', query: { page: 1, tag: skill } }"
+                :key="skill.name"
+                v-bind="skill.tag ? { to: { name: 'Projects', query: { page: 1, tag: skill.tag } } } : {}"
                 class="skill-chip"
-              >{{ skill }}</RouterLink>
+                :class="{ 'skill-chip--link': !!skill.tag }"
+              >{{ skill.name }}</component>
             </div>
           </div>
         </div>
@@ -146,10 +148,14 @@ const activeEntry = computed(function() {
   font-weight: 500;
   color: var(--text-dark);
   text-decoration: none;
-  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
-.skill-chip:hover {
+.skill-chip--link {
+  transition: border-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.skill-chip--link:hover {
   border-color: var(--primary-color);
   color: var(--primary-color);
 }
