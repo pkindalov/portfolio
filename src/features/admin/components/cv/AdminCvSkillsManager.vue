@@ -73,6 +73,12 @@ function cancelEdit() { store.resetForm(); }
             </div>
 
             <div class="field-group">
+              <label for="sk-proficiency">Proficiency %</label>
+              <input id="sk-proficiency" v-model.number="store.proficiency" type="number" min="0" max="100" step="1" placeholder="e.g. 85" />
+              <small class="hint muted">0–100, leave blank if unknown</small>
+            </div>
+
+            <div class="field-group">
               <label for="sk-order">Sort Order</label>
               <input id="sk-order" v-model.number="store.sortOrder" type="number" min="0" step="1" placeholder="0" />
             </div>
@@ -113,6 +119,7 @@ function cancelEdit() { store.resetForm(); }
             >
               <div class="skill-info">
                 <span class="skill-name">{{ skill.name }}</span>
+                <span v-if="skill.proficiency != null" class="skill-proficiency">{{ skill.proficiency }}%</span>
                 <span v-if="skill.tag" class="skill-tag muted">→ {{ skill.tag }}</span>
                 <span class="skill-order muted">order: {{ skill.sort_order }}</span>
               </div>
@@ -296,6 +303,7 @@ function cancelEdit() { store.resetForm(); }
 }
 
 .skill-name { font-size: 0.9rem; font-weight: 500; }
+.skill-proficiency { font-size: 0.78rem; font-weight: 600; color: var(--primary-color); }
 .skill-tag, .skill-order { font-size: 0.78rem; }
 
 .skill-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }

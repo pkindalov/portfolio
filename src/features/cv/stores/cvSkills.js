@@ -17,6 +17,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
     name: "",
     tag: "",
     sortOrder: 0,
+    proficiency: null,
     errors: {
       category: "",
       name: "",
@@ -58,6 +59,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
       this.name = "";
       this.tag = "";
       this.sortOrder = 0;
+      this.proficiency = null;
       this.errors.category = "";
       this.errors.name = "";
     },
@@ -68,6 +70,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
       this.name = skill.name;
       this.tag = skill.tag ?? "";
       this.sortOrder = skill.sort_order ?? 0;
+      this.proficiency = skill.proficiency ?? null;
       this.errors.category = "";
       this.errors.name = "";
     },
@@ -108,6 +111,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
             name: this.name.trim(),
             tag: this.tag.trim() || null,
             sort_order: Number(this.sortOrder) || 0,
+            proficiency: this.proficiency != null ? Number(this.proficiency) : null,
           })
           .select()
           .single();
@@ -140,6 +144,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
             name: this.name.trim(),
             tag: this.tag.trim() || null,
             sort_order: Number(this.sortOrder) || 0,
+            proficiency: this.proficiency != null ? Number(this.proficiency) : null,
           })
           .eq("id", id)
           .select()

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
+import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
 const props = defineProps({
   entryId: {
@@ -12,6 +13,52 @@ const props = defineProps({
 
 const router = useRouter();
 const store = useCvEntriesStore();
+const skillsStore = useCvSkillsStore();
+
+/* ---------- skill picker ---------- */
+const selectedSkillId = ref("");
+const showSkillModal = ref(false);
+
+const modalForm = ref({ category: "", name: "", tag: "", sortOrder: 0, proficiency: null });
+const modalBusy = ref(false);
+const modalErrors = ref({ category: "", name: "" });
+
+function openSkillModal() {
+  modalForm.value = { category: "", name: "", tag: "", sortOrder: 0, proficiency: null };
+  modalErrors.value = { category: "", name: "" };
+  showSkillModal.value = true;
+}
+
+function closeSkillModal() { showSkillModal.value = false; }
+
+function addSkillFromLibrary() {
+  const skill = skillsStore.skills.find((s) => s.id === selectedSkillId.value);
+  if (!skill) return;
+  const alreadyAdded = store.tags.some((t) => t.name === skill.name);
+  if (!alreadyAdded) store.tags.push({ name: skill.name, tag: skill.tag ?? "" });
+  selectedSkillId.value = "";
+}
+
+async function saveNewSkill() {
+  modalErrors.value.category = modalForm.value.category.trim() ? "" : "Category is required.";
+  modalErrors.value.name = modalForm.value.name.trim() ? "" : "Name is required.";
+  if (modalErrors.value.category || modalErrors.value.name) return;
+
+  modalBusy.value = true;
+  skillsStore.category = modalForm.value.category.trim();
+  skillsStore.name = modalForm.value.name.trim();
+  skillsStore.tag = modalForm.value.tag.trim();
+  skillsStore.sortOrder = Number(modalForm.value.sortOrder) || 0;
+  skillsStore.proficiency = modalForm.value.proficiency != null ? Number(modalForm.value.proficiency) : null;
+
+  const result = await skillsStore.createSkill();
+  modalBusy.value = false;
+
+  if (result.ok) {
+    store.tags.push({ name: result.data.name, tag: result.data.tag ?? "" });
+    closeSkillModal();
+  }
+}
 
 const isEditMode = !!props.entryId;
 const existingCertUrl = ref(null);
@@ -22,6 +69,7 @@ const isCertification = computed(() => store.type === "certification");
 
 onMounted(async () => {
   store.resetForm();
+  skillsStore.fetchSkills();
   if (isEditMode) {
     const entry = await store.fetchEntryById(props.entryId);
     if (!entry) { loadError.value = "Entry not found."; return; }
@@ -207,11 +255,31 @@ function cancel() { router.push("/admin/cv"); }
           </div>
         </div>
 
-        <!-- Tags -->
+        <!-- Tags / Skills -->
         <div class="field-group">
           <label>Tags / Skills</label>
-          <small class="hint muted">Tag (optional) links the chip to /projects?tag=value.</small>
-          <div class="dynamic-list" style="margin-top: 0.5rem;">
+          <small class="hint muted">Pick from the skills library or add a custom tag. The optional filter tag links the chip to /projects?tag=value.</small>
+
+          <!-- Skill picker (has skills) -->
+          <div v-if="skillsStore.skills.length" class="skill-picker-row">
+            <select v-model="selectedSkillId" class="flex-input">
+              <option value="">— Pick from skills library —</option>
+              <optgroup v-for="group in skillsStore.skillGroups" :key="group.category" :label="group.category">
+                <option v-for="skill in group.items" :key="skill.id" :value="skill.id">{{ skill.name }}</option>
+              </optgroup>
+            </select>
+            <button type="button" class="outline-button sm" :disabled="!selectedSkillId" @click="addSkillFromLibrary">Add</button>
+            <button type="button" class="outline-button sm" @click="openSkillModal">+ New skill</button>
+          </div>
+
+          <!-- Empty skills library -->
+          <div v-else-if="!skillsStore.isLoading" class="empty-skills-row">
+            <span class="muted">Skills library is empty.</span>
+            <button type="button" class="outline-button sm" @click="openSkillModal">+ Add first skill</button>
+          </div>
+
+          <!-- Current tags list -->
+          <div class="dynamic-list">
             <div
               v-for="(_, index) in store.tags"
               :key="index"
@@ -221,7 +289,7 @@ function cancel() { router.push("/admin/cv"); }
               <input v-model="store.tags[index].tag" type="text" placeholder="Filter tag (optional)" class="flex-input tag-filter" />
               <button type="button" class="remove-btn" @click="removeTag(index)" aria-label="Remove tag">✕</button>
             </div>
-            <button type="button" class="add-btn outline-button sm" @click="addTag">+ Add tag</button>
+            <button type="button" class="add-btn outline-button sm" @click="addTag">+ Add custom tag</button>
           </div>
         </div>
 
@@ -279,6 +347,72 @@ function cancel() { router.push("/admin/cv"); }
       </form>
     </div>
   </div>
+
+  <!-- Add New Skill modal -->
+  <Teleport to="body">
+    <div v-if="showSkillModal" class="modal-overlay" @click.self="closeSkillModal">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-label="Add new skill">
+        <h4 class="modal-title">Add New Skill</h4>
+
+        <div class="modal-form">
+          <div class="modal-row">
+            <div class="field-group" :class="{ error: modalErrors.category }">
+              <label>Category <span class="required">*</span></label>
+              <input
+                v-model="modalForm.category"
+                type="text"
+                list="modal-categories"
+                placeholder="e.g. Frontend"
+                @blur="modalErrors.category = modalForm.category.trim() ? '' : 'Category is required.'"
+              />
+              <datalist id="modal-categories">
+                <option v-for="group in skillsStore.skillGroups" :key="group.category" :value="group.category" />
+              </datalist>
+              <span v-if="modalErrors.category" class="field-error">{{ modalErrors.category }}</span>
+            </div>
+
+            <div class="field-group" :class="{ error: modalErrors.name }">
+              <label>Skill Name <span class="required">*</span></label>
+              <input
+                v-model="modalForm.name"
+                type="text"
+                placeholder="e.g. Vue.js"
+                @blur="modalErrors.name = modalForm.name.trim() ? '' : 'Name is required.'"
+              />
+              <span v-if="modalErrors.name" class="field-error">{{ modalErrors.name }}</span>
+            </div>
+          </div>
+
+          <div class="modal-row">
+            <div class="field-group">
+              <label>Proficiency %</label>
+              <input v-model.number="modalForm.proficiency" type="number" min="0" max="100" step="1" placeholder="e.g. 85" />
+              <small class="hint muted">0–100, leave blank if unknown</small>
+            </div>
+
+            <div class="field-group">
+              <label>Project Filter Tag</label>
+              <input v-model="modalForm.tag" type="text" placeholder="e.g. VueJS (optional)" />
+              <small class="hint muted">Links chip to /projects?tag=value</small>
+            </div>
+
+            <div class="field-group">
+              <label>Sort Order</label>
+              <input v-model.number="modalForm.sortOrder" type="number" min="0" step="1" placeholder="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="outline-button" @click="closeSkillModal">Cancel</button>
+          <button type="button" class="primary-button" :disabled="modalBusy" @click="saveNewSkill">
+            <span v-if="modalBusy">Saving…</span>
+            <span v-else>Save & Add</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -523,6 +657,95 @@ function cancel() { router.push("/admin/cv"); }
 
 .muted { color: var(--text-light); }
 .error-msg { color: tomato; margin-top: 1rem; }
+
+/* Skill picker */
+.skill-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.skill-picker-row select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: var(--card-bg, #fff);
+  color: inherit;
+}
+
+.empty-skills-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.88rem;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 1rem;
+}
+
+.modal-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.modal-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.modal-card .field-group input {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  width: 100%;
+}
+
+.modal-card .field-group.error input { border-color: tomato; }
 
 .loading-state {
   display: flex;
