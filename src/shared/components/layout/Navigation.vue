@@ -140,6 +140,14 @@ const exitAdmin = async function () {
         </router-link
         >
 
+        <router-link
+            to="/cv"
+            class="nav-link"
+            :class="{ active: isActiveRoute('/cv') }"
+        >CV
+        </router-link
+        >
+
         <router-link to="/beyond-code" class="nav-link" :class="{active: isActiveRoute('/beyond-code')}">
           Beyond Code
         </router-link>
@@ -244,6 +252,13 @@ const exitAdmin = async function () {
               :class="{ active: isActiveRoute('/about') }"
               @click="closeMobileMenu"
           >About
+          </router-link>
+          <router-link
+              to="/cv"
+              class="mobile-nav-link"
+              :class="{ active: isActiveRoute('/cv') }"
+              @click="closeMobileMenu"
+          >CV
           </router-link>
           <router-link to="/beyond-code" class="mobile-nav-link" :class="{active: isActiveRoute('/beyond-code')}" @click="closeMobileMenu">
             Beyond Code

@@ -9,6 +9,7 @@ const routes = [
   { path: "/current-focus", name: "Current Focus", meta: { title: "Current Focus | Panayot Kindalov" }, component: () => import("@/features/current-focus/views/CurrentFocusView.vue") },
   { path: "/about", name: "About", meta: { title: "About | Panayot Kindalov" }, component: () => import("@/features/about/views/AboutView.vue") },
   { path: "/contact", name: "Contact", meta: { title: "Contact | Panayot Kindalov" }, component: () => import("@/features/contact/views/ContactView.vue") },
+  { path: "/cv", name: "CV", meta: { title: "CV | Panayot Kindalov" }, component: () => import("@/features/cv/views/CvView.vue") },
   { path: "/beyond-code", name: "Beyond Code", meta: { title: "Beyond Code | Panayot Kindalov" }, component: () => import("@/features/beyond-code/views/BeyondCodeView.vue") },
 
   { path: "/projects/:id", name: "project-details", meta: { title: "Project | Panayot Kindalov" }, component: () => import("@/features/projects/views/ProjectDetailView.vue") },
