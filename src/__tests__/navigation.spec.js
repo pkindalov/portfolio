@@ -27,6 +27,7 @@ const router = createRouter({
     { path: "/skills", component: { template: "<div />" } },
     { path: "/current-focus", component: { template: "<div />" } },
     { path: "/about", component: { template: "<div />" } },
+    { path: "/cv", component: { template: "<div />" } },
     { path: "/beyond-code", component: { template: "<div />" } },
     { path: "/contact", component: { template: "<div />" } },
     { path: "/admin/dashboard", component: { template: "<div />" } },
@@ -66,13 +67,14 @@ describe("Navigation — structure", () => {
     expect(logo.attributes("href")).toBe("/");
   });
 
-  it("renders all 6 public nav links", () => {
+  it("renders all 7 public nav links", () => {
     mountNav();
     const texts = wrapper.findAll("a.nav-link").map((a) => a.text().trim());
     expect(texts).toContain("Projects");
     expect(texts).toContain("Skills");
     expect(texts).toContain("Current Focus");
     expect(texts).toContain("About");
+    expect(texts).toContain("CV");
     expect(texts).toContain("Beyond Code");
     expect(texts).toContain("Contact");
   });

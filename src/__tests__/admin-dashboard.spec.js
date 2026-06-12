@@ -15,7 +15,7 @@ const mockLimit = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ data: null, error: null, count: 3 })
 );
 const mockEq = vi.hoisted(() => vi.fn().mockReturnValue({ limit: mockLimit }));
-const mockSelect = vi.hoisted(() => vi.fn().mockReturnValue({ eq: mockEq }));
+const mockSelect = vi.hoisted(() => vi.fn().mockReturnValue({ eq: mockEq, limit: mockLimit }));
 const mockFrom = vi.hoisted(() => vi.fn().mockReturnValue({ select: mockSelect }));
 
 vi.mock("@/supabase", () => ({
