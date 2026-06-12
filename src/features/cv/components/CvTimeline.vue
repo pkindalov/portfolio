@@ -88,7 +88,7 @@ onUnmounted(function() {
       <div class="section-label">
         <span
           class="section-label-dot"
-          :style="{ backgroundColor: typeConfig[section.type].color }"
+          :style="{ backgroundColor: typeConfig[section.type]?.color }"
         ></span>
         {{ section.label }}
       </div>
@@ -99,7 +99,7 @@ onUnmounted(function() {
         :ref="(el) => setEntryRef(el, entry.id)"
         class="timeline-entry"
         :class="{ active: activeId === entry.id }"
-        :style="{ '--entry-color': typeConfig[entry.type].color }"
+        :style="{ '--entry-color': typeConfig[entry.type]?.color }"
         role="button"
         :aria-pressed="activeId === entry.id"
         :aria-label="`${entry.title} at ${entry.organization}`"
