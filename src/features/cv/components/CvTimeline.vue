@@ -31,13 +31,19 @@ const selectEntry = function(id) {
   emit('update:activeId', id);
   const el = entryEls.value[id];
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    suppressScrollSpy = true;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(function() { suppressScrollSpy = false; }, 500);
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 };
 
 let lastScrollTime = 0;
+let suppressScrollSpy = false;
+let suppressTimer = null;
 
 const handleScroll = function() {
+  if (suppressScrollSpy) return;
   const now = Date.now();
   if (now - lastScrollTime < 80) return;
   lastScrollTime = now;
@@ -68,6 +74,7 @@ onMounted(function() {
 
 onUnmounted(function() {
   window.removeEventListener('scroll', handleScroll);
+  clearTimeout(suppressTimer);
 });
 </script>
 
