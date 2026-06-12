@@ -56,6 +56,14 @@ defineProps({
   border: 1px solid var(--border-color);
 }
 
+@media (max-width: 767px) {
+  .detail-card {
+    padding: 1.25rem;
+    max-height: 44vh;
+    overflow-y: auto;
+  }
+}
+
 /* Header */
 .detail-header {
   margin-bottom: 1.5rem;

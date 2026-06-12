@@ -158,6 +158,16 @@ const activeEntry = computed(function() {
   gap: 2rem;
 }
 
+/* Mobile: detail card floats at top, timeline scrolls below */
+@media (max-width: 767px) {
+  .cv-detail-col {
+    order: -1;
+    position: sticky;
+    top: 5rem;
+    z-index: 10;
+  }
+}
+
 @media (min-width: 768px) {
   .cv-layout {
     grid-template-columns: 21rem 1fr;

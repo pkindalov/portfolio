@@ -52,7 +52,6 @@ export const cvEntries = [
     period: 'May 2016 – Sep 2018',
     summary: 'Software engineering degree covering algorithms, data structures, and web development.',
     highlights: [
-      'Comprehensive software engineering curriculum covering algorithms and data structures.',
       'Practical focus on web development, databases, and software architecture.',
       'Built multiple full-stack projects throughout the program.',
     ],
