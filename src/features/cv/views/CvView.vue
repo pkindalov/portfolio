@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import CvTimeline from '../components/CvTimeline.vue';
 import CvDetailPanel from '../components/CvDetailPanel.vue';
 import { cvEntries, skillGroups } from '../data/cvData.js';
@@ -39,11 +40,12 @@ const activeEntry = computed(function() {
           >
             <span class="skill-group-label">{{ group.category }}</span>
             <div class="skill-chips">
-              <span
+              <RouterLink
                 v-for="skill in group.items"
                 :key="skill"
+                :to="{ name: 'Projects', query: { page: 1, tag: skill } }"
                 class="skill-chip"
-              >{{ skill }}</span>
+              >{{ skill }}</RouterLink>
             </div>
           </div>
         </div>
@@ -143,6 +145,7 @@ const activeEntry = computed(function() {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--text-dark);
+  text-decoration: none;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
 
