@@ -4,6 +4,9 @@ import { useToast } from "vue-toastification";
 import { sanitizeFileName, extractStoragePath, hasMinLength } from "@/shared/utils/common.js";
 
 const BUCKET = "cv-certificates";
+const TYPE_ORDER = { experience: 0, education: 1, certification: 2 };
+const sortByType = (entries) =>
+  [...entries].sort((a, b) => (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99));
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "application/pdf"];
 
@@ -148,7 +151,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: true });
         if (error) throw error;
-        this.entries = Array.isArray(data) ? data : [];
+        this.entries = Array.isArray(data) ? sortByType(data) : [];
       } catch (err) {
         this.loadingError = err?.message ?? "Failed to load CV entries";
         this.entries = [];
@@ -173,7 +176,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
           .range(from, from + itemsPerPage - 1);
         if (error) throw error;
         this.totalItems = typeof count === "number" ? count : 0;
-        this.entries = Array.isArray(data) ? data : [];
+        this.entries = Array.isArray(data) ? sortByType(data) : [];
       } catch (err) {
         this.loadingError = err?.message ?? "Failed to load CV entries";
         this.entries = [];
