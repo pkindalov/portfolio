@@ -179,23 +179,28 @@ const exitAdmin = async function () {
             <router-link
                 to="/admin/dashboard"
                 class="dropdown-item dropdown-menu__btn-link--default"
-                @click="
-                closeMobileMenu();
-                closeAdminDropdown();
-              "
-            >Dashboard
-            </router-link
-            >
+                @click="closeMobileMenu(); closeAdminDropdown();"
+            >Dashboard</router-link>
             <router-link
                 to="/admin/create-category"
                 class="dropdown-item dropdown-menu__btn-link--default"
-                @click="
-                closeMobileMenu();
-                closeAdminDropdown();
-              "
-            >Project Categories
-            </router-link
-            >
+                @click="closeMobileMenu(); closeAdminDropdown();"
+            >Project Categories</router-link>
+            <router-link
+                to="/admin/projects"
+                class="dropdown-item dropdown-menu__btn-link--default"
+                @click="closeMobileMenu(); closeAdminDropdown();"
+            >Projects</router-link>
+            <router-link
+                to="/admin/current-focus"
+                class="dropdown-item dropdown-menu__btn-link--default"
+                @click="closeMobileMenu(); closeAdminDropdown();"
+            >Focus</router-link>
+            <router-link
+                to="/admin/cv"
+                class="dropdown-item dropdown-menu__btn-link--default"
+                @click="closeMobileMenu(); closeAdminDropdown();"
+            >CV</router-link>
             <button
                 class="dropdown-item dropdown-menu__btn-link--admin"
                 @click="exitAdmin"
@@ -287,19 +292,33 @@ const exitAdmin = async function () {
             <router-link
                 to="/admin/dashboard"
                 class="mobile-nav-sublink"
-                :class="{ active: isActiveRoute('/admin*') }"
+                :class="{ active: isActiveRoute('/admin/dashboard') }"
                 @click="closeMobileMenu"
-            >Admin Dashboard
-            </router-link
-            >
+            >Dashboard</router-link>
             <router-link
                 to="/admin/create-category"
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/create-category') }"
                 @click="closeMobileMenu"
-            >Project Categories
-            </router-link
-            >
+            >Project Categories</router-link>
+            <router-link
+                to="/admin/projects"
+                class="mobile-nav-sublink"
+                :class="{ active: isActiveRoute('/admin/projects') }"
+                @click="closeMobileMenu"
+            >Projects</router-link>
+            <router-link
+                to="/admin/current-focus"
+                class="mobile-nav-sublink"
+                :class="{ active: isActiveRoute('/admin/current-focus*') }"
+                @click="closeMobileMenu"
+            >Focus</router-link>
+            <router-link
+                to="/admin/cv"
+                class="mobile-nav-sublink"
+                :class="{ active: isActiveRoute('/admin/cv*') }"
+                @click="closeMobileMenu"
+            >CV</router-link>
             <button class="mobile-nav-sublink mobile-exit-btn" @click="exitAdmin">
               Exit Admin
             </button>
