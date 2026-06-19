@@ -1,55 +1,19 @@
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
+import { sanitizeFileName, extractStoragePath, hasMinLength } from "@/shared/utils/common.js";
 
 const BUCKET = "focus-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
-function sanitizeFileName(originalName) {
-  if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const extMatch = originalName.match(/(\.[^.]*)$/);
-  const ext = extMatch ? extMatch[0].toLowerCase() : "";
-  const base = originalName.replace(/(\.[^.]*)$/, "");
-  const cleaned = base
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^A-Za-z0-9-_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .toLowerCase() || "file";
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `${Date.now()}_${rand}_${cleaned}${ext}`;
-}
-
-function extractStoragePath(publicUrl) {
-  if (!publicUrl) return null;
-  try {
-    const u = new URL(publicUrl);
-    const parts = u.pathname.split("/").filter(Boolean);
-    const pubIdx = parts.indexOf("public");
-    if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
-      return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
-    }
-    const bucketIdx = parts.indexOf(BUCKET);
-    if (bucketIdx !== -1) {
-      return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function validateImageFile(file) {
+const validateImageFile = function(file) {
   if (!file) return { ok: true, message: "" };
   if (!ACCEPTED_TYPES.includes(file.type)) return { ok: false, message: "Image must be PNG/JPEG/WEBP." };
   if (file.size > MAX_FILE_SIZE) return { ok: false, message: "Image must be smaller than 5MB." };
   return { ok: true, message: "" };
-}
+};
 
-const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
-const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const stripHtmlTags = (s) => (typeof s === "string" ? s.replace(/<[^>]*>/g, "") : "").trim();
 
 export const useCurrentFocusStore = defineStore("currentFocus", {
@@ -151,7 +115,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
 
     async _deleteImageByUrl(url) {
       if (!url) return;
-      const path = extractStoragePath(url);
+      const path = extractStoragePath(url, BUCKET);
       if (!path) return;
       const normalized = path.startsWith("/") ? path.slice(1) : path;
       try {

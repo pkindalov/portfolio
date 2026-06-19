@@ -59,13 +59,7 @@ async function saveNewSkill() {
   if (modalErrors.value.category || modalErrors.value.name) return;
 
   modalBusy.value = true;
-  skillsStore.category = modalForm.value.category.trim();
-  skillsStore.name = modalForm.value.name.trim();
-  skillsStore.tag = modalForm.value.tag.trim();
-  skillsStore.sortOrder = Number(modalForm.value.sortOrder) || 0;
-  skillsStore.proficiency = modalForm.value.proficiency != null ? Number(modalForm.value.proficiency) : null;
-
-  const result = await skillsStore.createSkill();
+  const result = await skillsStore.createSkillDirect(modalForm.value);
   modalBusy.value = false;
 
   if (result.ok) {

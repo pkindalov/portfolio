@@ -4,6 +4,7 @@ import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 import projects from "@/features/projects/data/projectData.js";
+import { hasMinLength } from "@/shared/utils/common.js";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -54,8 +55,6 @@ function sanitizeFileName(originalName) {
     return `${Date.now()}_${rand}_${cleaned}${ext}`;
 }
 
-const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
-const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
 const selectWithCategory =

@@ -1,8 +1,7 @@
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
-
-const hasMinLength = (v, n) => typeof v === "string" && v.trim().length >= n;
+import { hasMinLength } from "@/shared/utils/common.js";
 
 export const useCvSkillsStore = defineStore("cvSkills", {
   state: () => ({
@@ -121,6 +120,34 @@ export const useCvSkillsStore = defineStore("cvSkills", {
         this.skills.push(data);
         toast.success("Skill added");
         this.resetForm();
+        return { ok: true, data };
+      } catch (err) {
+        toast.error("Failed to add skill: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.isBusy = false;
+      }
+    },
+
+    /* ---------- create without touching shared form state ---------- */
+    async createSkillDirect(payload) {
+      const toast = useToast();
+      this.isBusy = true;
+      try {
+        const { data, error } = await supabase
+          .from("cv_skills")
+          .insert({
+            category: payload.category.trim(),
+            name: payload.name.trim(),
+            tag: payload.tag?.trim() || null,
+            sort_order: Number(payload.sortOrder) || 0,
+            proficiency: payload.proficiency != null ? Number(payload.proficiency) : null,
+          })
+          .select("id, category, name, tag, sort_order, proficiency")
+          .single();
+        if (error) throw error;
+        this.skills.push(data);
+        toast.success("Skill added");
         return { ok: true, data };
       } catch (err) {
         toast.error("Failed to add skill: " + (err?.message ?? ""));

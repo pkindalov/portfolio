@@ -78,12 +78,15 @@ async function fetchCvCount() {
   }
 }
 
+let visibilityDebounceTimer = null;
 function handleVisibility() {
-  if (document.visibilityState === "visible") {
+  if (document.visibilityState !== "visible") return;
+  clearTimeout(visibilityDebounceTimer);
+  visibilityDebounceTimer = setTimeout(() => {
     fetchProjectsCount();
     fetchFocusCount();
     fetchCvCount();
-  }
+  }, 300);
 }
 
 let unregisterAfterEach;
@@ -106,6 +109,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   unregisterAfterEach?.();
+  clearTimeout(visibilityDebounceTimer);
   document.removeEventListener("visibilitychange", handleVisibility);
 });
 

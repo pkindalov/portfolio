@@ -1,45 +1,11 @@
 import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
+import { sanitizeFileName, extractStoragePath, hasMinLength } from "@/shared/utils/common.js";
 
 const BUCKET = "cv-certificates";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "application/pdf"];
-
-const sanitizeFileName = function(originalName) {
-  if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const extMatch = originalName.match(/(\.[^.]*)$/);
-  const ext = extMatch ? extMatch[0].toLowerCase() : "";
-  const base = originalName.replace(/(\.[^.]*)$/, "");
-  const cleaned = base
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^A-Za-z0-9-_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .toLowerCase() || "file";
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `${Date.now()}_${rand}_${cleaned}${ext}`;
-};
-
-const extractStoragePath = function(publicUrl) {
-  if (!publicUrl) return null;
-  try {
-    const u = new URL(publicUrl);
-    const parts = u.pathname.split("/").filter(Boolean);
-    const pubIdx = parts.indexOf("public");
-    if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
-      return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
-    }
-    const bucketIdx = parts.indexOf(BUCKET);
-    if (bucketIdx !== -1) {
-      return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
-    }
-    return null;
-  } catch {
-    return null;
-  }
-};
 
 const validateCertFile = function(file) {
   if (!file) return { ok: true, message: "" };
@@ -47,9 +13,6 @@ const validateCertFile = function(file) {
   if (file.size > MAX_FILE_SIZE) return { ok: false, message: "File must be smaller than 5MB." };
   return { ok: true, message: "" };
 };
-
-const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
-const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 
 const emptyForm = function() {
   return {
@@ -153,7 +116,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
 
     async _deleteCertByUrl(url) {
       if (!url) return;
-      const path = extractStoragePath(url);
+      const path = extractStoragePath(url, BUCKET);
       if (!path) return;
       const normalized = path.startsWith("/") ? path.slice(1) : path;
       try { await supabase.storage.from(BUCKET).remove([normalized]); } catch { /* best-effort */ }
@@ -200,27 +163,16 @@ export const useCvEntriesStore = defineStore("cvEntries", {
       this.loadingError = null;
       page = Math.max(1, Number(page) || 1);
       itemsPerPage = Math.max(1, Number(itemsPerPage) || 20);
+      const from = (page - 1) * itemsPerPage;
       try {
-        const { count, error: countErr } = await supabase
+        const { data, count, error } = await supabase
           .from("cv_entries")
-          .select("id", { count: "exact", head: true });
-        if (countErr) throw countErr;
-
-        this.totalItems = typeof count === "number" ? count : 0;
-        if (this.totalItems === 0) { this.entries = []; return; }
-
-        const maxPage = Math.max(1, Math.ceil(this.totalItems / itemsPerPage));
-        const safePage = Math.min(Math.max(1, page), maxPage);
-        const from = (safePage - 1) * itemsPerPage;
-        const to = from + itemsPerPage - 1;
-
-        const { data, error } = await supabase
-          .from("cv_entries")
-          .select("id, type, title, organization, location, period, sort_order, certificate_url")
+          .select("id, type, title, organization, location, period, sort_order, certificate_url", { count: "exact" })
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: true })
-          .range(from, to);
+          .range(from, from + itemsPerPage - 1);
         if (error) throw error;
+        this.totalItems = typeof count === "number" ? count : 0;
         this.entries = Array.isArray(data) ? data : [];
       } catch (err) {
         this.loadingError = err?.message ?? "Failed to load CV entries";
