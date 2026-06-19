@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
@@ -17,6 +17,45 @@ async function handleSave() {
 }
 
 function cancelEdit() { store.resetForm(); }
+
+/* ---------- category rename ---------- */
+const renamingCategory = ref(null);
+const renameValue = ref("");
+
+function startRename(name) {
+  confirmDeleteFor.value = null;
+  renamingCategory.value = name;
+  renameValue.value = name;
+}
+
+function cancelRename() {
+  renamingCategory.value = null;
+  renameValue.value = "";
+}
+
+async function saveRename(oldName) {
+  if (!renameValue.value.trim() || renameValue.value.trim() === oldName) {
+    cancelRename();
+    return;
+  }
+  const result = await store.renameCategory(oldName, renameValue.value);
+  if (result.ok) cancelRename();
+}
+
+/* ---------- category delete ---------- */
+const confirmDeleteFor = ref(null);
+
+function askDelete(name) {
+  renamingCategory.value = null;
+  confirmDeleteFor.value = name;
+}
+
+function cancelDelete() { confirmDeleteFor.value = null; }
+
+async function executeDelete(name) {
+  const result = await store.deleteCategory(name);
+  if (result.ok) confirmDeleteFor.value = null;
+}
 </script>
 
 <template>
@@ -109,7 +148,53 @@ function cancelEdit() { store.resetForm(); }
           :key="group.category"
           class="skill-group-block"
         >
-          <h4 class="group-label">{{ group.category }}</h4>
+          <!-- Rename mode -->
+          <div v-if="renamingCategory === group.category" class="group-header-row">
+            <input
+              v-model="renameValue"
+              class="rename-input"
+              @keydown.enter="saveRename(group.category)"
+              @keydown.escape="cancelRename"
+            />
+            <div class="group-actions">
+              <button
+                class="outline-button xs"
+                :disabled="store.renamingCategory || !renameValue.trim()"
+                @click="saveRename(group.category)"
+              >
+                <span v-if="store.renamingCategory">…</span>
+                <span v-else>Save</span>
+              </button>
+              <button class="outline-button xs" @click="cancelRename">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Delete confirmation mode -->
+          <div v-else-if="confirmDeleteFor === group.category" class="group-header-row">
+            <span class="group-label confirm-text">
+              Delete all {{ group.items.length }} skill(s) in "{{ group.category }}"?
+            </span>
+            <div class="group-actions">
+              <button
+                class="outline-button xs danger"
+                :disabled="store.deletingCategory"
+                @click="executeDelete(group.category)"
+              >
+                <span v-if="store.deletingCategory">…</span>
+                <span v-else>Yes, delete</span>
+              </button>
+              <button class="outline-button xs" @click="cancelDelete">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Normal mode -->
+          <div v-else class="group-header-row">
+            <h4 class="group-label">{{ group.category }}</h4>
+            <div class="group-actions">
+              <button class="outline-button xs" @click="startRename(group.category)">Rename</button>
+              <button class="outline-button xs danger" @click="askDelete(group.category)">Delete all</button>
+            </div>
+          </div>
           <div class="skills-grid">
             <div
               v-for="skill in group.items"
@@ -260,13 +345,48 @@ function cancelEdit() { store.resetForm(); }
   padding: 0.875rem 1rem;
 }
 
+.group-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .group-label {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-light);
+}
+
+.confirm-text {
+  font-size: 0.82rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.group-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.rename-input {
+  flex: 1;
+  min-width: 8rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--primary-color);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .skills-grid {

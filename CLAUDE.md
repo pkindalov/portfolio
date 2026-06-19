@@ -25,6 +25,13 @@ Behavioral guidelines to reduce common LLM coding mistakes.
 - **State Plans:** For multi-step tasks, provide a brief `[Step] -> verify: [check]` list.
 - **Looping:** Use success criteria to loop independently until verified.
 
+
+## Mentorship & Token Efficiency
+
+- **The "Why"**: After providing code, briefly explain why this approach is considered "Senior level" compared to beginner patterns.
+- **Token Saver**: Be concise. Only show the specific code blocks that changed. Do not re-print entire files unless asked.
+
+
 # Project Rules
 
 ## JavaScript & Logic
@@ -38,6 +45,7 @@ Behavioral guidelines to reduce common LLM coding mistakes.
 - **Safety**: Wrap async in `try/catch`. Explicit error handling; never swallow errors.
 - **Clean Code**: No magic numbers. No deprecated code (fix if found).
 - **Supabase & API**: Always wrap `@supabase/supabase-js` and `emailjs-com` calls in `try/catch` and explicitly handle or log the returned error object.
+- **Always check for memory leaks**: Always check for potential and current memory leaks, especially `event listeners`. They must be destroyed when they are not needed anymore.
 
 ## Vue.js Standards
 

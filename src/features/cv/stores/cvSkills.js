@@ -11,6 +11,8 @@ export const useCvSkillsStore = defineStore("cvSkills", {
     isBusy: false,
     loadingError: null,
     deletingId: null,
+    renamingCategory: false,
+    deletingCategory: false,
     // form state (for inline add/edit)
     editingId: null,
     category: "",
@@ -163,7 +165,53 @@ export const useCvSkillsStore = defineStore("cvSkills", {
       }
     },
 
-    /* ---------- delete ---------- */
+    /* ---------- rename category ---------- */
+    async renameCategory(oldName, newName) {
+      const toast = useToast();
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return { ok: false };
+      this.renamingCategory = true;
+      try {
+        const { error } = await supabase
+          .from("cv_skills")
+          .update({ category: trimmed })
+          .eq("category", oldName);
+        if (error) throw error;
+        this.skills = this.skills.map((s) =>
+          s.category === oldName ? { ...s, category: trimmed } : s
+        );
+        toast.success(`Category renamed to "${trimmed}"`);
+        return { ok: true };
+      } catch (err) {
+        toast.error("Failed to rename category: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.renamingCategory = false;
+      }
+    },
+
+    /* ---------- delete category ---------- */
+    async deleteCategory(name) {
+      const toast = useToast();
+      this.deletingCategory = true;
+      try {
+        const { error } = await supabase
+          .from("cv_skills")
+          .delete()
+          .eq("category", name);
+        if (error) throw error;
+        this.skills = this.skills.filter((s) => s.category !== name);
+        toast.success(`Category "${name}" and all its skills deleted`);
+        return { ok: true };
+      } catch (err) {
+        toast.error("Failed to delete category: " + (err?.message ?? ""));
+        return { ok: false };
+      } finally {
+        this.deletingCategory = false;
+      }
+    },
+
+    /* ---------- delete skill ---------- */
     async deleteSkill(id) {
       const toast = useToast();
       this.deletingId = id;
