@@ -15,6 +15,20 @@ const router = useRouter();
 const store = useCvEntriesStore();
 const skillsStore = useCvSkillsStore();
 
+/* ---------- stable-key list items ---------- */
+let _kSeed = 0;
+const nextKey = () => ++_kSeed;
+
+const highlightItems = ref([]);  // { value: string, _k: number }[]
+const projectItems = ref([]);    // { name: string, description: string, _k: number }[]
+const tagItems = ref([]);        // { name: string, tag: string, _k: number }[]
+
+const syncToStore = function () {
+  store.highlights = highlightItems.value.map((h) => h.value);
+  store.projects = projectItems.value.map(({ _k: _, ...rest }) => rest);
+  store.tags = tagItems.value.map(({ _k: _, ...rest }) => rest);
+};
+
 /* ---------- skill picker ---------- */
 const selectedSkillId = ref("");
 const showSkillModal = ref(false);
@@ -34,8 +48,8 @@ function closeSkillModal() { showSkillModal.value = false; }
 function addSkillFromLibrary() {
   const skill = skillsStore.skills.find((s) => s.id === selectedSkillId.value);
   if (!skill) return;
-  const alreadyAdded = store.tags.some((t) => t.name === skill.name);
-  if (!alreadyAdded) store.tags.push({ name: skill.name, tag: skill.tag ?? "" });
+  const alreadyAdded = tagItems.value.some((t) => t.name === skill.name);
+  if (!alreadyAdded) tagItems.value.push({ name: skill.name, tag: skill.tag ?? "", _k: nextKey() });
   selectedSkillId.value = "";
 }
 
@@ -55,7 +69,7 @@ async function saveNewSkill() {
   modalBusy.value = false;
 
   if (result.ok) {
-    store.tags.push({ name: result.data.name, tag: result.data.tag ?? "" });
+    tagItems.value.push({ name: result.data.name, tag: result.data.tag ?? "", _k: nextKey() });
     closeSkillModal();
   }
 }
@@ -79,29 +93,35 @@ onMounted(async () => {
     store.location = entry.location ?? "";
     store.period = entry.period;
     store.summary = entry.summary ?? "";
-    store.highlights = Array.isArray(entry.highlights) ? [...entry.highlights] : [];
-    store.projects = Array.isArray(entry.projects) ? entry.projects.map((p) => ({ ...p })) : [];
-    store.tags = Array.isArray(entry.tags) ? entry.tags.map((t) => ({ ...t })) : [];
     store.certificateUrl = entry.certificate_url ?? "";
     store.sortOrder = entry.sort_order ?? 0;
     existingCertUrl.value = entry.certificate_url ?? null;
     originalCertUrl.value = entry.certificate_url ?? null;
+    highlightItems.value = Array.isArray(entry.highlights)
+      ? entry.highlights.map((v) => ({ value: v, _k: nextKey() }))
+      : [];
+    projectItems.value = Array.isArray(entry.projects)
+      ? entry.projects.map((p) => ({ ...p, _k: nextKey() }))
+      : [];
+    tagItems.value = Array.isArray(entry.tags)
+      ? entry.tags.map((t) => ({ ...t, _k: nextKey() }))
+      : [];
   }
 });
 
 onUnmounted(() => store.resetForm());
 
 /* ---------- highlights ---------- */
-function addHighlight() { store.highlights.push(""); }
-function removeHighlight(index) { store.highlights.splice(index, 1); }
+function addHighlight() { highlightItems.value.push({ value: "", _k: nextKey() }); }
+function removeHighlight(index) { highlightItems.value.splice(index, 1); }
 
 /* ---------- projects ---------- */
-function addProject() { store.projects.push({ name: "", description: "" }); }
-function removeProject(index) { store.projects.splice(index, 1); }
+function addProject() { projectItems.value.push({ name: "", description: "", _k: nextKey() }); }
+function removeProject(index) { projectItems.value.splice(index, 1); }
 
 /* ---------- tags ---------- */
-function addTag() { store.tags.push({ name: "", tag: "" }); }
-function removeTag(index) { store.tags.splice(index, 1); }
+function addTag() { tagItems.value.push({ name: "", tag: "", _k: nextKey() }); }
+function removeTag(index) { tagItems.value.splice(index, 1); }
 
 /* ---------- certificate file ---------- */
 async function handleCertFileChange(event) {
@@ -118,6 +138,7 @@ function removeExistingCert() {
 /* ---------- submit ---------- */
 async function handleSubmit() {
   if (store.isBusy) return;
+  syncToStore();
   let result;
   if (isEditMode) {
     const certUrl = store.certFile ? null : (store.certificateUrl.trim() || existingCertUrl.value);
@@ -220,12 +241,12 @@ function cancel() { router.push("/admin/cv"); }
           <label>Highlights</label>
           <div class="dynamic-list">
             <div
-              v-for="(_, index) in store.highlights"
-              :key="index"
+              v-for="(item, index) in highlightItems"
+              :key="item._k"
               class="dynamic-row"
             >
               <input
-                v-model="store.highlights[index]"
+                v-model="item.value"
                 type="text"
                 :placeholder="`Highlight ${index + 1}`"
                 class="flex-input"
@@ -241,13 +262,13 @@ function cancel() { router.push("/admin/cv"); }
           <label>Key Projects</label>
           <div class="dynamic-list">
             <div
-              v-for="(project, index) in store.projects"
-              :key="index"
+              v-for="(project, index) in projectItems"
+              :key="project._k"
               class="project-row"
             >
               <div class="project-fields">
-                <input v-model="store.projects[index].name" type="text" placeholder="Project name" />
-                <textarea v-model="store.projects[index].description" rows="2" placeholder="Short description…" />
+                <input v-model="project.name" type="text" placeholder="Project name" />
+                <textarea v-model="project.description" rows="2" placeholder="Short description…" />
               </div>
               <button type="button" class="remove-btn" @click="removeProject(index)" aria-label="Remove project">✕</button>
             </div>
@@ -281,12 +302,12 @@ function cancel() { router.push("/admin/cv"); }
           <!-- Current tags list -->
           <div class="dynamic-list">
             <div
-              v-for="(_, index) in store.tags"
-              :key="index"
+              v-for="(item, index) in tagItems"
+              :key="item._k"
               class="dynamic-row tag-row"
             >
-              <input v-model="store.tags[index].name" type="text" placeholder="Label (e.g. Vue.js)" class="flex-input" />
-              <input v-model="store.tags[index].tag" type="text" placeholder="Filter tag (optional)" class="flex-input tag-filter" />
+              <input v-model="item.name" type="text" placeholder="Label (e.g. Vue.js)" class="flex-input" />
+              <input v-model="item.tag" type="text" placeholder="Filter tag (optional)" class="flex-input tag-filter" />
               <button type="button" class="remove-btn" @click="removeTag(index)" aria-label="Remove tag">✕</button>
             </div>
             <button type="button" class="add-btn outline-button sm" @click="addTag">+ Add custom tag</button>
