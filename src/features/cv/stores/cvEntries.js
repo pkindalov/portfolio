@@ -181,7 +181,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
       try {
         const { data, error } = await supabase
           .from("cv_entries")
-          .select("*")
+          .select("id, type, title, organization, location, period, summary, highlights, projects, tags, certificate_url, sort_order")
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: true });
         if (error) throw error;
@@ -216,7 +216,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
 
         const { data, error } = await supabase
           .from("cv_entries")
-          .select("*")
+          .select("id, type, title, organization, location, period, sort_order, certificate_url")
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: true })
           .range(from, to);
@@ -237,7 +237,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
       try {
         const { data, error } = await supabase
           .from("cv_entries")
-          .select("*")
+          .select("id, type, title, organization, location, period, summary, highlights, projects, tags, certificate_url, sort_order")
           .eq("id", id)
           .single();
         if (error) throw error;

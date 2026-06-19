@@ -84,7 +84,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
       try {
         const { data, error } = await supabase
           .from("cv_skills")
-          .select("*")
+          .select("id, category, name, tag, sort_order, proficiency")
           .order("sort_order", { ascending: true })
           .order("name", { ascending: true });
         if (error) throw error;

@@ -4,7 +4,6 @@ import { useRouter } from "vue-router";
 import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 
 const TYPE_LABELS = { experience: "Experience", education: "Education", certification: "Certification" };
-const TYPE_COLORS = { experience: "#0ea5e9", education: "#8b5cf6", certification: "#f59e0b" };
 
 const router = useRouter();
 const store = useCvEntriesStore();
@@ -82,7 +81,7 @@ async function confirmDelete() {
           <div class="entry-left">
             <span
               class="type-badge"
-              :style="{ backgroundColor: `${TYPE_COLORS[entry.type]}18`, color: TYPE_COLORS[entry.type] }"
+              :class="`badge--${entry.type}`"
             >{{ TYPE_LABELS[entry.type] ?? entry.type }}</span>
             <div class="entry-info">
               <strong class="entry-title">{{ entry.title }}</strong>
@@ -250,6 +249,10 @@ async function confirmDelete() {
   font-size: 0.82rem;
   min-height: 1.875rem;
 }
+
+.badge--experience { background-color: rgba(14, 165, 233, 0.09); color: #0ea5e9; }
+.badge--education { background-color: rgba(139, 92, 246, 0.09); color: #8b5cf6; }
+.badge--certification { background-color: rgba(245, 158, 11, 0.09); color: #f59e0b; }
 
 .outline-button.danger {
   border-color: #f87171;
