@@ -70,8 +70,7 @@ async function fetchCvCount() {
   try {
     const { count, error } = await supabase
       .from("cv_entries")
-      .select("id", { count: "exact" })
-      .limit(0);
+      .select("id", { count: "exact", head: true });
     if (error) throw error;
     cvCount.value = typeof count === "number" ? count : 0;
   } catch (err) {

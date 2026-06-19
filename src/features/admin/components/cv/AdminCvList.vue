@@ -46,8 +46,8 @@ async function confirmDelete() {
   if (!entryToDelete.value) return;
   showDeleteModal.value = false;
   const res = await store.deleteEntry(entryToDelete.value);
-  entryToDelete.value = null;
   if (res.ok) {
+    entryToDelete.value = null;
     const lastPage = Math.max(1, Math.ceil(store.totalItems / itemsPerPage.value));
     if (currentPage.value > lastPage) {
       currentPage.value = lastPage;

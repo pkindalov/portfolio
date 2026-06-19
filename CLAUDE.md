@@ -45,6 +45,7 @@ Behavioral guidelines to reduce common LLM coding mistakes.
 - **Safety**: Wrap async in `try/catch`. Explicit error handling; never swallow errors.
 - **Clean Code**: No magic numbers. No deprecated code (fix if found).
 - **Supabase & API**: Always wrap `@supabase/supabase-js` and `emailjs-com` calls in `try/catch` and explicitly handle or log the returned error object.
+- **Supabase selects**: Never use `select("*")`. Always name the specific columns needed (e.g., `select("id, title")`). For count-only queries use `select("id", { count: "exact", head: true })`.
 - **Always check for memory leaks**: Always check for potential and current memory leaks, especially `event listeners`. They must be destroyed when they are not needed anymore.
 
 ## Vue.js Standards
