@@ -59,12 +59,14 @@ async function saveNewSkill() {
   if (modalErrors.value.category || modalErrors.value.name) return;
 
   modalBusy.value = true;
-  const result = await skillsStore.createSkillDirect(modalForm.value);
-  modalBusy.value = false;
-
-  if (result.ok) {
-    tagItems.value.push({ name: result.data.name, tag: result.data.tag ?? "", _k: nextKey() });
-    closeSkillModal();
+  try {
+    const result = await skillsStore.createSkillDirect(modalForm.value);
+    if (result.ok) {
+      tagItems.value.push({ name: result.data.name, tag: result.data.tag ?? "", _k: nextKey() });
+      closeSkillModal();
+    }
+  } finally {
+    modalBusy.value = false;
   }
 }
 

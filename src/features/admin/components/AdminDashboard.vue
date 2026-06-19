@@ -115,7 +115,8 @@ onUnmounted(() => {
 
 watch(
     () => [auth.initialized, auth.user?.id, auth.isAdmin],
-    () => {
+    ([initialized]) => {
+      if (!initialized) return;
       fetchProjectsCount();
       fetchFocusCount();
       fetchCvCount();

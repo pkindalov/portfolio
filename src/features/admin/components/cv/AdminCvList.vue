@@ -129,8 +129,8 @@ async function confirmDelete() {
           <template v-if="entryToDelete?.certificate_url"> This will also remove the uploaded certificate.</template>
         </p>
         <div class="modal-actions">
-          <button class="outline-button" @click="cancelDelete">Cancel</button>
-          <button class="primary-button" @click="confirmDelete">Yes, delete</button>
+          <button class="outline-button" :disabled="store.deletingId !== null" @click="cancelDelete">Cancel</button>
+          <button class="primary-button" :disabled="store.deletingId !== null" @click="confirmDelete">Yes, delete</button>
         </div>
       </div>
     </div>

@@ -43,7 +43,7 @@ Behavioral guidelines to reduce common LLM coding mistakes.
 - **Functional Patterns**: Prefer `map/filter/reduce` and pure functions. Avoid mutation.
 - **Naming**: Descriptive names only (e.g., `userLoyaltyDiscount`). No single letters except loop counters.
 - **Safety**: Wrap async in `try/catch`. Explicit error handling; never swallow errors.
-- **Clean Code**: No magic numbers. No deprecated code (fix if found).
+- **Clean Code**: No magic numbers. No deprecated code (fix if found). No double-negation (`!!x`) — use an explicit check instead (e.g., `x !== null`, `x != null`, or `Boolean(x)` when a boolean is truly needed).
 - **Supabase & API**: Always wrap `@supabase/supabase-js` and `emailjs-com` calls in `try/catch` and explicitly handle or log the returned error object.
 - **Supabase selects**: Never use `select("*")`. Always name the specific columns needed (e.g., `select("id, title")`). For count-only queries use `select("id", { count: "exact", head: true })`.
 - **Always check for memory leaks**: Always check for potential and current memory leaks, especially `event listeners`. They must be destroyed when they are not needed anymore.

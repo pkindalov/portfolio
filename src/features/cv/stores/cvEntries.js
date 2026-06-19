@@ -262,7 +262,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
 
         if (this.certFile && originalCertUrl) {
           await this._deleteCertByUrl(originalCertUrl);
-        } else if (!this.certFile && intendedCertUrl === null && originalCertUrl) {
+        } else if (!this.certFile && originalCertUrl && intendedCertUrl !== originalCertUrl) {
           await this._deleteCertByUrl(originalCertUrl);
         }
 
