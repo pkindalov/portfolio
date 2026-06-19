@@ -5,7 +5,6 @@ import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
 const router = useRouter();
 const store = useCvSkillsStore();
-const formCardRef = ref(null);
 
 onMounted(() => store.fetchSkills());
 
@@ -15,11 +14,6 @@ async function handleSave() {
     ? await store.updateSkill(store.editingId)
     : await store.createSkill();
   if (result.ok) store.resetForm();
-}
-
-function handleEditClick(skill) {
-  store.startEdit(skill);
-  formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function cancelEdit() { store.resetForm(); }
@@ -74,9 +68,9 @@ async function executeDelete(name) {
         </div>
       </div>
 
-      <!-- Add / Edit form -->
-      <div ref="formCardRef" class="skill-form-card">
-        <h4 class="form-title">{{ store.editingId ? "Edit Skill" : "Add Skill" }}</h4>
+      <!-- Add Skill form (hidden while a skill is being edited inline) -->
+      <div v-show="!store.editingId" class="skill-form-card">
+        <h4 class="form-title">Add Skill</h4>
         <form class="skill-form" @submit.prevent="handleSave" novalidate>
           <div class="form-row">
             <div class="field-group" :class="{ error: store.errors.category }">
@@ -130,14 +124,9 @@ async function executeDelete(name) {
           </div>
 
           <div class="form-actions">
-            <button v-if="store.editingId" type="button" class="outline-button" @click="cancelEdit">Cancel</button>
-            <button
-              type="submit"
-              class="primary-button"
-              :disabled="store.isBusy || !store.isFormValid"
-            >
+            <button type="submit" class="primary-button" :disabled="store.isBusy || !store.isFormValid">
               <span v-if="store.isBusy">Saving…</span>
-              <span v-else>{{ store.editingId ? "Update" : "Add Skill" }}</span>
+              <span v-else>Add Skill</span>
             </button>
           </div>
         </form>
@@ -208,27 +197,52 @@ async function executeDelete(name) {
               class="skill-row"
               :class="{ editing: store.editingId === skill.id }"
             >
-              <div class="skill-info">
-                <span class="skill-name">{{ skill.name }}</span>
-                <span v-if="skill.proficiency != null" class="skill-proficiency">{{ skill.proficiency }}%</span>
-                <span v-if="skill.tag" class="skill-tag muted">→ {{ skill.tag }}</span>
-                <span class="skill-order muted">order: {{ skill.sort_order }}</span>
-              </div>
-              <div class="skill-actions">
-                <button
-                  class="outline-button xs"
-                  :disabled="store.editingId === skill.id"
-                  @click="handleEditClick(skill)"
-                >Edit</button>
-                <button
-                  class="outline-button xs danger"
-                  :disabled="store.deletingId === skill.id"
-                  @click="store.deleteSkill(skill.id)"
-                >
-                  <span v-if="store.deletingId === skill.id">…</span>
-                  <span v-else>Delete</span>
-                </button>
-              </div>
+              <!-- Inline edit mode -->
+              <template v-if="store.editingId === skill.id">
+                <div class="inline-edit-grid">
+                  <input v-model="store.category" type="text" list="existing-categories" placeholder="Category" class="ie-input" />
+                  <input v-model="store.name" type="text" placeholder="Skill name" class="ie-input" />
+                  <input v-model.number="store.proficiency" type="number" min="0" max="100" step="1" placeholder="% (opt)" class="ie-input ie-input--sm" />
+                  <input v-model="store.tag" type="text" placeholder="Tag (opt)" class="ie-input" />
+                  <input v-model.number="store.sortOrder" type="number" min="0" step="1" placeholder="Order" class="ie-input ie-input--sm" />
+                </div>
+                <div class="skill-actions">
+                  <button
+                    class="outline-button xs"
+                    :disabled="store.isBusy || !store.isFormValid"
+                    @click="handleSave"
+                  >
+                    <span v-if="store.isBusy">…</span>
+                    <span v-else>Save</span>
+                  </button>
+                  <button class="outline-button xs" @click="cancelEdit">Cancel</button>
+                </div>
+              </template>
+
+              <!-- Normal view -->
+              <template v-else>
+                <div class="skill-info">
+                  <span class="skill-name">{{ skill.name }}</span>
+                  <span v-if="skill.proficiency != null" class="skill-proficiency">{{ skill.proficiency }}%</span>
+                  <span v-if="skill.tag" class="skill-tag muted">→ {{ skill.tag }}</span>
+                  <span class="skill-order muted">order: {{ skill.sort_order }}</span>
+                </div>
+                <div class="skill-actions">
+                  <button
+                    class="outline-button xs"
+                    :disabled="!!store.editingId"
+                    @click="store.startEdit(skill)"
+                  >Edit</button>
+                  <button
+                    class="outline-button xs danger"
+                    :disabled="store.deletingId === skill.id || !!store.editingId"
+                    @click="store.deleteSkill(skill.id)"
+                  >
+                    <span v-if="store.deletingId === skill.id">…</span>
+                    <span v-else>Delete</span>
+                  </button>
+                </div>
+              </template>
             </div>
           </div>
         </div>
@@ -427,6 +441,30 @@ async function executeDelete(name) {
   flex-wrap: wrap;
   flex: 1;
 }
+
+/* Inline edit grid */
+.inline-edit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.ie-input {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: var(--card-bg, #fff);
+  color: inherit;
+  min-width: 0;
+  flex: 1;
+}
+
+.ie-input--sm { flex: 0 0 5rem; }
+
+.ie-input:focus { outline: none; border-color: var(--primary-color); }
 
 .skill-name { font-size: 0.9rem; font-weight: 500; }
 .skill-proficiency { font-size: 0.78rem; font-weight: 600; color: var(--primary-color); }
