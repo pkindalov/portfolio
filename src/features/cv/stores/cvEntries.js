@@ -6,7 +6,7 @@ const BUCKET = "cv-certificates";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "application/pdf"];
 
-function sanitizeFileName(originalName) {
+const sanitizeFileName = function(originalName) {
   if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const extMatch = originalName.match(/(\.[^.]*)$/);
   const ext = extMatch ? extMatch[0].toLowerCase() : "";
@@ -20,9 +20,9 @@ function sanitizeFileName(originalName) {
     .toLowerCase() || "file";
   const rand = Math.random().toString(36).slice(2, 8);
   return `${Date.now()}_${rand}_${cleaned}${ext}`;
-}
+};
 
-function extractStoragePath(publicUrl) {
+const extractStoragePath = function(publicUrl) {
   if (!publicUrl) return null;
   try {
     const u = new URL(publicUrl);
@@ -39,19 +39,19 @@ function extractStoragePath(publicUrl) {
   } catch {
     return null;
   }
-}
+};
 
-function validateCertFile(file) {
+const validateCertFile = function(file) {
   if (!file) return { ok: true, message: "" };
   if (!ACCEPTED_TYPES.includes(file.type)) return { ok: false, message: "File must be PNG/JPEG/WEBP or PDF." };
   if (file.size > MAX_FILE_SIZE) return { ok: false, message: "File must be smaller than 5MB." };
   return { ok: true, message: "" };
-}
+};
 
 const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
 const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 
-function emptyForm() {
+const emptyForm = function() {
   return {
     type: "experience",
     title: "",
@@ -74,7 +74,7 @@ function emptyForm() {
       certFile: "",
     },
   };
-}
+};
 
 export const useCvEntriesStore = defineStore("cvEntries", {
   state: () => ({
@@ -268,7 +268,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
         const { data, error } = await supabase
           .from("cv_entries")
           .insert({ ...this._buildPayload(), certificate_url: certUrl })
-          .select()
+          .select("id, type, title, organization, location, period, summary, highlights, projects, tags, certificate_url, sort_order")
           .single();
         if (error) throw error;
         uploadedUrl = null;
@@ -303,7 +303,7 @@ export const useCvEntriesStore = defineStore("cvEntries", {
           .from("cv_entries")
           .update({ ...this._buildPayload(), certificate_url: certUrl, updated_at: new Date().toISOString() })
           .eq("id", id)
-          .select()
+          .select("id, type, title, organization, location, period, summary, highlights, projects, tags, certificate_url, sort_order")
           .single();
         if (error) throw error;
         newlyUploadedUrl = null;

@@ -115,7 +115,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
             sort_order: Number(this.sortOrder) || 0,
             proficiency: this.proficiency != null ? Number(this.proficiency) : null,
           })
-          .select()
+          .select("id, category, name, tag, sort_order, proficiency")
           .single();
         if (error) throw error;
         this.skills.push(data);
@@ -149,7 +149,7 @@ export const useCvSkillsStore = defineStore("cvSkills", {
             proficiency: this.proficiency != null ? Number(this.proficiency) : null,
           })
           .eq("id", id)
-          .select()
+          .select("id, category, name, tag, sort_order, proficiency")
           .single();
         if (error) throw error;
         const idx = this.skills.findIndex((s) => s.id === id);
