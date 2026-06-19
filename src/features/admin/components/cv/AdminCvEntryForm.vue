@@ -212,7 +212,7 @@ function cancel() { router.push("/admin/cv"); }
         <!-- Summary -->
         <div class="field-group">
           <label for="cv-summary">Summary</label>
-          <textarea id="cv-summary" v-model="store.summary" rows="2" placeholder="Short summary shown below the title…" />
+          <textarea id="cv-summary" v-model="store.summary" rows="4" placeholder="Short summary shown below the title…" />
         </div>
 
         <!-- Highlights -->
