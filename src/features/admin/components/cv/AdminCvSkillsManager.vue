@@ -24,6 +24,7 @@ const renameValue = ref("");
 
 function startRename(name) {
   confirmDeleteFor.value = null;
+  skillToDelete.value = null;
   renamingCategory.value = name;
   renameValue.value = name;
 }
@@ -47,6 +48,7 @@ const confirmDeleteFor = ref(null);
 
 function askDelete(name) {
   renamingCategory.value = null;
+  skillToDelete.value = null;
   confirmDeleteFor.value = name;
 }
 
@@ -55,6 +57,28 @@ function cancelDelete() { confirmDeleteFor.value = null; }
 async function executeDelete(name) {
   const result = await store.deleteCategory(name);
   if (result.ok) confirmDeleteFor.value = null;
+}
+
+/* ---------- skill delete ---------- */
+const skillToDelete = ref(null);
+
+function promptSkillDelete(id) {
+  renamingCategory.value = null;
+  confirmDeleteFor.value = null;
+  skillToDelete.value = id;
+}
+
+function cancelSkillDelete() { skillToDelete.value = null; }
+
+async function confirmSkillDelete() {
+  if (!skillToDelete.value) return;
+  const result = await store.deleteSkill(skillToDelete.value);
+  if (result.ok) skillToDelete.value = null;
+}
+
+function startEdit(skill) {
+  skillToDelete.value = null;
+  store.startEdit(skill);
 }
 </script>
 
@@ -219,6 +243,24 @@ async function executeDelete(name) {
                 </div>
               </template>
 
+              <!-- Confirm delete mode -->
+              <template v-else-if="skillToDelete === skill.id">
+                <div class="skill-info">
+                  <span class="confirm-text skill-confirm-text">Delete "{{ skill.name }}"?</span>
+                </div>
+                <div class="skill-actions">
+                  <button
+                    class="outline-button xs danger"
+                    :disabled="store.deletingId === skill.id"
+                    @click="confirmSkillDelete"
+                  >
+                    <span v-if="store.deletingId === skill.id">…</span>
+                    <span v-else>Yes, delete</span>
+                  </button>
+                  <button class="outline-button xs" @click="cancelSkillDelete">Cancel</button>
+                </div>
+              </template>
+
               <!-- Normal view -->
               <template v-else>
                 <div class="skill-info">
@@ -231,16 +273,13 @@ async function executeDelete(name) {
                   <button
                     class="outline-button xs"
                     :disabled="!!store.editingId"
-                    @click="store.startEdit(skill)"
+                    @click="startEdit(skill)"
                   >Edit</button>
                   <button
                     class="outline-button xs danger"
-                    :disabled="store.deletingId === skill.id || !!store.editingId"
-                    @click="store.deleteSkill(skill.id)"
-                  >
-                    <span v-if="store.deletingId === skill.id">…</span>
-                    <span v-else>Delete</span>
-                  </button>
+                    :disabled="!!store.editingId"
+                    @click="promptSkillDelete(skill.id)"
+                  >Delete</button>
                 </div>
               </template>
             </div>
@@ -387,6 +426,12 @@ async function executeDelete(name) {
   font-size: 0.82rem;
   text-transform: none;
   letter-spacing: 0;
+}
+
+.skill-confirm-text {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #e53e3e;
 }
 
 .group-actions {
