@@ -31,9 +31,9 @@ const groupedSections = computed(function() {
   }).filter(function(section) { return section.entries.length > 0; });
 });
 
-let lastScrollTime = 0;
 let suppressScrollSpy = false;
 let suppressTimer = null;
+let scrollDebounceTimer = null;
 
 const selectEntry = function(id) {
   emit('update:activeId', id);
@@ -41,35 +41,34 @@ const selectEntry = function(id) {
   if (el) {
     suppressScrollSpy = true;
     clearTimeout(suppressTimer);
-    suppressTimer = setTimeout(function() { suppressScrollSpy = false; }, 500);
+    suppressTimer = setTimeout(function() { suppressScrollSpy = false; }, 600);
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 };
 
 const handleScroll = function() {
   if (suppressScrollSpy) return;
-  const now = Date.now();
-  if (now - lastScrollTime < 80) return;
-  lastScrollTime = now;
+  clearTimeout(scrollDebounceTimer);
+  scrollDebounceTimer = setTimeout(function() {
+    const targetY = window.innerWidth < 768 ? window.innerHeight * 0.7 : window.innerHeight * 0.4;
+    let closestId = null;
+    let closestDist = Infinity;
 
-  const targetY = window.innerWidth < 768 ? window.innerHeight * 0.7 : window.innerHeight * 0.4;
-  let closestId = null;
-  let closestDist = Infinity;
+    Object.entries(entryEls.value).forEach(function([id, el]) {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      const dist = Math.abs(midY - targetY);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestId = id;
+      }
+    });
 
-  Object.entries(entryEls.value).forEach(function([id, el]) {
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const midY = rect.top + rect.height / 2;
-    const dist = Math.abs(midY - targetY);
-    if (dist < closestDist) {
-      closestDist = dist;
-      closestId = id;
+    if (closestId && closestId !== props.activeId) {
+      emit('update:activeId', closestId);
     }
-  });
-
-  if (closestId && closestId !== props.activeId) {
-    emit('update:activeId', closestId);
-  }
+  }, 180);
 };
 
 onMounted(function() {
@@ -79,6 +78,7 @@ onMounted(function() {
 onUnmounted(function() {
   window.removeEventListener('scroll', handleScroll);
   clearTimeout(suppressTimer);
+  clearTimeout(scrollDebounceTimer);
 });
 </script>
 
