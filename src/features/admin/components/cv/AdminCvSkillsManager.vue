@@ -5,6 +5,7 @@ import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
 const router = useRouter();
 const store = useCvSkillsStore();
+const formCardRef = ref(null);
 
 onMounted(() => store.fetchSkills());
 
@@ -14,6 +15,11 @@ async function handleSave() {
     ? await store.updateSkill(store.editingId)
     : await store.createSkill();
   if (result.ok) store.resetForm();
+}
+
+function handleEditClick(skill) {
+  store.startEdit(skill);
+  formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function cancelEdit() { store.resetForm(); }
@@ -69,7 +75,7 @@ async function executeDelete(name) {
       </div>
 
       <!-- Add / Edit form -->
-      <div class="skill-form-card">
+      <div ref="formCardRef" class="skill-form-card">
         <h4 class="form-title">{{ store.editingId ? "Edit Skill" : "Add Skill" }}</h4>
         <form class="skill-form" @submit.prevent="handleSave" novalidate>
           <div class="form-row">
@@ -212,7 +218,7 @@ async function executeDelete(name) {
                 <button
                   class="outline-button xs"
                   :disabled="store.editingId === skill.id"
-                  @click="store.startEdit(skill)"
+                  @click="handleEditClick(skill)"
                 >Edit</button>
                 <button
                   class="outline-button xs danger"
@@ -443,7 +449,8 @@ async function executeDelete(name) {
   line-height: 1;
 }
 
-.primary-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.primary-button:disabled,
+.outline-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .muted { color: var(--text-light); }
 .error-msg { color: tomato; }
 </style>
