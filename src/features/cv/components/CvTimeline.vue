@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed } from 'vue';
 import { cvSections, typeConfig } from '../data/cvData.js';
 
 const props = defineProps({
@@ -31,55 +31,11 @@ const groupedSections = computed(function() {
   }).filter(function(section) { return section.entries.length > 0; });
 });
 
-let suppressScrollSpy = false;
-let suppressTimer = null;
-let scrollDebounceTimer = null;
-
 const selectEntry = function(id) {
   emit('update:activeId', id);
   const el = entryEls.value[id];
-  if (el) {
-    suppressScrollSpy = true;
-    clearTimeout(suppressTimer);
-    suppressTimer = setTimeout(function() { suppressScrollSpy = false; }, 600);
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
-
-const handleScroll = function() {
-  if (suppressScrollSpy) return;
-  clearTimeout(scrollDebounceTimer);
-  scrollDebounceTimer = setTimeout(function() {
-    const targetY = window.innerWidth < 768 ? window.innerHeight * 0.7 : window.innerHeight * 0.4;
-    let closestId = null;
-    let closestDist = Infinity;
-
-    Object.entries(entryEls.value).forEach(function([id, el]) {
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const midY = rect.top + rect.height / 2;
-      const dist = Math.abs(midY - targetY);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestId = id;
-      }
-    });
-
-    if (closestId && closestId !== props.activeId) {
-      emit('update:activeId', closestId);
-    }
-  }, 180);
-};
-
-onMounted(function() {
-  window.addEventListener('scroll', handleScroll, { passive: true });
-});
-
-onUnmounted(function() {
-  window.removeEventListener('scroll', handleScroll);
-  clearTimeout(suppressTimer);
-  clearTimeout(scrollDebounceTimer);
-});
 </script>
 
 <template>
