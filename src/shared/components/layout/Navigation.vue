@@ -84,7 +84,7 @@ const isActiveRoute = function (path) {
   return route.path === path;
 };
 
-const isAdmin = computed(() => !!auth.isAdmin);
+const isAdmin = computed(() => Boolean(auth.isAdmin));
 const displayName = computed(
     () => auth.profile?.full_name || auth.user?.email || "Admin",
 );

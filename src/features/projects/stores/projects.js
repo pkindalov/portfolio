@@ -503,7 +503,7 @@ export const useProjectsStore = defineStore("projects", {
                 };
 
                 // insert row
-                let {data, error} = await supabase.from("projects").insert(payload).select().single();
+                let {data, error} = await supabase.from("projects").insert(payload).select("id, slug, title, description, alt, cover_image, images, tags, category_id, year").single();
                 if (error) throw error;
 
                 // If there was a session upload slug (tmp folder), move files from session folder into final folder,
@@ -587,7 +587,7 @@ export const useProjectsStore = defineStore("projects", {
                                         cover_image: data.cover_image, // leave as-is unless replaced
                                     })
                                     .eq("id", data.id)
-                                    .select()
+                                    .select("id, slug, title, description, alt, cover_image, images, tags, category_id, year")
                                     .single();
                                 if (updErr) {
                                     console.warn("createProject: failed to update row after moving session files", updErr);
