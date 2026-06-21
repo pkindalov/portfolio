@@ -65,6 +65,8 @@ async function saveNewSkill() {
       tagItems.value.push({ name: result.data.name, tag: result.data.tag ?? "", _k: nextKey() });
       closeSkillModal();
     }
+  } catch (err) {
+    console.error("[cv-form] Failed to save new skill:", err);
   } finally {
     modalBusy.value = false;
   }
@@ -122,8 +124,12 @@ function removeTag(index) { tagItems.value.splice(index, 1); }
 /* ---------- certificate file ---------- */
 async function handleCertFileChange(event) {
   const file = event.target.files?.[0] ?? null;
-  await store.setCertFile(file);
-  if (file && !store.errors.certFile) store.certificateUrl = "";
+  try {
+    await store.setCertFile(file);
+    if (file && !store.errors.certFile) store.certificateUrl = "";
+  } catch (err) {
+    console.error("[cv-form] Error processing certificate file:", err);
+  }
 }
 
 function removeExistingCert() {
@@ -135,14 +141,18 @@ function removeExistingCert() {
 async function handleSubmit() {
   if (store.isBusy) return;
   syncToStore();
-  let result;
-  if (isEditMode) {
-    const certUrl = store.certFile ? null : (store.certificateUrl.trim() || existingCertUrl.value);
-    result = await store.updateEntry(props.entryId, certUrl, originalCertUrl.value);
-  } else {
-    result = await store.createEntry();
+  try {
+    let result;
+    if (isEditMode) {
+      const certUrl = store.certFile ? null : (store.certificateUrl.trim() || existingCertUrl.value);
+      result = await store.updateEntry(props.entryId, certUrl, originalCertUrl.value);
+    } else {
+      result = await store.createEntry();
+    }
+    if (result.ok) router.push("/admin/cv");
+  } catch (err) {
+    console.error("[cv-form] Unexpected error during submit:", err);
   }
-  if (result.ok) router.push("/admin/cv");
 }
 
 function cancel() { router.push("/admin/cv"); }

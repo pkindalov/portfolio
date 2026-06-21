@@ -119,8 +119,10 @@ onUnmounted(() => {
 
 watch(
     () => [auth.initialized, auth.user?.id, auth.isAdmin],
-    ([initialized]) => {
+    ([initialized], [wasInitialized]) => {
       if (!initialized) return;
+      // Skip the false→true initialization transition — onMounted already fetched after auth.init()
+      if (!wasInitialized) return;
       fetchProjectsCount();
       fetchFocusCount();
       fetchCvCount();
