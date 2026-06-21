@@ -81,9 +81,13 @@ const isCertification = computed(() => store.type === "certification");
 
 onMounted(async () => {
   store.resetForm();
-  await skillsStore.fetchSkills();
   if (isEditMode) {
-    const entry = await store.fetchEntryById(props.entryId);
+    // fetchEntryById sets store.isLoading = true immediately, keeping the loading guard
+    // active throughout — prevents the empty form from flashing during skillsStore.fetchSkills().
+    const [entry] = await Promise.all([
+      store.fetchEntryById(props.entryId),
+      skillsStore.fetchSkills(),
+    ]);
     if (!entry) { loadError.value = "Entry not found."; return; }
     store.type = entry.type;
     store.title = entry.title;
@@ -104,6 +108,8 @@ onMounted(async () => {
     tagItems.value = Array.isArray(entry.tags)
       ? entry.tags.map((t) => ({ ...t, _k: nextKey() }))
       : [];
+  } else {
+    await skillsStore.fetchSkills();
   }
 });
 
@@ -347,8 +353,9 @@ const cancel = function () { router.push("/admin/cv"); };
             <button type="button" class="outline-button sm" @click="removeExistingCert">Remove</button>
           </div>
 
-          <div v-if="store.certPreview" class="cert-preview-wrap">
-            <img :src="store.certPreview" alt="New certificate preview" class="cert-preview-img" />
+          <div v-if="store.certFile" class="cert-preview-wrap">
+            <img v-if="store.certPreview" :src="store.certPreview" alt="New certificate preview" class="cert-preview-img" />
+            <span v-else class="muted">PDF selected: {{ store.certFile.name }}</span>
           </div>
 
           <input
