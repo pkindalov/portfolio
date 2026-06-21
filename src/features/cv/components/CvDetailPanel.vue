@@ -31,14 +31,14 @@ defineProps({
       </header>
 
       <ul v-if="entry.highlights?.length" class="highlights-list">
-        <li v-for="highlight in entry.highlights" :key="highlight" class="highlight-item">
+        <li v-for="(highlight, index) in entry.highlights" :key="`${index}-${highlight}`" class="highlight-item">
           {{ highlight }}
         </li>
       </ul>
 
       <div v-if="entry.projects?.length" class="projects-section">
         <h5 class="subsection-label">Key Projects</h5>
-        <div v-for="project in entry.projects" :key="project.name" class="project-item">
+        <div v-for="(project, index) in entry.projects" :key="`${index}-${project.name}`" class="project-item">
           <span class="project-name">{{ project.name }}</span>
           <p class="project-desc">{{ project.description }}</p>
         </div>

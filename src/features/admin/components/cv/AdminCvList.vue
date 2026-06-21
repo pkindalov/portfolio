@@ -51,7 +51,7 @@ async function confirmDelete() {
     if (currentPage.value > lastPage) {
       currentPage.value = lastPage;
     } else {
-      store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value);
+      await store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value);
     }
   }
 }

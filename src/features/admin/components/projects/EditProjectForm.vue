@@ -495,7 +495,7 @@ async function handleUpdate() {
       cover_image: coverUrl || null,
       images: finalImages,
       tags: tags,
-      isDraft: !!isDraft.value,
+      isDraft: Boolean(isDraft.value),
       year: projectYear.value,
       category_id: categoryId.value,
     };
@@ -503,9 +503,7 @@ async function handleUpdate() {
     const {error} = await supabase
         .from("projects")
         .update(payload)
-        .eq("id", projectId)
-        .select()
-        .single();
+        .eq("id", projectId);
     if (error) throw error;
 
     successMsg.value = "Project updated";
