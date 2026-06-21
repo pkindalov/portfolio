@@ -1,7 +1,7 @@
-export const stripPreCodeTagsKeepContent = s => s.replace(/<\/?(?:pre|code)\b[^>]*>/gi, '');
+export const stripPreCodeTagsKeepContent = function (s) { return s.replace(/<\/?(?:pre|code)\b[^>]*>/gi, ''); };
 
-export const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
-export const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
+export const isPresent = function (v) { return typeof v === "string" && v.trim().length > 0; };
+export const hasMinLength = function (v, n) { return isPresent(v) && v.trim().length >= n; };
 
 // prettier-ignore
 export const transliterateCyrillic = function(str) {

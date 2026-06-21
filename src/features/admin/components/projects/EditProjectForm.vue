@@ -105,7 +105,7 @@ const rules = {
   },
 };
 
-function validateField(field) {
+const validateField = function (field) {
   if (field === "coverFile") {
     errors.coverFile = rules.coverFile(coverFile.value);
   } else if (field === "imageFiles") {
@@ -119,16 +119,16 @@ function validateField(field) {
     }[field];
     errors[field] = rules[field](value);
   }
-}
+};
 
-function validateAll() {
+const validateAll = function () {
   let ok = true;
   Object.keys(errors).forEach((k) => {
     validateField(k);
     if (errors[k]) ok = false;
   });
   return ok;
-}
+};
 
 const isFormValid = computed(() => {
   return (
@@ -144,7 +144,7 @@ const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
 /* ---------- slugify w/ Cyrillic ---------- */
-function slugify(input) {
+const slugify = function (input) {
   if (!input) return "";
   let s = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
   s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -153,15 +153,15 @@ function slugify(input) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
   return s || Date.now().toString(36);
-}
+};
 
 /* slug auto-sync */
 const slugManual = ref(false);
 
-function onSlugInput(e) {
-  slugManual.value = !!(e.target.value && e.target.value.trim());
+const onSlugInput = function (e) {
+  slugManual.value = Boolean(e.target.value && e.target.value.trim());
   validateField("slug");
-}
+};
 
 watch(slug, (val) => {
   if (!val || !val.trim()) slugManual.value = false;
@@ -180,27 +180,27 @@ const computedSlug = computed(() => {
 const isSlugManual = computed(() => slugManual.value);
 
 /* ---------- previews ---------- */
-function onCoverChange(e) {
+const onCoverChange = function (e) {
   coverFile.value = e.target.files?.[0] ?? null;
   validateField("coverFile");
   generateCoverPreview();
-}
+};
 
-function onImagesChange(e) {
+const onImagesChange = function (e) {
   imageFiles.value = e.target.files ? Array.from(e.target.files) : [];
   validateField("imageFiles");
   generateImagesPreviews();
-}
+};
 
-async function generateCoverPreview() {
+const generateCoverPreview = async function () {
   coverPreview.value = null;
   if (!coverFile.value) return;
   const r = new FileReader();
   r.onload = (ev) => (coverPreview.value = ev.target.result);
   r.readAsDataURL(coverFile.value);
-}
+};
 
-async function generateImagesPreviews() {
+const generateImagesPreviews = async function () {
   imagesPreviews.value = [];
   for (const f of imageFiles.value) {
     const r = new FileReader();
@@ -223,7 +223,7 @@ const uploadPercent = computed(() => {
 });
 
 /* ---------- storage helpers ---------- */
-async function uploadFileToStorage(file, remotePath) {
+const uploadFileToStorage = async function (file, remotePath) {
   const {error} = await supabase.storage
       .from(BUCKET)
       .upload(remotePath, file, {upsert: true});
@@ -235,9 +235,9 @@ async function uploadFileToStorage(file, remotePath) {
   if (!publicUrl)
     throw new Error("Failed to get public URL for uploaded file.");
   return publicUrl;
-}
+};
 
-async function uploadFiles(files, projectSlug, prefix = "img") {
+const uploadFiles = async function (files, projectSlug, prefix = "img") {
   if (!files || files.length === 0) return [];
   const promises = files.map((file) => {
     const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
@@ -256,7 +256,7 @@ async function uploadFiles(files, projectSlug, prefix = "img") {
 }
 
 /* robust extraction of storage path from public URL */
-function extractStoragePath(url) {
+const extractStoragePath = function (url) {
   try {
     if (!url) return null;
     const u = new URL(url);
@@ -282,10 +282,10 @@ function extractStoragePath(url) {
     console.warn("extractStoragePath error", err);
     return null;
   }
-}
+};
 
 /* remove storage object (returns boolean success) */
-async function removeStorageObjectByUrl(url) {
+const removeStorageObjectByUrl = async function (url) {
   const path = extractStoragePath(url);
   if (!path) {
     console.warn("Could not detect storage path for URL:", url);
@@ -297,10 +297,10 @@ async function removeStorageObjectByUrl(url) {
     return false;
   }
   return true;
-}
+};
 
 /* ---------------- fetch project ---------------- */
-async function fetchProject() {
+const fetchProject = async function () {
   if (!projectId) {
     toast.error("Missing project id");
     return;
@@ -332,7 +332,7 @@ async function fetchProject() {
     }));
 
     coverPreview.value = existingCover.value?.url ?? null;
-    slugManual.value = !!(slug.value && slug.value.trim());
+    slugManual.value = Boolean(slug.value && slug.value.trim());
   } catch (err) {
     console.error("fetchProject error", err);
     toast.error("Failed to load project: " + (err?.message ?? ""));
@@ -345,25 +345,25 @@ async function fetchProject() {
 const showConfirmDelete = ref(false);
 const deleting = reactive({url: null, type: null}); // type: 'image'|'cover'
 
-function promptDeleteImage(url) {
+const promptDeleteImage = function (url) {
   deleting.url = url;
   deleting.type = "image";
   showConfirmDelete.value = true;
-}
+};
 
-function promptDeleteCover(url) {
+const promptDeleteCover = function (url) {
   deleting.url = url;
   deleting.type = "cover";
   showConfirmDelete.value = true;
-}
+};
 
-function cancelDelete() {
+const cancelDelete = function () {
   showConfirmDelete.value = false;
   deleting.url = null;
   deleting.type = null;
-}
+};
 
-function confirmMarkForDelete() {
+const confirmMarkForDelete = function () {
   const url = deleting.url;
   const type = deleting.type;
   showConfirmDelete.value = false;
@@ -397,9 +397,9 @@ function confirmMarkForDelete() {
 
   deleting.url = null;
   deleting.type = null;
-}
+};
 
-async function handleUpdate() {
+const handleUpdate = async function () {
   if (!validateAll()) {
     toast.error("Please fix the errors before updating the project.");
     return;
@@ -500,11 +500,14 @@ async function handleUpdate() {
       category_id: categoryId.value,
     };
 
-    const {error} = await supabase
+    const { data: updated, error } = await supabase
         .from("projects")
         .update(payload)
-        .eq("id", projectId);
+        .eq("id", projectId)
+        .select("id")
+        .single();
     if (error) throw error;
+    if (!updated) throw new Error("Project not found — update had no effect.");
 
     successMsg.value = "Project updated";
     toast.success("✅ Project updated");
@@ -529,9 +532,9 @@ async function handleUpdate() {
   }
 }
 
-function onImagesChanged() {
+const onImagesChanged = function () {
   fetchProject();
-}
+};
 
 const pickYear = function (year) {
   projectYear.value = Number.isFinite(year) ? year : new Date().getFullYear();
@@ -541,13 +544,13 @@ const selectCategory = function (category) {
   categoryId.value = Number.isFinite(category) ? +category : null;
 }
 
-function openSavedPreview() {
+const openSavedPreview = function () {
   if(!projectId) {
     toast.error("Project ID is missing. Project must be saved as a draft first");
     return
   }
   window.open(`/projects/preview/${encodeURIComponent(projectId)}`, "_blank");
-}
+};
 
 onMounted(fetchProject);
 </script>

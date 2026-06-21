@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { cvSections, typeConfig } from '../data/cvData.js';
+import { cvSections } from '../data/cvData.js';
 
 const props = defineProps({
   activeId: {
@@ -48,7 +48,7 @@ const selectEntry = function(id) {
       <div class="section-label">
         <span
           class="section-label-dot"
-          :style="{ backgroundColor: typeConfig[section.type]?.color }"
+          :class="`dot--${section.type}`"
         ></span>
         {{ section.label }}
       </div>
@@ -58,8 +58,7 @@ const selectEntry = function(id) {
         :key="entry.id"
         :ref="(el) => setEntryRef(el, entry.id)"
         class="timeline-entry"
-        :class="{ active: activeId === entry.id }"
-        :style="{ '--entry-color': typeConfig[entry.type]?.color }"
+        :class="[`entry--${entry.type}`, { active: activeId === entry.id }]"
         role="button"
         :aria-pressed="activeId === entry.id"
         :aria-label="`${entry.title} at ${entry.organization}`"
@@ -208,4 +207,13 @@ const selectEntry = function(id) {
   font-size: 0.775rem;
   color: var(--text-light);
 }
+
+/* Per-type accent colors (replaces inline :style bindings) */
+.dot--experience { background-color: #0ea5e9; }
+.dot--education { background-color: #8b5cf6; }
+.dot--certification { background-color: #f59e0b; }
+
+.entry--experience { --entry-color: #0ea5e9; }
+.entry--education { --entry-color: #8b5cf6; }
+.entry--certification { --entry-color: #f59e0b; }
 </style>

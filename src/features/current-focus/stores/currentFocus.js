@@ -148,8 +148,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
     async fetchFocusesAdmin(page = 1, itemsPerPage = 10) {
       this.isLoading = true;
       this.loadingError = null;
-      page = Math.max(1, Number(page) || 1);
-      itemsPerPage = Math.max(1, Number(itemsPerPage) || 10);
+      const safeItemsPerPage = Math.max(1, Number(itemsPerPage) || 10);
       try {
         const { count, error: countErr } = await supabase
           .from("current_focuses")
@@ -162,10 +161,10 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
           return;
         }
 
-        const maxPage = Math.max(1, Math.ceil(this.totalItems / itemsPerPage));
-        const safePage = Math.min(Math.max(1, page), maxPage);
-        const from = (safePage - 1) * itemsPerPage;
-        const to = from + itemsPerPage - 1;
+        const maxPage = Math.max(1, Math.ceil(this.totalItems / safeItemsPerPage));
+        const safePage = Math.min(Math.max(1, Number(page) || 1), maxPage);
+        const from = (safePage - 1) * safeItemsPerPage;
+        const to = from + safeItemsPerPage - 1;
 
         const { data, error } = await supabase
           .from("current_focuses")

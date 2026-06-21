@@ -18,7 +18,7 @@ const loadingFocusCount = ref(false);
 const cvCount = ref(null);
 const loadingCvCount = ref(false);
 
-async function fetchProjectsCount() {
+const fetchProjectsCount = async function () {
   lastError.value = null;
   // guard so UI doesn't get stuck on "Loading…" when auth is transiently missing
   if (!auth.user) {
@@ -43,9 +43,9 @@ async function fetchProjectsCount() {
   } finally {
     loadingCount.value = false;
   }
-}
+};
 
-async function fetchFocusCount() {
+const fetchFocusCount = async function () {
   if (!auth.user) { focusCount.value = null; return; }
   loadingFocusCount.value = true;
   try {
@@ -61,9 +61,9 @@ async function fetchFocusCount() {
   } finally {
     loadingFocusCount.value = false;
   }
-}
+};
 
-async function fetchCvCount() {
+const fetchCvCount = async function () {
   if (!auth.user) { cvCount.value = null; return; }
   loadingCvCount.value = true;
   try {
@@ -79,11 +79,11 @@ async function fetchCvCount() {
   } finally {
     loadingCvCount.value = false;
   }
-}
+};
 
 const VISIBILITY_DEBOUNCE_MS = 300;
 let visibilityDebounceTimer = null;
-function handleVisibility() {
+const handleVisibility = function () {
   if (document.visibilityState !== "visible") return;
   clearTimeout(visibilityDebounceTimer);
   visibilityDebounceTimer = setTimeout(() => {
@@ -91,10 +91,10 @@ function handleVisibility() {
     fetchFocusCount();
     fetchCvCount();
   }, VISIBILITY_DEBOUNCE_MS);
-}
+};
 
 let unregisterAfterEach;
-function setupRouteRefresh() {
+const setupRouteRefresh = function () {
   unregisterAfterEach = router.afterEach((to) => {
     if (to.path === "/admin/dashboard" || to.path === "/admin/projects") {
       fetchProjectsCount();
@@ -102,7 +102,7 @@ function setupRouteRefresh() {
       fetchCvCount();
     }
   });
-}
+};
 
 onMounted(async () => {
   if (!auth.initialized) await auth.init();
