@@ -272,12 +272,12 @@ function startEdit(skill) {
                 <div class="skill-actions">
                   <button
                     class="outline-button xs"
-                    :disabled="!!store.editingId"
+                    :disabled="store.editingId != null"
                     @click="startEdit(skill)"
                   >Edit</button>
                   <button
                     class="outline-button xs danger"
-                    :disabled="!!store.editingId"
+                    :disabled="store.editingId != null"
                     @click="promptSkillDelete(skill.id)"
                   >Delete</button>
                 </div>

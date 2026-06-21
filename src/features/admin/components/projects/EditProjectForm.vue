@@ -544,7 +544,7 @@ async function handleUpdate() {
       category_id: categoryId.value,
     };
 
-    const {data, error} = await supabase
+    const {error} = await supabase
         .from("projects")
         .update(payload)
         .eq("id", projectId)
@@ -663,7 +663,7 @@ onMounted(fetchProject);
                 rows="15"
                 cols="5"
                 v-model.lazy="description"
-            >{{ description }}</textarea>
+            ></textarea>
 
             <small v-if="errors.description" class="error">{{
                 errors.description
@@ -756,7 +756,7 @@ onMounted(fetchProject);
                 class="preview-list"
             >
               <div
-                  v-for="(i, idx) in existingImages"
+                  v-for="i in existingImages"
                   :key="i.url"
                   class="preview-item"
               >

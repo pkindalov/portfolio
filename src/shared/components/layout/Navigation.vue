@@ -294,7 +294,7 @@ const exitAdmin = async function () {
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/dashboard') }"
                 @click="closeMobileMenu"
-            >Dashboard</router-link>
+            >Admin Dashboard</router-link>
             <router-link
                 to="/admin/create-category"
                 class="mobile-nav-sublink"

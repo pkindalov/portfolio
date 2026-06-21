@@ -4,7 +4,7 @@ import { cvSections, typeConfig } from '../data/cvData.js';
 
 const props = defineProps({
   activeId: {
-    type: String,
+    type: [String, null],
     default: null,
   },
   entries: {

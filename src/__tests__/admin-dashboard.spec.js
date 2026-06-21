@@ -194,9 +194,12 @@ describe("AdminDashboard — refresh", () => {
 describe("AdminDashboard — visibility", () => {
   it("re-fetches count when the document becomes visible", async () => {
     const wrapper = await mountDashboard();
+    vi.useFakeTimers();
     const callsBefore = mockLimit.mock.calls.length;
     document.dispatchEvent(new Event("visibilitychange"));
+    vi.runAllTimers();
     await flushPromises();
+    vi.useRealTimers();
     expect(mockLimit.mock.calls.length).toBeGreaterThan(callsBefore);
   });
 });

@@ -35,7 +35,7 @@ const activeEntry = computed(function() {
         <div class="cv-header">
           <div class="cv-header-text">
             <h1 class="cv-title">Career Timeline</h1>
-            <p class="cv-subtitle">My professional journey — click or scroll to explore each chapter.</p>
+            <p class="cv-subtitle">My professional journey — click to explore each chapter.</p>
           </div>
           <div class="cv-header-actions">
             <a

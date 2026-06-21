@@ -31,7 +31,8 @@ async function fetchProjectsCount() {
     const { count, error } = await supabase
       .from("projects")
       .select("id", { count: "exact", head: true })
-      .eq("isDraft", false);
+      .eq("isDraft", false)
+      .limit(0);
     if (error) throw error;
     projectsCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
@@ -50,7 +51,8 @@ async function fetchFocusCount() {
   try {
     const { count, error } = await supabase
       .from("current_focuses")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      .limit(0);
     if (error) throw error;
     focusCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
@@ -67,7 +69,8 @@ async function fetchCvCount() {
   try {
     const { count, error } = await supabase
       .from("cv_entries")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      .limit(0);
     if (error) throw error;
     cvCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
@@ -78,6 +81,7 @@ async function fetchCvCount() {
   }
 }
 
+const VISIBILITY_DEBOUNCE_MS = 300;
 let visibilityDebounceTimer = null;
 function handleVisibility() {
   if (document.visibilityState !== "visible") return;
@@ -86,7 +90,7 @@ function handleVisibility() {
     fetchProjectsCount();
     fetchFocusCount();
     fetchCvCount();
-  }, 300);
+  }, VISIBILITY_DEBOUNCE_MS);
 }
 
 let unregisterAfterEach;

@@ -70,7 +70,7 @@ async function saveNewSkill() {
   }
 }
 
-const isEditMode = !!props.entryId;
+const isEditMode = props.entryId != null;
 const existingCertUrl = ref(null);
 const originalCertUrl = ref(null);
 const loadError = ref(null);
@@ -123,7 +123,7 @@ function removeTag(index) { tagItems.value.splice(index, 1); }
 async function handleCertFileChange(event) {
   const file = event.target.files?.[0] ?? null;
   await store.setCertFile(file);
-  if (file) store.certificateUrl = "";
+  if (file && !store.errors.certFile) store.certificateUrl = "";
 }
 
 function removeExistingCert() {
@@ -320,7 +320,7 @@ function cancel() { router.push("/admin/cv"); }
               v-model="store.certificateUrl"
               type="url"
               placeholder="https://example.com/certificate.png"
-              :disabled="!!store.certFile"
+              :disabled="store.certFile != null"
             />
           </div>
 
