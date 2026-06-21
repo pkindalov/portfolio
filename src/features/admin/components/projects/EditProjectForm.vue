@@ -7,7 +7,7 @@ import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
 import Switch from "@/shared/components/ui/Switch.vue";
 import {useAuthStore} from "@/features/admin/stores/auth.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
-import {stripPreCodeTagsKeepContent} from "@/shared/utils/common.js";
+import {stripPreCodeTagsKeepContent, transliterateCyrillic} from "@/shared/utils/common.js";
 import PickNumberByRange from "@/shared/components/ui/PickNumberByRange.vue";
 import SelectCategory from "@/features/admin/components/projects/categories/SelectCategory.vue";
 
@@ -144,50 +144,6 @@ const auth = useAuthStore();
 const isAdmin = computed(() => auth.isAdmin);
 
 /* ---------- slugify w/ Cyrillic ---------- */
-const cyrillicMap = {
-  а: "a",
-  б: "b",
-  в: "v",
-  г: "g",
-  д: "d",
-  е: "e",
-  ё: "yo",
-  ж: "zh",
-  з: "z",
-  и: "i",
-  й: "y",
-  к: "k",
-  л: "l",
-  м: "m",
-  н: "n",
-  о: "o",
-  п: "p",
-  р: "r",
-  с: "s",
-  т: "t",
-  у: "u",
-  ф: "f",
-  х: "h",
-  ц: "ts",
-  ч: "ch",
-  ш: "sh",
-  щ: "sht",
-  ъ: "a",
-  ы: "y",
-  ь: "",
-  э: "e",
-  ю: "yu",
-  я: "ya",
-};
-
-function transliterateCyrillic(str) {
-  if (!str) return "";
-  return str.replace(/[А-Яа-яЁё]/g, (ch) => {
-    const lower = ch.toLowerCase();
-    return cyrillicMap[lower] ?? "";
-  });
-}
-
 function slugify(input) {
   if (!input) return "";
   let s = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;

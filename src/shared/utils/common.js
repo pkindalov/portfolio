@@ -3,12 +3,24 @@ export const stripPreCodeTagsKeepContent = s => s.replace(/<\/?(?:pre|code)\b[^>
 export const isPresent = (v) => typeof v === "string" && v.trim().length > 0;
 export const hasMinLength = (v, n) => isPresent(v) && v.trim().length >= n;
 
+// prettier-ignore
+export const transliterateCyrillic = function(str) {
+  const cyrillicMap = {
+    а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
+    и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+    с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
+    ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+  };
+  if (!str) return "";
+  return str.replace(/[А-Яа-яЁё]/g, (ch) => cyrillicMap[ch.toLowerCase()] ?? "");
+};
+
 export const sanitizeFileName = function(originalName) {
   if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const extMatch = originalName.match(/(\.[^.]*)$/);
   const ext = extMatch ? extMatch[0].toLowerCase() : "";
   const base = originalName.replace(/(\.[^.]*)$/, "");
-  const cleaned = base
+  const cleaned = transliterateCyrillic(base)
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^A-Za-z0-9-_]+/g, "-")

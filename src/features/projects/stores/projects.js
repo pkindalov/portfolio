@@ -4,23 +4,11 @@ import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 import projects from "@/features/projects/data/projectData.js";
-import { hasMinLength } from "@/shared/utils/common.js";
+import { hasMinLength, sanitizeFileName, transliterateCyrillic } from "@/shared/utils/common.js";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-
-// prettier-ignore
-function transliterateCyrillic(str) {
-    const cyrillicMap = {
-        а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z",
-        и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
-        с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht",
-        ъ: "a", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
-    };
-    if (!str) return "";
-    return str.replace(/[А-Яа-яЁё]/g, (ch) => cyrillicMap[ch.toLowerCase()] ?? "");
-}
 
 function slugify(input) {
     if (!input) return "";
@@ -34,26 +22,6 @@ function slugify(input) {
     return s || Date.now().toString(36);
 }
 
-function sanitizeFileName(originalName) {
-    if (!originalName) return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-    const extMatch = originalName.match(/(\.[^.]*)$/);
-    const ext = extMatch ? extMatch[0].toLowerCase() : "";
-    const base = originalName.replace(/(\.[^.]*)$/, "");
-
-    const transl = transliterateCyrillic(base);
-
-    const cleaned = transl
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^A-Za-z0-9-_]+/g, "-")
-        .replace(/-+/g, "-")
-        .replace(/(^-|-$)/g, "")
-        .toLowerCase() || "file";
-
-    const rand = Math.random().toString(36).slice(2, 8);
-    return `${Date.now()}_${rand}_${cleaned}${ext}`;
-}
 
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
