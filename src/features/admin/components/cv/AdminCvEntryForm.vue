@@ -17,7 +17,7 @@ const skillsStore = useCvSkillsStore();
 
 /* ---------- stable-key list items ---------- */
 let _kSeed = 0;
-const nextKey = () => ++_kSeed;
+const nextKey = function () { return ++_kSeed; };
 
 const highlightItems = ref([]);  // { value: string, _k: number }[]
 const projectItems = ref([]);    // { name: string, description: string, _k: number }[]
@@ -37,23 +37,23 @@ const modalForm = ref({ category: "", name: "", tag: "", sortOrder: 0, proficien
 const modalBusy = ref(false);
 const modalErrors = ref({ category: "", name: "" });
 
-function openSkillModal() {
+const openSkillModal = function () {
   modalForm.value = { category: "", name: "", tag: "", sortOrder: 0, proficiency: null };
   modalErrors.value = { category: "", name: "" };
   showSkillModal.value = true;
-}
+};
 
-function closeSkillModal() { showSkillModal.value = false; }
+const closeSkillModal = function () { showSkillModal.value = false; };
 
-function addSkillFromLibrary() {
+const addSkillFromLibrary = function () {
   const skill = skillsStore.skills.find((s) => s.id === selectedSkillId.value);
   if (!skill) return;
   const alreadyAdded = tagItems.value.some((t) => t.name === skill.name);
   if (!alreadyAdded) tagItems.value.push({ name: skill.name, tag: skill.tag ?? "", _k: nextKey() });
   selectedSkillId.value = "";
-}
+};
 
-async function saveNewSkill() {
+const saveNewSkill = async function () {
   modalErrors.value.category = modalForm.value.category.trim() ? "" : "Category is required.";
   modalErrors.value.name = modalForm.value.name.trim() ? "" : "Name is required.";
   if (modalErrors.value.category || modalErrors.value.name) return;
@@ -70,7 +70,7 @@ async function saveNewSkill() {
   } finally {
     modalBusy.value = false;
   }
-}
+};
 
 const isEditMode = props.entryId != null;
 const existingCertUrl = ref(null);
@@ -81,7 +81,7 @@ const isCertification = computed(() => store.type === "certification");
 
 onMounted(async () => {
   store.resetForm();
-  skillsStore.fetchSkills();
+  await skillsStore.fetchSkills();
   if (isEditMode) {
     const entry = await store.fetchEntryById(props.entryId);
     if (!entry) { loadError.value = "Entry not found."; return; }
@@ -110,19 +110,19 @@ onMounted(async () => {
 onUnmounted(() => store.resetForm());
 
 /* ---------- highlights ---------- */
-function addHighlight() { highlightItems.value.push({ value: "", _k: nextKey() }); }
-function removeHighlight(index) { highlightItems.value.splice(index, 1); }
+const addHighlight = function () { highlightItems.value.push({ value: "", _k: nextKey() }); };
+const removeHighlight = function (index) { highlightItems.value.splice(index, 1); };
 
 /* ---------- projects ---------- */
-function addProject() { projectItems.value.push({ name: "", description: "", _k: nextKey() }); }
-function removeProject(index) { projectItems.value.splice(index, 1); }
+const addProject = function () { projectItems.value.push({ name: "", description: "", _k: nextKey() }); };
+const removeProject = function (index) { projectItems.value.splice(index, 1); };
 
 /* ---------- tags ---------- */
-function addTag() { tagItems.value.push({ name: "", tag: "", _k: nextKey() }); }
-function removeTag(index) { tagItems.value.splice(index, 1); }
+const addTag = function () { tagItems.value.push({ name: "", tag: "", _k: nextKey() }); };
+const removeTag = function (index) { tagItems.value.splice(index, 1); };
 
 /* ---------- certificate file ---------- */
-async function handleCertFileChange(event) {
+const handleCertFileChange = async function (event) {
   const file = event.target.files?.[0] ?? null;
   try {
     await store.setCertFile(file);
@@ -130,15 +130,15 @@ async function handleCertFileChange(event) {
   } catch (err) {
     console.error("[cv-form] Error processing certificate file:", err);
   }
-}
+};
 
-function removeExistingCert() {
+const removeExistingCert = function () {
   existingCertUrl.value = null;
   store.certificateUrl = "";
-}
+};
 
 /* ---------- submit ---------- */
-async function handleSubmit() {
+const handleSubmit = async function () {
   if (store.isBusy) return;
   syncToStore();
   try {
@@ -153,9 +153,9 @@ async function handleSubmit() {
   } catch (err) {
     console.error("[cv-form] Unexpected error during submit:", err);
   }
-}
+};
 
-function cancel() { router.push("/admin/cv"); }
+const cancel = function () { router.push("/admin/cv"); };
 </script>
 
 <template>

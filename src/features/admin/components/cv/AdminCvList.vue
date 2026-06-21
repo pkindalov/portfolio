@@ -31,17 +31,17 @@ onMounted(() => store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value));
 
 watch(currentPage, () => store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value));
 
-function promptDelete(entry) {
+const promptDelete = function (entry) {
   entryToDelete.value = entry;
   showDeleteModal.value = true;
-}
+};
 
-function cancelDelete() {
+const cancelDelete = function () {
   entryToDelete.value = null;
   showDeleteModal.value = false;
-}
+};
 
-async function confirmDelete() {
+const confirmDelete = async function () {
   if (!entryToDelete.value) return;
   const res = await store.deleteEntry(entryToDelete.value);
   showDeleteModal.value = false;
@@ -54,7 +54,7 @@ async function confirmDelete() {
       await store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value);
     }
   }
-}
+};
 </script>
 
 <template>

@@ -169,16 +169,16 @@ export const useCvEntriesStore = defineStore("cvEntries", {
     async fetchEntriesAdmin(page = 1, itemsPerPage = 20) {
       this.isLoading = true;
       this.loadingError = null;
-      page = Math.max(1, Number(page) || 1);
-      itemsPerPage = Math.max(1, Number(itemsPerPage) || 20);
-      const from = (page - 1) * itemsPerPage;
+      const safePage = Math.max(1, Number(page) || 1);
+      const safeItemsPerPage = Math.max(1, Number(itemsPerPage) || 20);
+      const from = (safePage - 1) * safeItemsPerPage;
       try {
         const { data, count, error } = await supabase
           .from("cv_entries")
           .select("id, type, title, organization, location, period, sort_order, certificate_url", { count: "exact" })
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: true })
-          .range(from, from + itemsPerPage - 1);
+          .range(from, from + safeItemsPerPage - 1);
         if (error) throw error;
         this.totalItems = typeof count === "number" ? count : 0;
         this.entries = Array.isArray(data) ? data : [];

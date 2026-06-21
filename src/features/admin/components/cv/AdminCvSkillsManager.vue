@@ -8,78 +8,78 @@ const store = useCvSkillsStore();
 
 onMounted(() => store.fetchSkills());
 
-async function handleSave() {
+const handleSave = async function () {
   if (store.isBusy) return;
   const result = store.editingId
     ? await store.updateSkill(store.editingId)
     : await store.createSkill();
   if (result.ok) store.resetForm();
-}
+};
 
-function cancelEdit() { store.resetForm(); }
+const cancelEdit = function () { store.resetForm(); };
 
 /* ---------- category rename ---------- */
 const renamingCategory = ref(null);
 const renameValue = ref("");
 
-function startRename(name) {
+const startRename = function (name) {
   confirmDeleteFor.value = null;
   skillToDelete.value = null;
   renamingCategory.value = name;
   renameValue.value = name;
-}
+};
 
-function cancelRename() {
+const cancelRename = function () {
   renamingCategory.value = null;
   renameValue.value = "";
-}
+};
 
-async function saveRename(oldName) {
+const saveRename = async function (oldName) {
   if (!renameValue.value.trim() || renameValue.value.trim() === oldName) {
     cancelRename();
     return;
   }
   const result = await store.renameCategory(oldName, renameValue.value);
   if (result.ok) cancelRename();
-}
+};
 
 /* ---------- category delete ---------- */
 const confirmDeleteFor = ref(null);
 
-function askDelete(name) {
+const askDelete = function (name) {
   renamingCategory.value = null;
   skillToDelete.value = null;
   confirmDeleteFor.value = name;
-}
+};
 
-function cancelDelete() { confirmDeleteFor.value = null; }
+const cancelDelete = function () { confirmDeleteFor.value = null; };
 
-async function executeDelete(name) {
+const executeDelete = async function (name) {
   const result = await store.deleteCategory(name);
   if (result.ok) confirmDeleteFor.value = null;
-}
+};
 
 /* ---------- skill delete ---------- */
 const skillToDelete = ref(null);
 
-function promptSkillDelete(id) {
+const promptSkillDelete = function (id) {
   renamingCategory.value = null;
   confirmDeleteFor.value = null;
   skillToDelete.value = id;
-}
+};
 
-function cancelSkillDelete() { skillToDelete.value = null; }
+const cancelSkillDelete = function () { skillToDelete.value = null; };
 
-async function confirmSkillDelete() {
+const confirmSkillDelete = async function () {
   if (!skillToDelete.value) return;
   const result = await store.deleteSkill(skillToDelete.value);
   if (result.ok) skillToDelete.value = null;
-}
+};
 
-function startEdit(skill) {
+const startEdit = function (skill) {
   skillToDelete.value = null;
   store.startEdit(skill);
-}
+};
 </script>
 
 <template>
