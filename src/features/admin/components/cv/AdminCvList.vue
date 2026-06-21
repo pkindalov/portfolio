@@ -122,9 +122,9 @@ const confirmDelete = async function () {
       </div>
     </div>
 
-    <div v-if="showDeleteModal" class="modal-backdrop" role="dialog" aria-modal="true">
-      <div class="modal">
-        <h4>Delete entry?</h4>
+    <div v-if="showDeleteModal" class="modal-backdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <h4 id="delete-modal-title">Delete entry?</h4>
         <p>Delete <strong>{{ entryToDelete?.title }}</strong> at {{ entryToDelete?.organization }}?
           <template v-if="entryToDelete?.certificate_url"> This will also remove the uploaded certificate.</template>
         </p>

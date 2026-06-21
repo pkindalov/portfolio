@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
@@ -79,6 +79,12 @@ const loadError = ref(null);
 
 const isCertification = computed(() => store.type === "certification");
 
+watch(() => store.type, function (newType) {
+  if (newType !== "certification" && store.certFile) {
+    store.setCertFile(null);
+  }
+});
+
 onMounted(async () => {
   store.resetForm();
   if (isEditMode) {
@@ -150,7 +156,7 @@ const handleSubmit = async function () {
   try {
     let result;
     if (isEditMode) {
-      const certUrl = store.certFile ? null : (store.certificateUrl.trim() || existingCertUrl.value);
+      const certUrl = store.certFile ? null : (store.certificateUrl.trim() || null);
       result = await store.updateEntry(props.entryId, certUrl, originalCertUrl.value);
     } else {
       result = await store.createEntry();
