@@ -89,7 +89,7 @@ const activeEntry = computed(function() {
                 :key="skill.id"
                 v-bind="skill.tag ? { to: { name: 'Projects', query: { page: 1, tag: skill.tag } } } : {}"
                 class="skill-chip"
-                :class="{ 'skill-chip--link': !!skill.tag }"
+                :class="{ 'skill-chip--link': Boolean(skill.tag) }"
               >{{ skill.name }}</component>
             </div>
           </div>

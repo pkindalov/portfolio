@@ -132,7 +132,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
       try {
         const { data, error } = await supabase
           .from("current_focuses")
-          .select("*")
+          .select("id, title, description, progress, status, image_url, created_at")
           .order("created_at", { ascending: false });
         if (error) throw error;
         this.focuses = Array.isArray(data) ? data : [];
@@ -169,7 +169,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
 
         const { data, error } = await supabase
           .from("current_focuses")
-          .select("*")
+          .select("id, title, description, progress, status, image_url, created_at")
           .order("created_at", { ascending: false })
           .range(from, to);
         if (error) throw error;
@@ -190,7 +190,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
       try {
         const { data, error } = await supabase
           .from("current_focuses")
-          .select("*")
+          .select("id, title, description, progress, status, image_url, created_at")
           .eq("id", id)
           .single();
         if (error) throw error;
@@ -227,7 +227,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
             status: this.status,
             image_url: uploadedUrl,
           })
-          .select()
+          .select("id, title, description, progress, status, image_url, created_at")
           .single();
         if (error) throw error;
 
@@ -275,7 +275,7 @@ export const useCurrentFocusStore = defineStore("currentFocus", {
             image_url: imageUrl,
           })
           .eq("id", id)
-          .select()
+          .select("id, title, description, progress, status, image_url, created_at")
           .single();
         if (error) throw error;
 

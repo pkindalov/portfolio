@@ -71,7 +71,7 @@ defineProps({
           :key="item.name"
           v-bind="item.tag ? { to: { name: 'Projects', query: { page: 1, tag: item.tag } } } : {}"
           class="tag"
-          :class="{ 'tag--link': !!item.tag }"
+          :class="{ 'tag--link': Boolean(item.tag) }"
         >{{ item.name }}</component>
       </footer>
     </article>
