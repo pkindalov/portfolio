@@ -34,7 +34,6 @@ const emptyForm = function() {
     certFile: null,
     certPreview: null,
     errors: {
-      type: "",
       title: "",
       organization: "",
       period: "",

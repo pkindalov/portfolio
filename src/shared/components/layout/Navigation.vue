@@ -310,13 +310,13 @@ const exitAdmin = async function () {
             <router-link
                 to="/admin/current-focus"
                 class="mobile-nav-sublink"
-                :class="{ active: isActiveRoute('/admin/current-focus*') }"
+                :class="{ active: route.path.startsWith('/admin/current-focus') }"
                 @click="closeMobileMenu"
             >Focus</router-link>
             <router-link
                 to="/admin/cv"
                 class="mobile-nav-sublink"
-                :class="{ active: isActiveRoute('/admin/cv*') }"
+                :class="{ active: route.path.startsWith('/admin/cv') }"
                 @click="closeMobileMenu"
             >CV</router-link>
             <button class="mobile-nav-sublink mobile-exit-btn" @click="exitAdmin">
