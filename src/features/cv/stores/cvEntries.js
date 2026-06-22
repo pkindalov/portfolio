@@ -65,6 +65,16 @@ export const useCvEntriesStore = defineStore("cvEntries", {
   },
 
   actions: {
+    setScalarFields({ type, title, organization, location, period, summary, sortOrder }) {
+      this.type = type;
+      this.title = title;
+      this.organization = organization;
+      this.location = location;
+      this.period = period;
+      this.summary = summary;
+      this.sortOrder = sortOrder;
+    },
+
     setListFields({ highlights, projects, tags }) {
       this.highlights = highlights;
       this.projects = projects;

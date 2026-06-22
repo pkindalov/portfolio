@@ -13,6 +13,7 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const toast = useToast();
 const store = useCvEntriesStore();
 const skillsStore = useCvSkillsStore();
 
@@ -102,14 +103,16 @@ onMounted(async () => {
       skillsStore.fetchSkills(),
     ]);
     if (!entry) { loadError.value = "Entry not found."; isFormLoading.value = false; return; }
-    store.type = entry.type;
-    store.title = entry.title;
-    store.organization = entry.organization;
-    store.location = entry.location ?? "";
-    store.period = entry.period;
-    store.summary = entry.summary ?? "";
-    store.certificateUrl = entry.certificate_url ?? "";
-    store.sortOrder = entry.sort_order ?? 0;
+    store.setScalarFields({
+      type: entry.type,
+      title: entry.title,
+      organization: entry.organization,
+      location: entry.location ?? "",
+      period: entry.period,
+      summary: entry.summary ?? "",
+      sortOrder: entry.sort_order ?? 0,
+    });
+    store.setCertificateUrl(entry.certificate_url ?? "");
     existingCertUrl.value = entry.certificate_url ?? null;
     originalCertUrl.value = entry.certificate_url ?? null;
     highlightItems.value = Array.isArray(entry.highlights)
@@ -172,7 +175,7 @@ const handleSubmit = async function () {
     if (result.ok) router.push("/admin/cv");
   } catch (err) {
     console.error("[cv-form] Unexpected error during submit:", err);
-    useToast().error("An unexpected error occurred. Please try again.");
+    toast.error("An unexpected error occurred. Please try again.");
   }
 };
 
