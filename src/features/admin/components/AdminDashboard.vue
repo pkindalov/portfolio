@@ -57,6 +57,7 @@ const fetchFocusCount = async function () {
     focusCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
     console.error("[dashboard] Failed to fetch focus count:", err);
+    toast.warning("Could not load focus count (see console).");
     focusCount.value = null;
   } finally {
     loadingFocusCount.value = false;
@@ -75,6 +76,7 @@ const fetchCvCount = async function () {
     cvCount.value = typeof count === "number" ? count : 0;
   } catch (err) {
     console.error("[dashboard] Failed to fetch CV count:", err);
+    toast.warning("Could not load CV count (see console).");
     cvCount.value = null;
   } finally {
     loadingCvCount.value = false;

@@ -1,10 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 
 const ITEMS_PER_PAGE = 20;
 const MAX_PAGINATION_BUTTONS = 7;
-import { useRouter } from "vue-router";
-import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 
 const TYPE_LABELS = { experience: "Experience", education: "Education", certification: "Certification" };
 
