@@ -71,6 +71,10 @@ export const useCvEntriesStore = defineStore("cvEntries", {
       this.tags = tags;
     },
 
+    setCertificateUrl(url) {
+      this.certificateUrl = url;
+    },
+
     validateField(field) {
       switch (field) {
         case "title":

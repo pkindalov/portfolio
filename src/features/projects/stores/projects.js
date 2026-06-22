@@ -1,16 +1,16 @@
-// src/stores/projects.js
+﻿// src/stores/projects.js
 import {defineStore} from "pinia";
 import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 import projects from "@/features/projects/data/projectData.js";
-import { hasMinLength, sanitizeFileName, transliterateCyrillic } from "@/shared/utils/common.js";
+import { hasMinLength, sanitizeFileName, transliterateCyrillic, extractStoragePath } from "@/shared/utils/common.js";
 
 const BUCKET = "project-images";
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
-function slugify(input) {
+const slugify = function (input) {
     if (!input) return "";
     const withLatin = /[А-Яа-яЁё]/.test(input) ? transliterateCyrillic(input) : input;
     const s = withLatin
@@ -20,7 +20,7 @@ function slugify(input) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
     return s || Date.now().toString(36);
-}
+};
 
 
 const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
@@ -43,34 +43,6 @@ function validateImageFiles(files) {
         if (f.size > MAX_FILE_SIZE) return {ok: false, message: "Each image must be smaller than 5MB."};
     }
     return {ok: true, message: ""};
-}
-
-function extractStoragePath(publicUrl) {
-    try {
-        if (!publicUrl) return null;
-        const u = new URL(publicUrl);
-        const parts = u.pathname.split("/").filter(Boolean);
-
-        const pubIdx = parts.indexOf("public");
-        if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
-            return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
-        }
-        const bucketIdx = parts.indexOf(BUCKET);
-        if (bucketIdx !== -1) {
-            return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
-        }
-        const objIdx = parts.indexOf("object");
-        if (
-            objIdx !== -1 &&
-            parts[objIdx + 1] === "public" &&
-            parts[objIdx + 2] === BUCKET
-        ) {
-            return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
-        }
-        return null;
-    } catch (e) {
-        return null;
-    }
 }
 
 function extractImageUrlsFromHtml(html) {
@@ -275,7 +247,7 @@ export const useProjectsStore = defineStore("projects", {
                 return false;
             }
             try {
-                let path = extractStoragePath(publicUrl);
+                let path = extractStoragePath(publicUrl, BUCKET);
                 if (!path) {
                     try {
                         const u = new URL(publicUrl);
@@ -615,18 +587,18 @@ export const useProjectsStore = defineStore("projects", {
                 try {
                     const referencedPaths = new Set();
                     if (data.cover_image) {
-                        const p = extractStoragePath(data.cover_image);
+                        const p = extractStoragePath(data.cover_image, BUCKET);
                         if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
                     }
                     if (Array.isArray(data.images)) {
                         for (const pub of data.images) {
-                            const p = extractStoragePath(pub);
+                            const p = extractStoragePath(pub, BUCKET);
                             if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
                         }
                     }
                     const embedded = extractImageUrlsFromHtml(data.description || "");
                     for (const pub of embedded) {
-                        const p = extractStoragePath(pub);
+                        const p = extractStoragePath(pub, BUCKET);
                         if (p) referencedPaths.add(p.startsWith("/") ? p.slice(1) : p);
                     }
 
@@ -765,7 +737,7 @@ export const useProjectsStore = defineStore("projects", {
         getProjectFolderFromStoragePath(pathOrUrl) {
             if (!pathOrUrl) return null;
             try {
-                let p = extractStoragePath(pathOrUrl) ?? null;
+                let p = extractStoragePath(pathOrUrl, BUCKET) ?? null;
                 if (!p) {
                     try {
                         const u = new URL(pathOrUrl);
@@ -851,7 +823,7 @@ export const useProjectsStore = defineStore("projects", {
 
                     for (const url of uniqueUrls) {
                         try {
-                            const path = extractStoragePath(url);
+                            const path = extractStoragePath(url, BUCKET);
                             if (path) {
                                 const ok = await this.removePath(path);
                                 if (!ok) {

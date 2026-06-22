@@ -75,7 +75,7 @@ const saveNewSkill = async function () {
   }
 };
 
-const isEditMode = props.entryId != null;
+const isEditMode = props.entryId !== null;
 const isFormLoading = ref(isEditMode);
 const existingCertUrl = ref(null);
 const originalCertUrl = ref(null);
@@ -88,9 +88,9 @@ watch(() => store.type, function (newType) {
   if (newType !== "certification") {
     if (store.certFile) store.setCertFile(null);
     if (certFileInputRef.value) certFileInputRef.value.value = "";
-    store.certificateUrl = "";
+    store.setCertificateUrl("");
   } else if (existingCertUrl.value && !store.certificateUrl) {
-    store.certificateUrl = existingCertUrl.value;
+    store.setCertificateUrl(existingCertUrl.value);
   }
 });
 
@@ -146,7 +146,7 @@ const handleCertFileChange = async function (event) {
   const file = event.target.files?.[0] ?? null;
   try {
     await store.setCertFile(file);
-    if (file && !store.errors.certFile) store.certificateUrl = "";
+    if (file && !store.errors.certFile) store.setCertificateUrl("");
   } catch (err) {
     console.error("[cv-form] Error processing certificate file:", err);
   }
@@ -154,7 +154,7 @@ const handleCertFileChange = async function (event) {
 
 const removeExistingCert = function () {
   existingCertUrl.value = null;
-  store.certificateUrl = "";
+  store.setCertificateUrl("");
 };
 
 /* ---------- submit ---------- */
