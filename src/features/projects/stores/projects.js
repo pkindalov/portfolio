@@ -1,4 +1,4 @@
-﻿// src/stores/projects.js
+// src/stores/projects.js
 import {defineStore} from "pinia";
 import {supabase} from "@/supabase.js";
 import {useToast} from "vue-toastification";
