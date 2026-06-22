@@ -7,8 +7,8 @@ import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
 const props = defineProps({
   entryId: {
-    type: String,
     default: null,
+    validator: (v) => v === null || typeof v === "string",
   },
 });
 
@@ -149,7 +149,11 @@ const handleCertFileChange = async function (event) {
   const file = event.target.files?.[0] ?? null;
   try {
     await store.setCertFile(file);
-    if (file && !store.errors.certFile) store.setCertificateUrl("");
+    if (file && !store.errors.certFile) {
+      store.setCertificateUrl("");
+    } else if (!file && existingCertUrl.value) {
+      store.setCertificateUrl(existingCertUrl.value);
+    }
   } catch (err) {
     console.error("[cv-form] Error processing certificate file:", err);
   }
