@@ -98,7 +98,7 @@ const handleVisibility = function () {
 let unregisterAfterEach;
 const setupRouteRefresh = function () {
   unregisterAfterEach = router.afterEach((to) => {
-    if (to.path === "/admin/dashboard" || to.path === "/admin/projects") {
+    if (to.path === "/admin/dashboard" || to.path === "/admin/projects" || to.path === "/admin/cv") {
       fetchProjectsCount();
       fetchFocusCount();
       fetchCvCount();

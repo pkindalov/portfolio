@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
+import { useToast } from "vue-toastification";
 import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 import { useCvSkillsStore } from "@/features/cv/stores/cvSkills.js";
 
@@ -25,8 +26,8 @@ const tagItems = ref([]);        // { name: string, tag: string, _k: number }[]
 
 const syncToStore = function () {
   store.highlights = highlightItems.value.map((h) => h.value);
-  store.projects = projectItems.value.map(({ _k: _, ...rest }) => rest);
-  store.tags = tagItems.value.map(({ _k: _, ...rest }) => rest);
+  store.projects = projectItems.value.map(({ _k, ...rest }) => rest);
+  store.tags = tagItems.value.map(({ _k, ...rest }) => rest);
 };
 
 /* ---------- skill picker ---------- */
@@ -73,6 +74,7 @@ const saveNewSkill = async function () {
 };
 
 const isEditMode = props.entryId != null;
+const isFormLoading = ref(isEditMode);
 const existingCertUrl = ref(null);
 const originalCertUrl = ref(null);
 const loadError = ref(null);
@@ -93,13 +95,11 @@ watch(() => store.type, function (newType) {
 onMounted(async () => {
   store.resetForm();
   if (isEditMode) {
-    // fetchEntryById sets store.isLoading = true immediately, keeping the loading guard
-    // active throughout — prevents the empty form from flashing during skillsStore.fetchSkills().
     const [entry] = await Promise.all([
       store.fetchEntryById(props.entryId),
       skillsStore.fetchSkills(),
     ]);
-    if (!entry) { loadError.value = "Entry not found."; return; }
+    if (!entry) { loadError.value = "Entry not found."; isFormLoading.value = false; return; }
     store.type = entry.type;
     store.title = entry.title;
     store.organization = entry.organization;
@@ -119,6 +119,7 @@ onMounted(async () => {
     tagItems.value = Array.isArray(entry.tags)
       ? entry.tags.map((t) => ({ ...t, _k: nextKey() }))
       : [];
+    isFormLoading.value = false;
   } else {
     await skillsStore.fetchSkills();
   }
@@ -169,6 +170,7 @@ const handleSubmit = async function () {
     if (result.ok) router.push("/admin/cv");
   } catch (err) {
     console.error("[cv-form] Unexpected error during submit:", err);
+    useToast().error("An unexpected error occurred. Please try again.");
   }
 };
 
@@ -183,7 +185,7 @@ const cancel = function () { router.push("/admin/cv"); };
         <h3 class="section-title">{{ isEditMode ? "Edit Entry" : "Add CV Entry" }}</h3>
       </div>
 
-      <div v-if="store.isLoading" class="loading-state">
+      <div v-if="isFormLoading" class="loading-state">
         <span class="loading-spinner"></span>
         <span class="muted">Loading…</span>
       </div>
