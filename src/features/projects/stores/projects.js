@@ -35,7 +35,7 @@ function validateCoverFile(f) {
     return {ok: true, message: ""};
 }
 
-function validateImageFiles(files) {
+const validateImageFiles = function (files) {
     if (!files || files.length === 0) return {ok: true, message: ""};
     if (files.length > 8) return {ok: false, message: "Maximum 8 images allowed."};
     for (const f of files) {
@@ -43,9 +43,9 @@ function validateImageFiles(files) {
         if (f.size > MAX_FILE_SIZE) return {ok: false, message: "Each image must be smaller than 5MB."};
     }
     return {ok: true, message: ""};
-}
+};
 
-function extractImageUrlsFromHtml(html) {
+const extractImageUrlsFromHtml = function (html) {
     if (!html) return [];
     try {
         if (typeof DOMParser !== "undefined") {
@@ -63,7 +63,7 @@ function extractImageUrlsFromHtml(html) {
     } catch (e) {
         return [];
     }
-}
+};
 
 export const useProjectsStore = defineStore("projects", {
     state: () => ({
