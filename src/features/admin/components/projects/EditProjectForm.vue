@@ -7,7 +7,7 @@ import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
 import Switch from "@/shared/components/ui/Switch.vue";
 import {useAuthStore} from "@/features/admin/stores/auth.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
-import {stripPreCodeTagsKeepContent, transliterateCyrillic, extractStoragePath} from "@/shared/utils/common.js";
+import {stripPreCodeTagsKeepContent, transliterateCyrillic, extractStoragePath, sanitizeFileName} from "@/shared/utils/common.js";
 import PickNumberByRange from "@/shared/components/ui/PickNumberByRange.vue";
 import SelectCategory from "@/features/admin/components/projects/categories/SelectCategory.vue";
 
@@ -240,7 +240,7 @@ const uploadFileToStorage = async function (file, remotePath) {
 const uploadFiles = async function (files, projectSlug, prefix = "img") {
   if (!files || files.length === 0) return [];
   const promises = files.map((file) => {
-    const safeName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
+    const safeName = sanitizeFileName(file.name);
     const path = `projects/${projectSlug}/${prefix}_${safeName}`;
     return uploadFileToStorage(file, path)
         .then((url) => {
@@ -253,7 +253,7 @@ const uploadFiles = async function (files, projectSlug, prefix = "img") {
         });
   });
   return Promise.all(promises);
-}
+};
 
 /* remove storage object (returns boolean success) */
 const removeStorageObjectByUrl = async function (url) {
