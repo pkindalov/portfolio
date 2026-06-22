@@ -78,6 +78,9 @@ const confirmSkillDelete = async function () {
 
 const startEdit = function (skill) {
   skillToDelete.value = null;
+  renamingCategory.value = null;
+  renameValue.value = "";
+  confirmDeleteFor.value = null;
   store.startEdit(skill);
 };
 </script>

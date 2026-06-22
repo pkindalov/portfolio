@@ -114,7 +114,11 @@ export const useCvEntriesStore = defineStore("cvEntries", {
       const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: true });
       if (error) throw error;
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-      return data?.publicUrl ?? null;
+      if (!data?.publicUrl) {
+        try { await supabase.storage.from(BUCKET).remove([path]); } catch { /* best-effort */ }
+        throw new Error("Failed to retrieve upload URL");
+      }
+      return data.publicUrl;
     },
 
     async _deleteCertByUrl(url) {

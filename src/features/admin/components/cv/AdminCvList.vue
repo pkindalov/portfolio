@@ -1,5 +1,8 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
+
+const ITEMS_PER_PAGE = 20;
+const MAX_PAGINATION_BUTTONS = 7;
 import { useRouter } from "vue-router";
 import { useCvEntriesStore } from "@/features/cv/stores/cvEntries.js";
 
@@ -11,25 +14,23 @@ const store = useCvEntriesStore();
 const showDeleteModal = ref(false);
 const entryToDelete = ref(null);
 const currentPage = ref(1);
-const itemsPerPage = ref(20);
 
-const totalPages = computed(() => Math.max(1, Math.ceil(store.totalItems / itemsPerPage.value)));
+const totalPages = computed(() => Math.max(1, Math.ceil(store.totalItems / ITEMS_PER_PAGE)));
 
 const visiblePageNumbers = computed(() => {
   const total = totalPages.value;
   const current = currentPage.value;
-  const maxButtons = 7;
-  if (total <= maxButtons) return Array.from({ length: total }, (_, i) => i + 1);
+  if (total <= MAX_PAGINATION_BUTTONS) return [...Array(total).keys()].map((i) => i + 1);
   let start = Math.max(1, current - 3);
   let end = Math.min(total, current + 3);
-  if (start === 1) end = Math.min(total, maxButtons);
-  if (end === total) start = Math.max(1, total - maxButtons + 1);
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  if (start === 1) end = Math.min(total, MAX_PAGINATION_BUTTONS);
+  if (end === total) start = Math.max(1, total - MAX_PAGINATION_BUTTONS + 1);
+  return [...Array(end - start + 1).keys()].map((i) => start + i);
 });
 
-onMounted(() => store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value));
+onMounted(() => store.fetchEntriesAdmin(currentPage.value, ITEMS_PER_PAGE));
 
-watch(currentPage, () => store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value));
+watch(currentPage, () => store.fetchEntriesAdmin(currentPage.value, ITEMS_PER_PAGE));
 
 const promptDelete = function (entry) {
   entryToDelete.value = entry;
@@ -47,11 +48,11 @@ const confirmDelete = async function () {
   showDeleteModal.value = false;
   entryToDelete.value = null;
   if (res.ok) {
-    const lastPage = Math.max(1, Math.ceil(store.totalItems / itemsPerPage.value));
+    const lastPage = Math.max(1, Math.ceil(store.totalItems / ITEMS_PER_PAGE));
     if (currentPage.value > lastPage) {
       currentPage.value = lastPage;
     } else {
-      await store.fetchEntriesAdmin(currentPage.value, itemsPerPage.value);
+      await store.fetchEntriesAdmin(currentPage.value, ITEMS_PER_PAGE);
     }
   }
 };
@@ -107,7 +108,7 @@ const confirmDelete = async function () {
         </div>
       </div>
 
-      <div v-if="store.totalItems > itemsPerPage" class="pagination-wrap">
+      <div v-if="store.totalItems > ITEMS_PER_PAGE" class="pagination-wrap">
         <div class="pagination">
           <button class="outline-button" :disabled="currentPage === 1" @click="currentPage = Math.max(1, currentPage - 1)">Prev</button>
           <button

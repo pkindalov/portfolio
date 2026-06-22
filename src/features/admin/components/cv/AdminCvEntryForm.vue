@@ -76,12 +76,17 @@ const isEditMode = props.entryId != null;
 const existingCertUrl = ref(null);
 const originalCertUrl = ref(null);
 const loadError = ref(null);
+const certFileInputRef = ref(null);
 
 const isCertification = computed(() => store.type === "certification");
 
 watch(() => store.type, function (newType) {
-  if (newType !== "certification" && store.certFile) {
-    store.setCertFile(null);
+  if (newType !== "certification") {
+    if (store.certFile) store.setCertFile(null);
+    if (certFileInputRef.value) certFileInputRef.value.value = "";
+    store.certificateUrl = "";
+  } else if (existingCertUrl.value && !store.certificateUrl) {
+    store.certificateUrl = existingCertUrl.value;
   }
 });
 
@@ -365,6 +370,7 @@ const cancel = function () { router.push("/admin/cv"); };
           </div>
 
           <input
+            ref="certFileInputRef"
             type="file"
             accept="image/png,image/jpeg,image/webp,application/pdf"
             @change="handleCertFileChange"
