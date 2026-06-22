@@ -7,7 +7,7 @@ import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
 import Switch from "@/shared/components/ui/Switch.vue";
 import {useAuthStore} from "@/features/admin/stores/auth.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
-import {stripPreCodeTagsKeepContent, transliterateCyrillic} from "@/shared/utils/common.js";
+import {stripPreCodeTagsKeepContent, transliterateCyrillic, extractStoragePath} from "@/shared/utils/common.js";
 import PickNumberByRange from "@/shared/components/ui/PickNumberByRange.vue";
 import SelectCategory from "@/features/admin/components/projects/categories/SelectCategory.vue";
 
@@ -255,38 +255,9 @@ const uploadFiles = async function (files, projectSlug, prefix = "img") {
   return Promise.all(promises);
 }
 
-/* robust extraction of storage path from public URL */
-const extractStoragePath = function (url) {
-  try {
-    if (!url) return null;
-    const u = new URL(url);
-    const parts = u.pathname.split("/").filter(Boolean);
-    const pubIdx = parts.indexOf("public");
-    if (pubIdx !== -1 && parts[pubIdx + 1] === BUCKET) {
-      return decodeURIComponent(parts.slice(pubIdx + 2).join("/"));
-    }
-    const bucketIdx = parts.indexOf(BUCKET);
-    if (bucketIdx !== -1) {
-      return decodeURIComponent(parts.slice(bucketIdx + 1).join("/"));
-    }
-    const objIdx = parts.indexOf("object");
-    if (
-        objIdx !== -1 &&
-        parts[objIdx + 1] === "public" &&
-        parts[objIdx + 2] === BUCKET
-    ) {
-      return decodeURIComponent(parts.slice(objIdx + 3).join("/"));
-    }
-    return null;
-  } catch (err) {
-    console.warn("extractStoragePath error", err);
-    return null;
-  }
-};
-
 /* remove storage object (returns boolean success) */
 const removeStorageObjectByUrl = async function (url) {
-  const path = extractStoragePath(url);
+  const path = extractStoragePath(url, BUCKET);
   if (!path) {
     console.warn("Could not detect storage path for URL:", url);
     return false;

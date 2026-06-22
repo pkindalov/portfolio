@@ -65,6 +65,12 @@ export const useCvEntriesStore = defineStore("cvEntries", {
   },
 
   actions: {
+    setListFields({ highlights, projects, tags }) {
+      this.highlights = highlights;
+      this.projects = projects;
+      this.tags = tags;
+    },
+
     validateField(field) {
       switch (field) {
         case "title":

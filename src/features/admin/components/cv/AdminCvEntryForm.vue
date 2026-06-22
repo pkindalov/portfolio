@@ -25,9 +25,11 @@ const projectItems = ref([]);    // { name: string, description: string, _k: num
 const tagItems = ref([]);        // { name: string, tag: string, _k: number }[]
 
 const syncToStore = function () {
-  store.highlights = highlightItems.value.map((h) => h.value);
-  store.projects = projectItems.value.map(({ _k, ...rest }) => rest);
-  store.tags = tagItems.value.map(({ _k, ...rest }) => rest);
+  store.setListFields({
+    highlights: highlightItems.value.map((h) => h.value),
+    projects: projectItems.value.map(({ _k, ...rest }) => rest),
+    tags: tagItems.value.map(({ _k, ...rest }) => rest),
+  });
 };
 
 /* ---------- skill picker ---------- */
