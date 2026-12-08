@@ -9,20 +9,30 @@ const router = useRouter();
 const store = useCvFilesStore();
 
 const label = ref("");
+const autoLabel = ref("");
 const selectedFile = ref(null);
 const fileInput = ref(null);
 const fileToDelete = ref(null);
 
 onMounted(() => store.fetchAll());
 
+const stripExtension = function (fileName) {
+  return fileName.replace(/\.[^.]+$/, "");
+};
+
 const handleFileChange = function (event) {
   selectedFile.value = event.target.files[0] ?? null;
+  const isLabelUntouched = label.value === "" || label.value === autoLabel.value;
+  if (!isLabelUntouched) return;
+  autoLabel.value = selectedFile.value ? stripExtension(selectedFile.value.name) : "";
+  label.value = autoLabel.value;
 };
 
 const submitUpload = async function () {
   const result = await store.upload(label.value, selectedFile.value);
   if (!result.ok) return;
   label.value = "";
+  autoLabel.value = "";
   selectedFile.value = null;
   fileInput.value.value = "";
 };
@@ -42,57 +52,77 @@ const formatDate = function (isoDate) {
     <div class="admin-card">
       <div class="admin-header">
         <h3 class="section-title no-margin">CV Files</h3>
-        <button class="outline-button" @click="router.push('/admin/dashboard')">Back to dashboard</button>
+        <button class="quiet-link" type="button" @click="router.push('/admin/dashboard')">Dashboard</button>
       </div>
 
       <form class="upload-form" @submit.prevent="submitUpload">
-        <label class="field">
-          <span class="field-label">Label</span>
-          <input v-model="label" type="text" placeholder="e.g. 2026 – Full-stack" :disabled="store.isBusy" />
+        <input
+          v-model="label"
+          class="text-input"
+          type="text"
+          aria-label="Label"
+          placeholder="Label, e.g. 2026 – Full-stack"
+          :disabled="store.isBusy"
+        />
+        <label class="dropzone">
+          <input
+            ref="fileInput"
+            class="visually-hidden"
+            type="file"
+            :accept="ACCEPT_ATTRIBUTE"
+            :disabled="store.isBusy"
+            @change="handleFileChange"
+          />
+          <span v-if="selectedFile" class="dropzone-name">{{ selectedFile.name }}</span>
+          <template v-else>
+            <span class="dropzone-text">Choose a PDF, DOC or DOCX file</span>
+            <span class="muted dropzone-hint">max 10MB</span>
+          </template>
         </label>
-        <label class="field">
-          <span class="field-label">File (PDF, DOC, DOCX – max 10MB)</span>
-          <input ref="fileInput" type="file" :accept="ACCEPT_ATTRIBUTE" :disabled="store.isBusy" @change="handleFileChange" />
-        </label>
-        <button class="primary-button" type="submit" :disabled="store.isBusy">
+        <button class="primary-button upload-button" type="submit" :disabled="store.isBusy">
           {{ store.isBusy ? "Uploading…" : "Upload" }}
         </button>
       </form>
 
-      <div v-if="store.isLoading" class="muted">Loading…</div>
-      <div v-else-if="store.loadingError" class="muted error">{{ store.loadingError }}</div>
-      <div v-else-if="!store.files.length" class="muted empty">
-        No CV versions yet. The site currently serves the built-in fallback PDF.
-      </div>
+      <p v-if="store.isLoading" class="muted state-message">Loading…</p>
+      <p v-else-if="store.loadingError" class="state-message error">{{ store.loadingError }}</p>
+      <p v-else-if="!store.files.length" class="muted state-message">
+        No CV versions yet. The site currently serves the built-in fallback PDF
+      </p>
 
-      <div v-else class="file-list">
-        <div v-for="cvFile in store.files" :key="cvFile.id" class="file-card">
+      <ul v-else class="file-list">
+        <li
+          v-for="cvFile in store.files"
+          :key="cvFile.id"
+          class="file-row"
+          :class="{ 'file-row--active': cvFile.is_active }"
+        >
           <div class="file-info">
-            <strong class="file-label">{{ cvFile.label }}</strong>
+            <span class="file-label">{{ cvFile.label }}</span>
             <span class="muted file-meta">{{ cvFile.file_name }} · {{ formatDate(cvFile.created_at) }}</span>
           </div>
           <div class="file-actions">
-            <span v-if="cvFile.is_active" class="active-badge">Active</span>
+            <span v-if="cvFile.is_active" class="status-pill">Active</span>
             <template v-else>
-              <button class="outline-button sm" :disabled="store.busyId === cvFile.id" @click="store.setActive(cvFile)">
+              <button class="row-button" type="button" :disabled="store.busyId === cvFile.id" @click="store.setActive(cvFile)">
                 Make active
               </button>
-              <button class="outline-button sm danger" :disabled="store.busyId === cvFile.id" @click="fileToDelete = cvFile">
+              <button class="row-button row-button--danger" type="button" :disabled="store.busyId === cvFile.id" @click="fileToDelete = cvFile">
                 Delete
               </button>
             </template>
           </div>
-        </div>
-      </div>
+        </li>
+      </ul>
     </div>
 
     <div v-if="fileToDelete" class="modal-backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-cv-title">
-        <h4 id="delete-cv-title">Delete CV version?</h4>
-        <p>Delete <strong>{{ fileToDelete.label }}</strong> ({{ fileToDelete.file_name }}) permanently?</p>
+        <h4 id="delete-cv-title" class="modal-title">Delete CV version?</h4>
+        <p class="modal-text">Delete <strong>{{ fileToDelete.label }}</strong> ({{ fileToDelete.file_name }}) permanently?</p>
         <div class="modal-actions">
-          <button class="outline-button" :disabled="store.busyId !== null" @click="fileToDelete = null">Cancel</button>
-          <button class="primary-button" :disabled="store.busyId !== null" @click="confirmDelete">Yes, delete</button>
+          <button class="outline-button" type="button" :disabled="store.busyId !== null" @click="fileToDelete = null">Cancel</button>
+          <button class="primary-button danger-button" type="button" :disabled="store.busyId !== null" @click="confirmDelete">Yes, delete</button>
         </div>
       </div>
     </div>
@@ -103,147 +133,281 @@ const formatDate = function (isoDate) {
 *, *::before, *::after { box-sizing: border-box; }
 
 .admin-wrap {
+  --danger-color: #b91c1c;
+  --success-color: #16a34a;
+  --control-height: 2.75rem;
+  --row-height: 4rem;
+  --focus-ring: 0 0 0 0.1875rem rgba(14, 165, 233, 0.35);
+  --ease: 0.2s ease-in-out;
+
   max-width: 68.75rem;
   margin: 2rem auto;
   padding-top: 3.2rem;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-inline: 0.75rem;
 }
 
 .admin-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
   gap: 1rem;
-  flex-wrap: wrap;
+  margin-bottom: 1rem;
 }
 
 .no-margin { margin: 0; }
-.empty { margin-top: 1rem; }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.quiet-link {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-light);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--ease), background-color var(--ease);
+}
+
+.quiet-link:hover { color: var(--text-dark); background-color: var(--bg-color); }
+.quiet-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Upload card: one row on desktop, stacked on mobile */
 .upload-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 0.75rem;
   margin-bottom: 1.5rem;
   padding: 1rem;
-  border: 1px dashed var(--border-color);
-  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
 }
 
-.field {
+@media (min-width: 48rem) {
+  .upload-form {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: stretch;
+  }
+}
+
+.text-input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--card-bg);
+  color: var(--text-dark);
+  font: inherit;
+  transition: border-color var(--ease), box-shadow var(--ease), background-color var(--ease);
+}
+
+.text-input::placeholder { color: var(--light-text); }
+.text-input:hover:not(:disabled) { border-color: var(--light-text); }
+.text-input:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+.text-input:disabled { background: var(--bg-color); color: var(--light-text); cursor: not-allowed; }
+
+.dropzone {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  flex: 1;
-  min-width: 14rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 0.75rem;
+  border: 1px dashed var(--light-text);
+  border-radius: var(--border-radius);
+  background: var(--card-bg);
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color var(--ease), background-color var(--ease), box-shadow var(--ease);
 }
 
-.field-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-light);
+.dropzone:hover { border-color: var(--primary-color); background-color: var(--bg-color); }
+.dropzone:has(:focus-visible) {
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+.dropzone:has(:disabled) {
+  background: var(--bg-color);
+  border-color: var(--border-color);
+  color: var(--light-text);
+  cursor: not-allowed;
 }
 
+.dropzone-text,
+.dropzone-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropzone-hint { font-size: 0.875rem; white-space: nowrap; }
+
+.upload-button {
+  min-height: var(--control-height);
+  padding-inline: 1.5rem;
+}
+
+/* Version list */
 .file-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  overflow: hidden;
 }
 
-.file-card {
+.file-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.875rem 1rem;
-  background: var(--card-bg, #fff);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 0.2s ease-in-out;
+  min-height: var(--row-height);
+  padding: 0.75rem 1rem;
+  background: var(--card-bg);
+  transition: background-color var(--ease);
 }
 
-.file-card:hover { box-shadow: var(--shadow-md); }
+.file-row + .file-row { border-top: 1px solid var(--border-color); }
+.file-row:hover { background-color: var(--bg-color); }
+.file-row--active { background-color: var(--bg-color); }
 
 .file-info {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
-.file-label { word-break: break-word; }
-.file-meta { font-size: 0.8rem; word-break: break-all; }
+.file-label {
+  color: var(--text-dark);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.file-meta { font-size: 0.875rem; overflow-wrap: anywhere; }
 
 .file-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
-.active-badge {
-  padding: 0.2rem 0.65rem;
-  border-radius: 9999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  background-color: rgba(34, 197, 94, 0.12);
-  color: #15803d;
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  color: var(--text-light);
+  font-size: 0.875rem;
 }
 
-.outline-button.sm {
-  padding: 0.3rem 0.6rem;
-  font-size: 0.82rem;
-  min-height: 1.875rem;
+.status-pill::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--success-color);
 }
 
-.outline-button.danger {
-  border-color: #f87171;
-  color: #dc2626;
+.row-button {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: color var(--ease), background-color var(--ease), border-color var(--ease), box-shadow var(--ease);
 }
 
-.outline-button.danger:hover:not(:disabled) {
-  background-color: rgba(239, 68, 68, 0.06);
+.row-button:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-dark); }
+.row-button:active:not(:disabled) { background-color: var(--bg-color); }
+.row-button:focus-visible { outline: none; border-color: var(--primary-color); box-shadow: var(--focus-ring); }
+.row-button:disabled { color: var(--light-text); cursor: not-allowed; }
+
+.row-button--danger { border-color: transparent; color: var(--text-light); }
+.row-button--danger:hover:not(:disabled) {
+  border-color: transparent;
+  background-color: rgba(185, 28, 28, 0.08);
+  color: var(--danger-color);
 }
 
-.primary-button, .outline-button {
-  min-height: 2.25rem;
-  padding: 0.45rem 0.7rem;
-  line-height: 1;
+@media (max-width: 36rem) {
+  .file-row { flex-wrap: wrap; }
+  .file-actions { margin-left: auto; }
 }
 
+/* Empty, loading and error */
+.state-message {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.error { color: var(--danger-color); }
+.muted { color: var(--text-light); }
+
+/* Modal */
 .modal-backdrop {
-  padding: 1rem;
   position: fixed;
   inset: 0;
+  z-index: 3000;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 1rem;
   background: rgba(0, 0, 0, 0.45);
-  z-index: 3000;
 }
 
 .modal {
   width: 100%;
-  max-width: 32.5rem;
-  background: white;
-  padding: 1.25rem;
-  border-radius: 12px;
+  max-width: 28rem;
+  padding: 1.5rem;
+  background: var(--card-bg);
   border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
   box-shadow: var(--shadow-lg);
 }
 
+.modal-title { margin: 0 0 0.5rem; font-weight: 600; color: var(--text-dark); }
+.modal-text { margin: 0; color: var(--text-light); overflow-wrap: anywhere; }
+
 .modal-actions {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
   justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
 
-.muted { color: var(--text-light); }
-.error { color: tomato; }
+.modal-actions .outline-button,
+.modal-actions .primary-button { min-height: var(--control-height); padding-inline: 1.25rem; }
+
+.danger-button { background-color: var(--danger-color); border-color: var(--danger-color); }
+.danger-button:hover:not(:disabled) { background-color: #991b1b; border-color: #991b1b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-link, .text-input, .dropzone, .file-row, .row-button { transition: none; }
+}
 </style>
