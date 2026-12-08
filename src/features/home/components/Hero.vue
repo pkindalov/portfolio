@@ -1,4 +1,6 @@
-<script setup></script>
+<script setup>
+import { yearsExperience } from "@/features/about/data/aboutStats.js";
+</script>
 
 <template>
   <section id="home" class="hero">
@@ -15,7 +17,7 @@
         </h1>
 
         <p class="hero-description">
-          5+ years building web applications end to end, from PHP, JavaScript
+          {{ yearsExperience }} years building web applications end to end, from PHP, JavaScript
           and MySQL back ends to Vue and React interfaces. Explore the
           projects below to see my work.
         </p>

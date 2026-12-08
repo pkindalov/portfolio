@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/features/admin/stores/auth";
 
 const routes = [
-  { path: "/", name: "Home", meta: { title: "Panayot Kindalov | Web Developer" }, component: () => import("@/features/home/views/HomeView.vue") },
+  { path: "/", name: "Home", meta: { title: "Panayot Kindalov | Full-Stack Web Developer" }, component: () => import("@/features/home/views/HomeView.vue") },
   { path: "/projects", name: "Projects", meta: { title: "Projects | Panayot Kindalov" }, component: () => import("@/features/projects/views/ProjectsView.vue") },
   { path: "/skills", name: "Skills", meta: { title: "Skills | Panayot Kindalov" }, component: () => import("@/features/skills/views/SkillsView.vue") },
   { path: "/current-focus", name: "Current Focus", meta: { title: "Current Focus | Panayot Kindalov" }, component: () => import("@/features/current-focus/views/CurrentFocusView.vue") },

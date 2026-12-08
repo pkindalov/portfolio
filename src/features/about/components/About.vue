@@ -1,7 +1,7 @@
 <script setup>
 import profileImg from "@/assets/images/me.webp";
 import Stat from "@/features/about/components/Stat.vue";
-import aboutStats from "@/features/about/data/aboutStats.js";
+import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js";
 </script>
 <template>
   <section id="about" class="about">
@@ -21,7 +21,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
           <h2 class="section-title">About Me</h2>
 
           <p>
-            Hello! I'm Panayot, a passionate web developer with 5+ years of
+            Hello! I'm Panayot, a passionate web developer with {{ yearsExperience }} years of
             professional experience in building websites and web applications.
           </p>
 
