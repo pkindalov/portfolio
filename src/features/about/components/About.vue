@@ -21,7 +21,7 @@ import aboutStats from "@/features/about/data/aboutStats.js";
           <h2 class="section-title">About Me</h2>
 
           <p>
-            Hello! I'm Panayot, a passionate web developer with 4 years of
+            Hello! I'm Panayot, a passionate web developer with 5+ years of
             professional experience in building websites and web applications.
           </p>
 
