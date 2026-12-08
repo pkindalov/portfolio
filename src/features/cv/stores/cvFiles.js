@@ -5,6 +5,7 @@ import { sanitizeFileName, hasMinLength } from "@/shared/utils/common.js";
 
 const BUCKET = "cv-files";
 const FALLBACK_CV_URL = "/resources/PanayotKindalovResumeActual2025.pdf";
+const PAGE_SIZE = 10;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MIN_LABEL_LENGTH = 3;
 const ACCEPTED_TYPES = [
@@ -24,12 +25,18 @@ const buildDownloadUrl = function (cvFile) {
 export const useCvFilesStore = defineStore("cvFiles", {
   state: () => ({
     files: [],
+    page: 1,
+    totalItems: 0,
     activeDownloadUrl: FALLBACK_CV_URL,
     isLoading: false,
     isBusy: false,
     busyId: null,
     loadingError: null,
   }),
+
+  getters: {
+    totalPages: (state) => Math.max(1, Math.ceil(state.totalItems / PAGE_SIZE)),
+  },
 
   actions: {
     validateFile(file) {
@@ -54,19 +61,30 @@ export const useCvFilesStore = defineStore("cvFiles", {
       }
     },
 
-    async fetchAll() {
+    async fetchAll(requestedPage = this.page) {
       this.isLoading = true;
       this.loadingError = null;
       try {
+        const { count, error: countError } = await supabase
+          .from("cv_files")
+          .select("id", { count: "exact", head: true });
+        if (countError) throw countError;
+
+        this.totalItems = typeof count === "number" ? count : 0;
+        this.page = Math.min(Math.max(1, requestedPage), this.totalPages);
+        const from = (this.page - 1) * PAGE_SIZE;
+
         const { data, error } = await supabase
           .from("cv_files")
           .select(CV_COLUMNS)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .range(from, from + PAGE_SIZE - 1);
         if (error) throw error;
         this.files = Array.isArray(data) ? data : [];
       } catch (err) {
         this.loadingError = err?.message ?? "Failed to load CV files";
         this.files = [];
+        this.totalItems = 0;
       } finally {
         this.isLoading = false;
       }
@@ -98,7 +116,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
         if (insertError) throw insertError;
 
         toast.success("CV uploaded");
-        await this.fetchAll();
+        await this.fetchAll(1);
         return { ok: true };
       } catch (err) {
         if (isFileUploaded) await this._removeStoredFile(storagePath);
@@ -138,8 +156,8 @@ export const useCvFilesStore = defineStore("cvFiles", {
         const { error } = await supabase.from("cv_files").delete().eq("id", cvFile.id);
         if (error) throw error;
         await this._removeStoredFile(cvFile.storage_path);
-        this.files = this.files.filter((existingFile) => existingFile.id !== cvFile.id);
         toast.success(`"${cvFile.label}" deleted`);
+        await this.fetchAll();
         return { ok: true };
       } catch (err) {
         toast.error("Failed to delete CV: " + (err?.message ?? ""));

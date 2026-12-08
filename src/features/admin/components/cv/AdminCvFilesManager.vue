@@ -14,7 +14,7 @@ const selectedFile = ref(null);
 const fileInput = ref(null);
 const fileToDelete = ref(null);
 
-onMounted(() => store.fetchAll());
+onMounted(() => store.fetchAll(1));
 
 const stripExtension = function (fileName) {
   return fileName.replace(/\.[^.]+$/, "");
@@ -114,6 +114,16 @@ const formatDate = function (isoDate) {
           </div>
         </li>
       </ul>
+
+      <nav v-if="store.totalPages > 1" class="pagination" aria-label="CV files pagination">
+        <button class="row-button" type="button" :disabled="store.page === 1 || store.isLoading" @click="store.fetchAll(store.page - 1)">
+          Previous
+        </button>
+        <span class="muted pagination-info">Page {{ store.page }} of {{ store.totalPages }}</span>
+        <button class="row-button" type="button" :disabled="store.page >= store.totalPages || store.isLoading" @click="store.fetchAll(store.page + 1)">
+          Next
+        </button>
+      </nav>
     </div>
 
     <div v-if="fileToDelete" class="modal-backdrop">
@@ -367,6 +377,16 @@ const formatDate = function (isoDate) {
 }
 
 .error { color: var(--danger-color); }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pagination-info { font-size: 0.875rem; }
+
 .muted { color: var(--text-light); }
 
 /* Modal */
