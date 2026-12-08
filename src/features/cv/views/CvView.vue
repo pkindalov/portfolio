@@ -5,6 +5,7 @@ import CvTimeline from '../components/CvTimeline.vue';
 import CvDetailPanel from '../components/CvDetailPanel.vue';
 import { useCvEntriesStore } from '../stores/cvEntries.js';
 import { useCvSkillsStore } from '../stores/cvSkills.js';
+import { useCvFilesStore } from '../stores/cvFiles.js';
 
 const cvPageUrl = encodeURIComponent(window.location.href);
 const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${cvPageUrl}`;
@@ -12,11 +13,12 @@ const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${cvPageU
 
 const entriesStore = useCvEntriesStore();
 const skillsStore = useCvSkillsStore();
+const cvFilesStore = useCvFilesStore();
 
 const activeEntryId = ref(null);
 
 onMounted(async () => {
-  await Promise.all([entriesStore.fetchEntries(), skillsStore.fetchSkills()]);
+  await Promise.all([entriesStore.fetchEntries(), skillsStore.fetchSkills(), cvFilesStore.fetchActive()]);
   if (entriesStore.entries.length) {
     activeEntryId.value = entriesStore.entries[0].id;
   }
@@ -63,7 +65,7 @@ const activeEntry = computed(function() {
               </svg>
             </a>
             <a
-              href="/resources/PanayotKindalovResumeActual2025.pdf"
+              :href="cvFilesStore.activeDownloadUrl"
               download
               class="primary-button cv-download-btn"
               aria-label="Download resume as PDF"

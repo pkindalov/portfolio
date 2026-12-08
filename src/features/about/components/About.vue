@@ -2,6 +2,12 @@
 import profileImg from "@/assets/images/me.webp";
 import Stat from "@/features/about/components/Stat.vue";
 import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js";
+import { onMounted } from "vue";
+import { useCvFilesStore } from "@/features/cv/stores/cvFiles.js";
+
+const cvFilesStore = useCvFilesStore();
+
+onMounted(() => cvFilesStore.fetchActive());
 </script>
 <template>
   <section id="about" class="about">
@@ -47,7 +53,7 @@ import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js
             />
           </div>
 
-          <a href="/resources/PanayotKindalovResumeActual2025.pdf" download class="primary-button">
+          <a :href="cvFilesStore.activeDownloadUrl" download class="primary-button">
             Download Resume
           </a>
         </div>
