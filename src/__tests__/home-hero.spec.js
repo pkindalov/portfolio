@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import Hero from "@/features/home/components/Hero.vue";
+import { yearsExperience } from "@/features/about/data/aboutStats.js";
 
 const router = createRouter({
   history: createMemoryHistory(),
@@ -18,6 +19,11 @@ describe("Home Hero — rendering", () => {
   it("renders the 'Web Developer' tag", () => {
     const wrapper = mountHero();
     expect(wrapper.text()).toContain("Web Developer");
+  });
+
+  it("renders the shared years of experience in the description", () => {
+    const wrapper = mountHero();
+    expect(wrapper.find(".hero-description").text()).toContain(`${yearsExperience} years`);
   });
 
   it("renders the hero title", () => {
