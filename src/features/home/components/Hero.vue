@@ -1,4 +1,6 @@
-<script setup></script>
+<script setup>
+import { yearsExperience } from "@/features/about/data/aboutStats.js";
+</script>
 
 <template>
   <section id="home" class="hero">
@@ -6,18 +8,18 @@
       <div class="hero-content">
         <div class="hero-tag">
           <div class="tag-line"></div>
-          <span>Web Developer</span>
+          <span>Full-Stack Web Developer</span>
         </div>
 
         <h1 class="hero-title">
-          Crafting Digital Experiences with
-          <span class="accent-text">Precision & Purpose</span>
+          Full-Stack Developer Building
+          <span class="accent-text">Real, Working Products</span>
         </h1>
 
         <p class="hero-description">
-          I design and build modern web applications that balance aesthetic
-          beauty with functional excellence, creating memorable digital products
-          that users love.
+          {{ yearsExperience }} years building web applications end to end, from PHP, JavaScript
+          and MySQL back ends to Vue and React interfaces. Explore the
+          projects below to see my work.
         </p>
 
         <div class="hero-cta">
