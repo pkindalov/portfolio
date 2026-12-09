@@ -1,10 +1,10 @@
 <script setup>
-import Contact from "@/features/contact/components/Contact.vue";
+import ContactSection from "@/features/contact/components/ContactSection.vue";
 </script>
 
 <template>
   <div class="page-offset">
-    <Contact />
+    <ContactSection />
   </div>
 </template>
 

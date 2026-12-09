@@ -1,7 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import Carousel from "@/shared/components/ui/Carousel.vue";
+import Carousel from "@/shared/components/ui/BaseCarousel.vue";
 
 const multi = { title: "Project", images: ["a.jpg", "b.jpg", "c.jpg"], alt: "Alt" };
 const single = { title: "Single", images: ["only.jpg"] };

@@ -3,8 +3,8 @@ import {ref, computed, onMounted, watch} from "vue";
 import {useRouter} from "vue-router";
 import {useToast} from "vue-toastification";
 import {useProjectsStore} from "@/features/projects/stores/projects";
-import Switch from "@/shared/components/ui/Switch.vue";
-import Search from "@/shared/components/ui/Search.vue";
+import BaseSwitch from "@/shared/components/ui/BaseSwitch.vue";
+import BaseSearch from "@/shared/components/ui/BaseSearch.vue";
 
 const router = useRouter();
 const toast = useToast();
@@ -122,7 +122,7 @@ const clearSearch = async function() {
 
         <div class="header-right">
           <div class="search-area">
-            <Search
+            <BaseSearch
                 :currentPage="currentPage"
                 :totalPages="totalPages"
                 :itemsPerPage="itemsPerPage"
@@ -152,7 +152,7 @@ const clearSearch = async function() {
       </div>
 
       <div class="showDraftOptionCont">
-       <Switch v-model="isDraft" label-on-text="Hide Drafts" label-off-text="Show Drafts" />
+       <BaseSwitch v-model="isDraft" label-on-text="Hide Drafts" label-off-text="Show Drafts" />
       </div>
 
       <div v-if="projectsStore.isLoading" class="muted">Loading…</div>

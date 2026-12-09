@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import Pagination from "@/shared/components/ui/Pagination.vue";
+import Pagination from "@/shared/components/ui/BasePagination.vue";
 
 const mountPagination = (props) => mount(Pagination, { props });
 

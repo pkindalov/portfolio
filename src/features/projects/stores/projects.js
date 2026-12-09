@@ -23,7 +23,7 @@ const slugify = function (input) {
 };
 
 
-const isValidSlug = (s) => !s || /^[a-z0-9\-]+$/.test(s);
+const isValidSlug = (s) => !s || /^[a-z0-9-]+$/.test(s);
 const parseTags = (s) => (!s ? [] : s.split(",").map((t) => t.trim()).filter(Boolean));
 const selectWithCategory =
     "id,slug,title,description,alt,cover_image,images,tags,category_id,project_categories(name, description)";
@@ -53,14 +53,13 @@ const extractImageUrlsFromHtml = function (html) {
             return Array.from(doc.querySelectorAll("img"))
                 .map((img) => img.getAttribute("src"))
                 .filter(Boolean);
-        } else {
-            const urls = [];
-            const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
-            let m;
-            while ((m = re.exec(html)) !== null) urls.push(m[1]);
-            return urls;
         }
-    } catch (e) {
+        const urls = [];
+        const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
+        let m;
+        while ((m = re.exec(html)) !== null) urls.push(m[1]);
+        return urls;
+    } catch {
         return [];
     }
 };
@@ -107,7 +106,7 @@ export const useProjectsStore = defineStore("projects", {
     getters: {
         uploadPercent: (state) => (state.totalUnits === 0 ? 0 : Math.round((state.completedUnits / state.totalUnits) * 100)),
         computedSlug: (state) => (state.slug && state.slug.trim() ? slugify(state.slug) : slugify(state.title)),
-        isSlugManual: (state) => !!(state.slug && state.slug.trim()),
+        isSlugManual: (state) => Boolean(state.slug && state.slug.trim()),
         isFormValid: (state) => {
             const titleOk = hasMinLength(state.title, 3);
             const slugOk = isValidSlug(state.slug);
@@ -227,7 +226,7 @@ export const useProjectsStore = defineStore("projects", {
                     this.removePendingUpload(normalized);
                     return true;
                 }
-            } catch (e) {}
+            } catch { /* fall through to the decoded path */ }
             try {
                 const decoded = decodeURIComponent(normalized);
                 if (decoded !== normalized) {
@@ -237,7 +236,7 @@ export const useProjectsStore = defineStore("projects", {
                         return true;
                     }
                 }
-            } catch (e) {}
+            } catch { /* decoded retry failed, report not removed */ }
             return false;
         },
 
@@ -270,7 +269,7 @@ export const useProjectsStore = defineStore("projects", {
                                 path = decodeURIComponent(after.split(/[?#]/)[0]);
                             }
                         }
-                    } catch (e) {}
+                    } catch { /* malformed URL, path stays empty */ }
                 }
 
                 if (path) {
@@ -282,8 +281,7 @@ export const useProjectsStore = defineStore("projects", {
                             const ok2 = await this.removePath(decoded);
                             if (ok2) return true;
                         }
-                    } catch (e) {
-                    }
+                    } catch { /* decoded retry failed, report not removed */ }
                 }
                 return false;
             } catch (err) {
@@ -310,57 +308,54 @@ export const useProjectsStore = defineStore("projects", {
         // remotePath may be full or partial; if you pass (folder/file) it will be used.
         // If you pass null for projectSlug, the store determines folder via _determineUploadFolder.
         async uploadFileToStorage(fileOrBlob, remotePath = null, projectSlug = null) {
-            try {
-                // If remotePath provided and looks like full path use it; else build
-                let finalPath = null;
-                if (remotePath && typeof remotePath === "string" && remotePath.length) {
-                    // normalize path but sanitize last segment if needed
-                    const parts = remotePath.split("/").filter(Boolean);
-                    if (parts.length > 0) {
-                        let last = parts.pop();
-                        try {
-                            last = decodeURIComponent(last);
-                        } catch (e) { /* ignore */
-                        }
-                        const needsSanitize = /[^\x00-\x7F]/.test(last) || /[^A-Za-z0-9\-\._]/.test(last);
-                        if (needsSanitize) last = sanitizeFileName(last);
-                        else last = last.replace(/\s+/g, "_");
-                        parts.push(last);
-                        finalPath = parts.join("/");
-                    } else {
-                        finalPath = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
+            // If remotePath provided and looks like full path use it; else build
+            let finalPath;
+            if (remotePath && typeof remotePath === "string" && remotePath.length) {
+                // normalize path but sanitize last segment if needed
+                const parts = remotePath.split("/").filter(Boolean);
+                if (parts.length > 0) {
+                    let last = parts.pop();
+                    try {
+                        last = decodeURIComponent(last);
+                    } catch (e) {
+                        console.warn("uploadFileToStorage: filename is not URI-encoded, using as is", e);
                     }
+                    const needsSanitize = /[^\p{ASCII}]/u.test(last) || /[^A-Za-z0-9._-]/.test(last);
+                    if (needsSanitize) last = sanitizeFileName(last);
+                    else last = last.replace(/\s+/g, "_");
+                    parts.push(last);
+                    finalPath = parts.join("/");
                 } else {
-                    // build from folder + sanitized name
-                    const folderSlug = this._determineUploadFolder(projectSlug);
-                    const safeName = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
-                    finalPath = `projects/${folderSlug}/${safeName}`;
+                    finalPath = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
                 }
-
-                const normalized = finalPath.startsWith("/") ? finalPath.slice(1) : finalPath;
-
-                // If we received a Blob without a name, try to create a File with proper name
-                let toUpload = fileOrBlob;
-                if (toUpload && typeof toUpload === "object" && !(toUpload instanceof File) && toUpload instanceof Blob) {
-                    // create File from Blob, use last segment as filename
-                    const filename = normalized.split("/").pop() || `file_${Date.now()}`;
-                    toUpload = new File([toUpload], filename, {type: toUpload.type || "application/octet-stream"});
-                }
-
-
-                const {error} = await supabase.storage.from(BUCKET).upload(normalized, toUpload, {upsert: true});
-                if (error) throw error;
-
-                // track
-                this.addPendingUpload(normalized);
-
-                const {data: publicData} = supabase.storage.from(BUCKET).getPublicUrl(normalized);
-                const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-                if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
-                return publicUrl;
-            } catch (err) {
-                throw err;
+            } else {
+                // build from folder + sanitized name
+                const folderSlug = this._determineUploadFolder(projectSlug);
+                const safeName = sanitizeFileName((fileOrBlob && fileOrBlob.name) || "file");
+                finalPath = `projects/${folderSlug}/${safeName}`;
             }
+
+            const normalized = finalPath.startsWith("/") ? finalPath.slice(1) : finalPath;
+
+            // If we received a Blob without a name, try to create a File with proper name
+            let toUpload = fileOrBlob;
+            if (toUpload && typeof toUpload === "object" && !(toUpload instanceof File) && toUpload instanceof Blob) {
+                // create File from Blob, use last segment as filename
+                const filename = normalized.split("/").pop() || `file_${Date.now()}`;
+                toUpload = new File([toUpload], filename, {type: toUpload.type || "application/octet-stream"});
+            }
+
+
+            const {error} = await supabase.storage.from(BUCKET).upload(normalized, toUpload, {upsert: true});
+            if (error) throw error;
+
+            // track
+            this.addPendingUpload(normalized);
+
+            const {data: publicData} = supabase.storage.from(BUCKET).getPublicUrl(normalized);
+            const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
+            if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
+            return publicUrl;
         },
 
         async uploadFiles(files, projectSlug, prefix = "img") {
@@ -415,11 +410,10 @@ export const useProjectsStore = defineStore("projects", {
                         }
                     }
                     return {ok: true, removed: removedCount};
-                } else {
-                    // prune pendingUploads
-                    for (const p of normalized) this.removePendingUpload(p);
-                    return {ok: true, removed: normalized.length};
                 }
+                // prune pendingUploads
+                for (const p of normalized) this.removePendingUpload(p);
+                return {ok: true, removed: normalized.length};
             } catch (e) {
                 console.warn("cleanupProjectFolder: unexpected error", e);
                 return {ok: false, message: "unexpected", error: e};
@@ -518,7 +512,6 @@ export const useProjectsStore = defineStore("projects", {
                                     if (oldPublicUrl && newPublicUrl) urlMap[oldPublicUrl] = newPublicUrl;
                                     // also map path-based matches (in case description contains raw path)
                                     const oldPathPretty = oldPath.startsWith("/") ? oldPath.slice(1) : oldPath;
-                                    const newPathPretty = newPath.startsWith("/") ? newPath.slice(1) : newPath;
                                     urlMap[oldPathPretty] = newPublicUrl;
                                 } catch (e) {
                                     console.warn("createProject: moving session file failed for", item.name, e);
@@ -535,7 +528,8 @@ export const useProjectsStore = defineStore("projects", {
                                 try {
                                     const encoded = encodeURI(oldUrl);
                                     updatedDescription = updatedDescription.split(encoded).join(newUrl);
-                                } catch (e) { /* ignore */
+                                } catch (e) {
+                                    console.warn("createProject: could not encode old image URL", oldUrl, e);
                                 }
                                 // also handle path-only occurrences:
                                 const oldPathOnly = oldUrl.split("/").slice(-2).join("/"); // naive fallback
@@ -642,8 +636,7 @@ export const useProjectsStore = defineStore("projects", {
                 this.errorMsg = err?.message || "Failed to create project";
                 try {
                     useToast().error("❌ " + this.errorMsg);
-                } catch (e) {
-                }
+                } catch { /* toast unavailable outside app context */ }
                 return {ok: false, message: this.errorMsg};
             } finally {
                 this.busy = false;
@@ -747,7 +740,7 @@ export const useProjectsStore = defineStore("projects", {
                             const after = pathname.slice(idx + 1);
                             p = after;
                         }
-                    } catch (e) {
+                    } catch {
                         const idx2 = String(pathOrUrl).indexOf("projects/");
                         if (idx2 !== -1) {
                             p = String(pathOrUrl).slice(idx2);
@@ -760,7 +753,7 @@ export const useProjectsStore = defineStore("projects", {
                 if (parts.length >= 2 && parts[0] === "projects") return `projects/${parts[1]}`;
                 if (parts.length >= 1 && parts[0] === "projects") return `projects/${parts[1] || parts[0]}`;
                 return null;
-            } catch (e) {
+            } catch {
                 return null;
             }
         },
@@ -854,7 +847,8 @@ export const useProjectsStore = defineStore("projects", {
                     try {
                         await this.cleanupProjectFolder(`projects/${this._sessionUploadSlug}`);
                         this._clearSessionUploadSlug();
-                    } catch (e) { /* ignore */
+                    } catch (e) {
+                        console.warn("deleteProject: session folder cleanup failed", e);
                     }
                 }
 
@@ -876,8 +870,8 @@ export const useProjectsStore = defineStore("projects", {
         /* ---------- fetchProjectsByCount & loadProjectByIdOrSlug (unchanged) ---------- */
         async fetchProjectsByCount(count = null) {
             this.isLoading = true;
-            let queryResult = {};
             try {
+                let queryResult;
                 if (count && Number.isFinite(count)) {
                     queryResult = await supabase
                         .from("projects")

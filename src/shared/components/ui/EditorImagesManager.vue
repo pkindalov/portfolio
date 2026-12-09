@@ -1,5 +1,5 @@
 <script setup>
-import {ref, computed, watch} from "vue";
+import {ref, computed} from "vue";
 import {supabase} from "@/supabase.js"; // assumes same import path
 import {useToast} from "vue-toastification";
 
@@ -21,7 +21,6 @@ const storageFiles = ref([]); // { name, path, publicUrl, sizeReadable, updatedA
 const embeddedUrls = ref([]);
 const deleting = ref({}); // map path -> bool
 const batchDeleting = ref(false);
-const deletingMap = deleting; // alias
 const confirm = ref(null); // { type: 'file'|'url', name, path, url }
 const confirming = ref(false);
 const updatingDb = ref(false);
@@ -139,13 +138,12 @@ function extractImageUrlsFromHtml(html) {
       return Array.from(doc.querySelectorAll("img"))
           .map((img) => img.getAttribute("src"))
           .filter(Boolean);
-    } else {
-      const urls = [];
-      const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
-      let m;
-      while ((m = re.exec(html)) !== null) urls.push(m[1]);
-      return urls;
     }
+    const urls = [];
+    const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
+    let m;
+    while ((m = re.exec(html)) !== null) urls.push(m[1]);
+    return urls;
   } catch (e) {
     console.warn("extractImageUrlsFromHtml error", e);
     return [];
@@ -162,8 +160,7 @@ function isUrlInBucket(url) {
     if (
         path.includes(`/${BUCKET}/`) ||
         path.includes(`/storage/v1/object/public/${BUCKET}/`)
-    )
-      return true;
+    ) return true;
     // final fallback: hostname contains your supabase project - we won't try further here
     return url.includes(BUCKET); // cheap check
   } catch {
@@ -218,8 +215,7 @@ function tryDerivePathFromPublicUrl(publicUrl) {
 
     const bucketSeg = `/${BUCKET}/`;
     const bidx = pathname.indexOf(bucketSeg);
-    if (bidx !== -1)
-      return pathname.slice(bidx + bucketSeg.length).replace(/^\/+/, "");
+    if (bidx !== -1) return pathname.slice(bidx + bucketSeg.length).replace(/^\/+/, "");
 
     const fullStr = publicUrl;
     const bucketPos = fullStr.indexOf(`${BUCKET}/`);

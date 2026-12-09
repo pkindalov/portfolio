@@ -1,5 +1,3 @@
-import projectImg from "@/assets/images/projects_default.webp";
-
 export default [
     // {
     //     id: 1,

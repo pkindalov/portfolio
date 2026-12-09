@@ -4,7 +4,6 @@ import { useToast } from "vue-toastification";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
 
@@ -31,8 +30,7 @@ const projects = useProjectsStore(); // fallback uploader if props.uploadFile no
 function safeGetEditorInstance(maybeEditor) {
   if (!maybeEditor) return null;
   if (typeof maybeEditor.getHTML === "function") return maybeEditor;
-  if (maybeEditor.value && typeof maybeEditor.value.getHTML === "function")
-    return maybeEditor.value;
+  if (maybeEditor.value && typeof maybeEditor.value.getHTML === "function") return maybeEditor.value;
   return null;
 }
 function safeGetHTML(maybeEditor) {
@@ -77,7 +75,7 @@ const editor = useEditor({
       const raw = safeGetHTML(ed);
       const safe = DOMPurify.sanitize(raw || "");
       emit("update:modelValue", safe === "<p><br></p>" ? "" : safe);
-    } catch (e) {
+    } catch {
       // ignore
     }
   },
@@ -86,7 +84,7 @@ const editor = useEditor({
     try {
       const raw = safeGetHTML(ed);
       emit("update:modelValue", DOMPurify.sanitize(raw || "") === "<p><br></p>" ? "" : DOMPurify.sanitize(raw || ""));
-    } catch (e) {
+    } catch {
       /* noop */
     }
     emit("blur");

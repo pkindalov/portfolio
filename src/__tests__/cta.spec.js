@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
-import Cta from "@/features/beyond-code/components/Cta.vue";
+import Cta from "@/features/beyond-code/components/BeyondCodeCta.vue";
 
 const router = createRouter({
   history: createMemoryHistory(),

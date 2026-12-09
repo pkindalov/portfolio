@@ -114,7 +114,7 @@ async function saveEdit(id) {
   }
   editSaving.value = true;
   try {
-    const { data, error: err } = await categoriesStore.update({id, name: trimmedName, description: trimmedDescription});
+    const { error: err } = await categoriesStore.update({id, name: trimmedName, description: trimmedDescription});
     if (err) {
       rowError.value = err?.message ?? String(err);
       return;
@@ -147,7 +147,7 @@ async function doDelete() {
   rowError.value = null;
   deleteLoadingId.value = pendingDeleteCat.value.id;
   try {
-    const { data, error: err } = await categoriesStore.remove(
+    const { error: err } = await categoriesStore.remove(
         pendingDeleteCat.value.id,
     );
     if (err) {

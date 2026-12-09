@@ -56,7 +56,7 @@ const mountForm = async (id = "99") => {
       plugins: [router],
       stubs: {
         RichTextEditor: { template: "<div class='rich-text-stub' />" },
-        Switch: {
+        BaseSwitch: {
           template: "<input type='checkbox' class='switch-stub' />",
           props: ["modelValue"],
         },

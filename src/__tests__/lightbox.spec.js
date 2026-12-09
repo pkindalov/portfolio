@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import Lightbox from "@/shared/components/ui/Lightbox.vue";
+import Lightbox from "@/shared/components/ui/BaseLightbox.vue";
 
 const images = ["one.jpg", "two.jpg", "three.jpg"];
 

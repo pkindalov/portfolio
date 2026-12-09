@@ -7,7 +7,7 @@ vi.mock("@/shared/components/layout/TheNavigation.vue", () => ({
   default: { template: "<nav data-testid='navigation' />" },
 }));
 
-vi.mock("@/shared/components/layout/Footer.vue", () => ({
+vi.mock("@/shared/components/layout/TheFooter.vue", () => ({
   default: { template: "<footer data-testid='footer' />" },
 }));
 

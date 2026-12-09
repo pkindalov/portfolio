@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { nextTick } from "vue";
-import Search from "@/shared/components/ui/Search.vue";
+import Search from "@/shared/components/ui/BaseSearch.vue";
 
 const noop = vi.fn().mockResolvedValue([]);
 

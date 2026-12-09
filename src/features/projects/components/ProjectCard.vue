@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from "vue";
 import DOMPurify from "dompurify";
-import Tag from "@/shared/components/ui/Tag.vue";
+import BaseTag from "@/shared/components/ui/BaseTag.vue";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
 import SocialActions from "./SocialActions.vue";
 
@@ -24,7 +24,7 @@ const plainText = computed(() => {
     el.innerHTML = props.description || "";
     // textContent preserves spacing but strips tags
     return (el.textContent || el.innerText || "").trim();
-  } catch (e) {
+  } catch {
     return String(props.description || "").replace(/<\/?[^>]+(>|$)/g, "").trim();
   }
 });
@@ -49,13 +49,13 @@ const truncatedText = computed(() => {
 
     <div class="project-content-top">
       <div class="project-tags">
-        <Tag
+        <BaseTag
             v-for="tag in props.tags || []"
             :key="tag"
             :to="{ path: '/projects', query: { page: 1, tag } }"
         >
           {{ tag }}
-        </Tag>
+        </BaseTag>
 
       </div>
       <h3 class="project-title">{{ props.title }}</h3>

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { createRouter, createMemoryHistory } from "vue-router";
-import Projects from "@/features/projects/components/Projects.vue";
+import Projects from "@/features/projects/components/ProjectsSection.vue";
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 

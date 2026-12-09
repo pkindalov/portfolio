@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import Skills from "@/features/skills/components/Skills.vue";
+import Skills from "@/features/skills/components/SkillsSection.vue";
 
 vi.mock("@/features/skills/data/skillData.js", () => ({
   default: [

@@ -9,6 +9,7 @@ export default [
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
+      "no-unused-vars": ["error", { ignoreRestSiblings: true }],
       curly: ["error", "multi-line"],
       "nonblock-statement-body-position": ["error", "beside"],
       "no-else-return": ["error", { allowElseIf: false }],

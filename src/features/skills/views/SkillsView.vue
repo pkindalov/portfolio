@@ -1,10 +1,10 @@
 <script setup>
-import Skills from "@/features/skills/components/Skills.vue";
+import SkillsSection from "@/features/skills/components/SkillsSection.vue";
 </script>
 
 <template>
   <div class="page-offset">
-    <Skills />
+    <SkillsSection />
   </div>
 </template>
 

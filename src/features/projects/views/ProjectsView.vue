@@ -1,12 +1,12 @@
 <script setup>
-import Projects from "@/features/projects/components/Projects.vue";
+import ProjectsSection from "@/features/projects/components/ProjectsSection.vue";
 </script>
 
 <template>
   <section class="projects-page">
     <div class="container">
       <h1 class="section-title">All Projects</h1>
-      <Projects />
+      <ProjectsSection />
     </div>
   </section>
 </template>
