@@ -66,6 +66,18 @@ describe("cvFiles store — remove", () => {
     expect(mockDelete).not.toHaveBeenCalled();
     expect(mockToastError).toHaveBeenCalled();
   });
+
+  it("keeps the stored files when the database deletes no row", async () => {
+    mockDelete.mockReturnValue({
+      eq: () => ({ select: async () => ({ data: [], error: null }) }),
+    });
+    const store = useCvFilesStore();
+
+    const result = await store.remove({ id: "1", label: "Stale", is_active: false, storage_path: "a.pdf" });
+
+    expect(result.ok).toBe(false);
+    expect(mockStorageRemove).not.toHaveBeenCalled();
+  });
 });
 
 describe("cvFiles store — fetchActive", () => {

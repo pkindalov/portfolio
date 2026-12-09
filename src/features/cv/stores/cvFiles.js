@@ -190,8 +190,13 @@ export const useCvFilesStore = defineStore("cvFiles", {
 
       this.busyId = cvFile.id;
       try {
-        const { error } = await supabase.from("cv_files").delete().eq("id", cvFile.id);
+        const { data: deletedRows, error } = await supabase
+          .from("cv_files")
+          .delete()
+          .eq("id", cvFile.id)
+          .select("id");
         if (error) throw error;
+        if (deletedRows.length === 0) throw new Error("This CV can no longer be deleted. Refresh the list.");
         await this._removeStoredFiles([cvFile.storage_path, cvFile.thumbnail_path]);
         toast.success(`"${cvFile.label}" deleted`);
         await this.fetchAll();
