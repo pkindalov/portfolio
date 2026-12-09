@@ -53,13 +53,12 @@ const extractImageUrlsFromHtml = function (html) {
             return Array.from(doc.querySelectorAll("img"))
                 .map((img) => img.getAttribute("src"))
                 .filter(Boolean);
-        } 
-            const urls = [];
-            const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
-            let m;
-            while ((m = re.exec(html)) !== null) urls.push(m[1]);
-            return urls;
-        
+        }
+        const urls = [];
+        const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
+        let m;
+        while ((m = re.exec(html)) !== null) urls.push(m[1]);
+        return urls;
     } catch {
         return [];
     }
@@ -410,11 +409,10 @@ export const useProjectsStore = defineStore("projects", {
                         }
                     }
                     return {ok: true, removed: removedCount};
-                } 
-                    // prune pendingUploads
-                    for (const p of normalized) this.removePendingUpload(p);
-                    return {ok: true, removed: normalized.length};
-                
+                }
+                // prune pendingUploads
+                for (const p of normalized) this.removePendingUpload(p);
+                return {ok: true, removed: normalized.length};
             } catch (e) {
                 console.warn("cleanupProjectFolder: unexpected error", e);
                 return {ok: false, message: "unexpected", error: e};

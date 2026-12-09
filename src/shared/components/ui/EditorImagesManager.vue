@@ -138,13 +138,12 @@ function extractImageUrlsFromHtml(html) {
       return Array.from(doc.querySelectorAll("img"))
           .map((img) => img.getAttribute("src"))
           .filter(Boolean);
-    } 
-      const urls = [];
-      const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
-      let m;
-      while ((m = re.exec(html)) !== null) urls.push(m[1]);
-      return urls;
-    
+    }
+    const urls = [];
+    const re = /<img[^>]+src=(?:'|")([^'"]+)(?:'|")[^>]*>/g;
+    let m;
+    while ((m = re.exec(html)) !== null) urls.push(m[1]);
+    return urls;
   } catch (e) {
     console.warn("extractImageUrlsFromHtml error", e);
     return [];
