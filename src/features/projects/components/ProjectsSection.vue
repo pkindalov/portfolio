@@ -4,8 +4,8 @@ import projectData from "@/features/projects/data/projectData";
 import { computed, ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useProjectsStore } from "@/features/projects/stores/projects.js";
-import Search from "@/shared/components/ui/Search.vue";
-import Pagination from "@/shared/components/ui/Pagination.vue";
+import BaseSearch from "@/shared/components/ui/BaseSearch.vue";
+import BasePagination from "@/shared/components/ui/BasePagination.vue";
 import FilterSort from "@/features/projects/components/FilterSort.vue";
 
 const currentRoute = useRoute();
@@ -278,7 +278,7 @@ function onPageChange(newPageNumber) {
 <template>
   <section id="projects" class="projects">
     <div class="container">
-      <Search
+      <BaseSearch
           :keyword="searchKeyword"
           :currentPage="currentPage"
           :totalPages="totalPages"
@@ -320,7 +320,7 @@ function onPageChange(newPageNumber) {
         />
       </div>
 
-      <Pagination
+      <BasePagination
           :page="currentPage"
           :totalPages="totalPages"
           :showPageText="false"

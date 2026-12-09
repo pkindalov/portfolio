@@ -4,14 +4,13 @@ import { ref, computed, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { useProjectsStore } from "@/features/projects/stores/projects";
 
-import { EditorContent, useEditor } from "@tiptap/vue-3";
+import { useEditor } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
 import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
-import Switch from "@/shared/components/ui/Switch.vue";
+import BaseSwitch from "@/shared/components/ui/BaseSwitch.vue";
 import PickNumberByRange from "@/shared/components/ui/PickNumberByRange.vue";
 import SelectCategory from "@/features/admin/components/projects/categories/SelectCategory.vue";
 
@@ -20,12 +19,11 @@ const router = useRouter();
 
 const coverInputRef = ref(null);
 const imagesInputRef = ref(null);
-const imagePicker = ref(null);
 const editorUploading = ref(false);
 const showRawEditor = ref(false);
 
 const computedSlug = computed(() => projects.computedSlug);
-const isSlugManual = computed(() => !!(projects.slug && projects.slug.trim()));
+const isSlugManual = computed(() => Boolean(projects.slug && projects.slug.trim()));
 const uploadPercent = computed(() => projects.uploadPercent);
 const isFormValid = computed(() => projects.isFormValid);
 
@@ -33,8 +31,7 @@ const isFormValid = computed(() => projects.isFormValid);
 function safeGetEditorInstance(maybeEditor) {
   if (!maybeEditor) return null;
   if (typeof maybeEditor.getHTML === "function") return maybeEditor;
-  if (maybeEditor.value && typeof maybeEditor.value.getHTML === "function")
-    return maybeEditor.value;
+  if (maybeEditor.value && typeof maybeEditor.value.getHTML === "function") return maybeEditor.value;
   return null;
 }
 function safeGetHTML(maybeEditor) {
@@ -103,71 +100,6 @@ watch(
       }
     }
 );
-
-// toolbar actions
-function toggleBold() {
-  const ed = safeGetEditorInstance(editor);
-  ed?.chain().focus().toggleBold().run();
-}
-function toggleItalic() {
-  const ed = safeGetEditorInstance(editor);
-  ed?.chain().focus().toggleItalic().run();
-}
-function toggleBullet() {
-  const ed = safeGetEditorInstance(editor);
-  ed?.chain().focus().toggleBulletList().run();
-}
-function addLink() {
-  const url = prompt("Enter URL (include https://)");
-  if (!url) return;
-  const ed = safeGetEditorInstance(editor);
-  ed?.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-}
-
-// IMAGE HANDLING
-function triggerImagePick() {
-  imagePicker.value && imagePicker.value.click();
-}
-
-async function onImagePicked(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  // basic validation (same as your store)
-  const accepted = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-  const MAX_FILE = 5 * 1024 * 1024;
-  if (!accepted.includes(file.type)) {
-    alert("Only PNG/JPEG/WEBP images are allowed.");
-    e.target.value = "";
-    return;
-  }
-  if (file.size > MAX_FILE) {
-    alert("Image must be smaller than 5MB.");
-    e.target.value = "";
-    return;
-  }
-
-  editorUploading.value = true;
-  try {
-    const slug = projects.computedSlug || String(Date.now().toString(36));
-    const safeName = `editor_${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-    const path = `projects/${slug}/${safeName}`;
-
-    // call your store action (uses supabase)
-    const publicUrl = await projects.uploadFileToStorage(file, path);
-
-    if (!publicUrl) throw new Error("No URL returned from upload.");
-
-    // insert image into editor at selection/cursor
-    const ed = safeGetEditorInstance(editor);
-    ed?.chain().focus().setImage({ src: publicUrl }).run();
-  } catch (err) {
-    console.error("editor image upload failed", err);
-    alert("Image upload failed — check console for details.");
-  } finally {
-    editorUploading.value = false;
-    e.target.value = "";
-  }
-}
 
 // cover/images handlers (same as store wiring)
 function onCoverChange(e) {
@@ -252,7 +184,7 @@ onBeforeUnmount(() => {
       <RichTextEditor v-model="projects.description" :placeholder="'Short description...'" :uploadPathHint="projects.computedSlug"/>
 
       Show raw editor:
-      <Switch v-model="showRawEditor" label-on-text="Raw" label-off-text="Preview" />
+      <BaseSwitch v-model="showRawEditor" label-on-text="Raw" label-off-text="Preview" />
       <textarea v-if="showRawEditor" rows="15" cols="5" v-model="projects.description"></textarea>
 
       <div class="field-helper">
@@ -289,7 +221,7 @@ onBeforeUnmount(() => {
       <p>
         <label for="isDraft">Save as draft</label>
       </p>
-      <Switch
+      <BaseSwitch
           v-model="projects.isDraft"
           label-on-text="Draft"
           label-off-text="Public"

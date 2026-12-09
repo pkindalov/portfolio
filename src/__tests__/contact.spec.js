@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import Contact from "@/features/contact/components/Contact.vue";
+import Contact from "@/features/contact/components/ContactSection.vue";
 
 vi.mock("@/features/contact/components/ContactForm.vue", () => ({
   default: { template: "<div class='contact-form-stub' />" },

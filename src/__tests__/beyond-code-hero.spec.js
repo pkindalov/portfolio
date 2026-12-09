@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import Hero from "@/features/beyond-code/components/Hero.vue";
+import Hero from "@/features/beyond-code/components/BeyondCodeHero.vue";
 
 describe("BeyondCode Hero — rendering", () => {
   it("renders the main section title", () => {

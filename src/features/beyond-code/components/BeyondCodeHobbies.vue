@@ -91,7 +91,7 @@ const buildItemsFromRss = function (xmlDoc) {
   return items;
 };
 
-const openDeviantArtGallery = async function (username) {
+const openDeviantArtGallery = async function () {
   deviantArtBtnLoading.value = true;
   deviantArtLoading.value = true;
   deviantArtItems.value = [];
@@ -112,7 +112,7 @@ const openDeviantArtGallery = async function (username) {
           data = { contents: await response.text() };
           break;
         }
-      } catch (e) {
+      } catch {
         continue;
       }
     }
@@ -141,7 +141,7 @@ const openDeviantArtGallery = async function (username) {
 
     deviantArtItems.value = buildItemsFromRss(xmlDoc);
     deviantArtLoading.value = false;
-  } catch (error) {
+  } catch {
     deviantArtItems.value = demoArtworks.map(a => ({
       image: a.image, title: a.title,
       date: new Date(a.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),

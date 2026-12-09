@@ -1,6 +1,6 @@
 <script setup>
 import profileImg from "@/assets/images/me.webp";
-import Stat from "@/features/about/components/Stat.vue";
+import AboutStat from "@/features/about/components/AboutStat.vue";
 import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js";
 import { onMounted } from "vue";
 import { useCvFilesStore } from "@/features/cv/stores/cvFiles.js";
@@ -45,7 +45,7 @@ onMounted(() => cvFilesStore.fetchActive());
           </p>
 
           <div class="about-stats">
-            <Stat
+            <AboutStat
               v-for="stat in aboutStats"
               :key="stat.id"
               :stat-number="stat.number"

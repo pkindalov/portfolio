@@ -23,7 +23,6 @@ const ty = ref(0);
 let pointers = new Map();
 let lastPinchDistance = null;
 let lastPanPoint = null;
-let lastTap = 0;
 let isPanning = false;
 
 const usingFull = ref(false);
@@ -59,7 +58,7 @@ const imageStyle = computed(() => ({
 }));
 
 watch(() => props.modelValue, v => {
-  visibleLocal.value = !!v;
+  visibleLocal.value = Boolean(v);
   if (visibleLocal.value) {
     indexLocal.value = clampIndex(props.startIndex || 0, props.images);
     openLightbox();
@@ -223,8 +222,7 @@ function onPointerDown(e) {
   pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
   try {
     e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
-  } catch (e) {
-  }
+  } catch { /* pointer capture unsupported for this event */ }
 
   if (pointers.size === 2) {
     const pts = Array.from(pointers.values());
@@ -274,8 +272,7 @@ function onPointerUp(e) {
   pointers.delete(e.pointerId);
   try {
     e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId);
-  } catch (e) {
-  }
+  } catch { /* pointer already released */ }
   if (pointers.size < 2) lastPinchDistance = null;
   if (pointers.size === 0) lastPanPoint = null;
   isPanning = false;
@@ -284,11 +281,9 @@ function onPointerUp(e) {
 /* double-click / double-tap */
 function onDouble(e) {
   if (e && e.preventDefault) e.preventDefault();
-  const now = Date.now();
   const x = e.clientX, y = e.clientY;
   if (scale.value <= 1) setScaleCentered(2, x, y);
   else resetZoom();
-  lastTap = now;
 }
 
 /* wheel zoom (desktop) */

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
-import Footer from "@/shared/components/layout/Footer.vue";
+import Footer from "@/shared/components/layout/TheFooter.vue";
 
 const router = createRouter({
   history: createMemoryHistory(),

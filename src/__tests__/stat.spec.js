@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import Stat from "@/features/about/components/Stat.vue";
+import Stat from "@/features/about/components/AboutStat.vue";
 
 const mountStat = (props = {}) => mount(Stat, { props });
 

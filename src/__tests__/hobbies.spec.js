@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { nextTick } from "vue";
 import { mount } from "@vue/test-utils";
-import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
+import Hobbies from "@/features/beyond-code/components/BeyondCodeHobbies.vue";
 
 vi.mock("@/features/beyond-code/data/hobbiesData.js", () => ({
   default: { "digital-art": [{ src: "art1.jpg", alt: "Art 1" }], gaming: [{ src: "game1.jpg", alt: "Game 1" }] },

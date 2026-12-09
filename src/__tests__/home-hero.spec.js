@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
-import Hero from "@/features/home/components/Hero.vue";
+import Hero from "@/features/home/components/HomeHero.vue";
 import { yearsExperience } from "@/features/about/data/aboutStats.js";
 
 const router = createRouter({

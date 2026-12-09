@@ -1,5 +1,5 @@
 <script setup>
-const props = defineProps({
+defineProps({
   classNameStr: { type: String, default: "" },
   to: { type: [String, Object], default: null },
 })

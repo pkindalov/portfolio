@@ -76,7 +76,7 @@ const mountForm = async () => {
       plugins: [router],
       stubs: {
         RichTextEditor: { template: "<div class='rich-text-stub' />" },
-        Switch: { template: "<div class='switch-stub' />" },
+        BaseSwitch: { template: "<div class='switch-stub' />" },
         PickNumberByRange: { template: "<div class='pick-number-stub' />" },
         SelectCategory: { template: "<div class='select-category-stub' />" },
       },

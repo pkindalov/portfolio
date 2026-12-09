@@ -2,13 +2,13 @@
 import { ref, onMounted, computed, nextTick, watch, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import projectDefaultImg from "@/assets/images/projects_default.webp";
-import Carousel from "@/shared/components/ui/Carousel.vue";
-import Tag from "@/shared/components/ui/Tag.vue";
+import BaseCarousel from "@/shared/components/ui/BaseCarousel.vue";
+import BaseTag from "@/shared/components/ui/BaseTag.vue";
 import DonationButtons from "@/shared/components/ui/DonationButtons.vue";
 import { useAuthStore } from "@/features/admin/stores/auth.js";
 import { useProjectsStore } from "@/features/projects/stores/projects.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
-import Lightbox from "@/shared/components/ui/Lightbox.vue";
+import BaseLightbox from "@/shared/components/ui/BaseLightbox.vue";
 import DOMPurify from "dompurify";
 import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
 
@@ -31,7 +31,7 @@ const onImagesChanged = function () {
 onMounted(() => {
   try {
     store.loadProjectByIdOrSlug(projectIdOrSlug);
-  } catch (e) {
+  } catch {
     store.project = null;
   }
 });
@@ -147,7 +147,7 @@ const donationLinks = {
       </p>
     </div>
 
-    <Carousel v-if="project.images && project.images.length > 0" :project="project" />
+    <BaseCarousel v-if="project.images && project.images.length > 0" :project="project" />
     <div class="image-container" v-else>
       <img
           :src="project?.cover_image ? project?.cover_image : projectDefaultImg"
@@ -167,13 +167,13 @@ const donationLinks = {
     ></div>
 
     <div class="tags">
-      <Tag
+      <BaseTag
           v-for="tag in project.tags || []"
           :key="tag"
           :to="{ path: '/projects', query: { page: 1, tag } }"
       >
         {{ tag }}
-      </Tag>
+      </BaseTag>
 
     </div>
 
@@ -215,7 +215,7 @@ const donationLinks = {
 
 
 
-  <Lightbox
+  <BaseLightbox
       :images="lightboxImages"
       v-model="lightboxOpen"
       :startIndex="lightboxIndex"

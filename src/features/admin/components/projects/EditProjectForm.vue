@@ -4,7 +4,7 @@ import {useRoute, useRouter} from "vue-router";
 import {useToast} from "vue-toastification";
 import {supabase} from "@/supabase.js";
 import RichTextEditor from "@/shared/components/ui/RichTextEditor.vue";
-import Switch from "@/shared/components/ui/Switch.vue";
+import BaseSwitch from "@/shared/components/ui/BaseSwitch.vue";
 import {useAuthStore} from "@/features/admin/stores/auth.js";
 import EditorImagesManager from "@/shared/components/ui/EditorImagesManager.vue";
 import {stripPreCodeTagsKeepContent, transliterateCyrillic, extractStoragePath, sanitizeFileName} from "@/shared/utils/common.js";
@@ -68,14 +68,12 @@ const rules = {
   },
   slug: (v) => {
     if (!v) return "";
-    if (!/^[a-z0-9\-]+$/.test(v))
-      return "Slug must contain only lowercase letters, numbers and hyphens.";
+    if (!/^[a-z0-9-]+$/.test(v)) return "Slug must contain only lowercase letters, numbers and hyphens.";
     return "";
   },
   description: (v) => {
     if (!v || !v.trim()) return "Description is required.";
-    if (v.trim().length < 10)
-      return "Description must be at least 10 characters.";
+    if (v.trim().length < 10) return "Description must be at least 10 characters.";
     return "";
   },
   tagsInput: (v) => {
@@ -97,8 +95,7 @@ const rules = {
     if (!files || files.length === 0) return "";
     if (files.length > 8) return "Maximum 8 images allowed.";
     for (const f of files) {
-      if (!ACCEPTED_TYPES.includes(f.type))
-        return "All images must be PNG/JPEG/WEBP.";
+      if (!ACCEPTED_TYPES.includes(f.type)) return "All images must be PNG/JPEG/WEBP.";
       if (f.size > MAX_FILE_SIZE) return "Each image must be smaller than 5MB.";
     }
     return "";
@@ -232,8 +229,7 @@ const uploadFileToStorage = async function (file, remotePath) {
       .from(BUCKET)
       .getPublicUrl(remotePath);
   const publicUrl = publicData?.publicUrl ?? publicData?.publicURL ?? null;
-  if (!publicUrl)
-    throw new Error("Failed to get public URL for uploaded file.");
+  if (!publicUrl) throw new Error("Failed to get public URL for uploaded file.");
   return publicUrl;
 };
 
@@ -498,8 +494,7 @@ const handleUpdate = async function () {
   } finally {
     busy.value = false;
     if (totalUnits.value === 0) completedUnits.value = 0;
-    else
-      completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
+    else completedUnits.value = Math.min(completedUnits.value, totalUnits.value);
   }
 }
 
@@ -581,7 +576,7 @@ onMounted(fetchProject);
             />
 
             Show raw editor:
-            <Switch
+            <BaseSwitch
                 v-model="showRawEditor"
                 label-on-text="Raw"
                 label-off-text="Preview"
@@ -617,7 +612,7 @@ onMounted(fetchProject);
             <p>
               <label for="isDraft">Save as draft</label>
             </p>
-            <Switch
+            <BaseSwitch
                 v-model="isDraft"
                 label-on-text="Draft"
                 label-off-text="Public"

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import Switch from "@/shared/components/ui/Switch.vue";
+import Switch from "@/shared/components/ui/BaseSwitch.vue";
 
 const mountSwitch = (props = {}) => mount(Switch, { props });
 

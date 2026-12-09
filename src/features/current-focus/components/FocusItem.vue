@@ -2,7 +2,7 @@
 import { ref, computed } from "vue";
 import DOMPurify from "dompurify";
 import { stripPreCodeTagsKeepContent } from "@/shared/utils/common.js";
-import Lightbox from "@/shared/components/ui/Lightbox.vue";
+import BaseLightbox from "@/shared/components/ui/BaseLightbox.vue";
 
 const props = defineProps({
   header: {
@@ -82,7 +82,7 @@ const safeDescription = computed(() =>
     </ul>
   </div>
 
-  <Lightbox
+  <BaseLightbox
     v-if="props.imageUrl"
     :images="[{ src: props.imageUrl, alt: props.header }]"
     v-model="lightboxOpen"

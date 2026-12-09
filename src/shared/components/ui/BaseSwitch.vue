@@ -1,6 +1,6 @@
 <!-- components/Switch.vue -->
 <script setup>
-const props = defineProps({
+defineProps({
   modelValue: { type: Boolean, default: false },
   labelOnText: { type: String, default: "On" },
   labelOffText: { type: String, default: "Off" },

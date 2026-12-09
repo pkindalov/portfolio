@@ -1,13 +1,13 @@
 <script setup>
 
-import Hero from "@/features/beyond-code/components/Hero.vue";
-import Hobbies from "@/features/beyond-code/components/Hobbies.vue";
-import Cta from "@/features/beyond-code/components/Cta.vue";
+import BeyondCodeHero from "@/features/beyond-code/components/BeyondCodeHero.vue";
+import BeyondCodeHobbies from "@/features/beyond-code/components/BeyondCodeHobbies.vue";
+import BeyondCodeCta from "@/features/beyond-code/components/BeyondCodeCta.vue";
 </script>
 
 <template>
-  <Hero/>
-  <Hobbies />
-  <Cta />
+  <BeyondCodeHero/>
+  <BeyondCodeHobbies />
+  <BeyondCodeCta />
  
 </template>

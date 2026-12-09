@@ -1,6 +1,6 @@
 <script setup>
 import TheNavigation from "@/shared/components/layout/TheNavigation.vue";
-import Footer from "@/shared/components/layout/Footer.vue";
+import TheFooter from "@/shared/components/layout/TheFooter.vue";
 </script>
 
 <template>
@@ -9,7 +9,7 @@ import Footer from "@/shared/components/layout/Footer.vue";
   <main id="main-content">
     <router-view />
   </main>
-  <Footer />
+  <TheFooter />
 </template>
 
 <style scoped>

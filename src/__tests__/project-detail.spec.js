@@ -46,10 +46,10 @@ const router = createRouter({
 
 const globalStubs = {
   stubs: {
-    Carousel: { template: "<div class='carousel-stub' />" },
+    BaseCarousel: { template: "<div class='carousel-stub' />" },
     DonationButtons: { template: "<div class='donation-stub' />" },
     EditorImagesManager: { template: "<div class='editor-images-stub' />" },
-    Lightbox: { template: "<div class='lightbox-stub' />" },
+    BaseLightbox: { template: "<div class='lightbox-stub' />" },
   },
 };
 
