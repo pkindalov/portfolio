@@ -44,8 +44,7 @@ export const useAuthStore = defineStore("auth", {
 
               // otherwise, sessionArg is null but event isn't explicit sign-out.
               // debounce and confirm with getSession() to avoid transient nulls.
-              if (this._pendingNullCheckId)
-                clearTimeout(this._pendingNullCheckId);
+              if (this._pendingNullCheckId) clearTimeout(this._pendingNullCheckId);
               this._pendingNullCheckId = setTimeout(async () => {
                 try {
                   const { data: confirm } = await supabase.auth.getSession();
@@ -55,7 +54,7 @@ export const useAuthStore = defineStore("auth", {
                   } else {
                     this._clearSession();
                   }
-                } catch (e) {
+                } catch {
                   this._clearSession();
                 } finally {
                   this._pendingNullCheckId = null;
@@ -130,7 +129,7 @@ export const useAuthStore = defineStore("auth", {
           return;
         }
         this.profile = data ?? null;
-        this.isAdmin = !!data?.is_admin;
+        this.isAdmin = Boolean(data?.is_admin);
       } catch (err) {
         console.warn("[auth] fetchProfile unexpected error", err);
       } finally {

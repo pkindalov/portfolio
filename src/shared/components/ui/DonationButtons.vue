@@ -37,13 +37,13 @@ const buymeacoffee = computed(() => norm(props.buymeacoffee));
 const kofi = computed(() => norm(props.kofi));
 const paypal = computed(() => norm(props.paypal));
 const revolut = computed(() => norm(props.revolut));
-const hasAny = computed(() => !!(buymeacoffee.value || kofi.value || paypal.value || revolut.value));
+const hasAny = computed(() => Boolean(buymeacoffee.value || kofi.value || paypal.value || revolut.value));
 
 // Ko-fi widget state
 const kofiWidgetLoaded = ref(false);
 const kofiWidgetError = ref(false);
 const showKofiButton = ref(false);
-const useWidgetRendered = computed(() => kofiWidgetLoaded.value && (props.kofiMode === 'widget' || props.kofiMode === 'auto') && !kofiWidgetError.value && !!kofi.value);
+const useWidgetRendered = computed(() => kofiWidgetLoaded.value && (props.kofiMode === 'widget' || props.kofiMode === 'auto') && !kofiWidgetError.value && Boolean(kofi.value));
 
 // track injected DOM nodes by widget so we can remove them later
 let injectedNodes = [];
@@ -65,7 +65,7 @@ function extractKofiName(urlOrHandle) {
     const parsed = new URL(s);
     const parts = parsed.pathname.split('/').filter(Boolean);
     return parts.length ? parts[parts.length - 1] : null;
-  } catch (e) {
+  } catch {
     return s.replace(/^\/+|\/+$/g, '');
   }
 }
@@ -191,14 +191,14 @@ async function tryRenderKofiWidget() {
                 // add data attribute for traceability
                 n.setAttribute('data-kofi-injected', 'true');
               }
-            } catch (e) { }
+            } catch { /* styling the injected node is best-effort */ }
           });
         } else {
           // no obvious injected nodes -> treat as fallback
           kofiWidgetError.value = true;
           showKofiButton.value = true;
         }
-      } catch (err) {
+      } catch {
         // draw failed
         kofiWidgetError.value = true;
         showKofiButton.value = true;
@@ -207,7 +207,7 @@ async function tryRenderKofiWidget() {
       kofiWidgetError.value = true;
       showKofiButton.value = true;
     }
-  } catch (err) {
+  } catch {
     // script failed to load
     kofiWidgetError.value = true;
     showKofiButton.value = true;
@@ -220,7 +220,7 @@ function cleanupInjectedKofiNodes() {
     injectedNodes.forEach((n) => {
       try {
         if (n && n.parentNode) n.parentNode.removeChild(n);
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     });
   }
   injectedNodes = [];

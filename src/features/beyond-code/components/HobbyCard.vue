@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 
-const props = defineProps({
+defineProps({
   title: { type: String, required: true },
   imgSrc: { type: String, required: true },
   imgAlt: { type: String, default: '' },

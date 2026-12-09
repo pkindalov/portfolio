@@ -15,7 +15,7 @@ const props = defineProps({
 const router = useRouter();
 const store = useCurrentFocusStore();
 
-const isEditMode = !!props.focusId;
+const isEditMode = Boolean(props.focusId);
 const existingImageUrl = ref(null);
 const originalImageUrl = ref(null);
 const loadError = ref(null);

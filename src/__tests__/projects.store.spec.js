@@ -6,7 +6,6 @@ vi.mock("vue-toastification", () => ({ useToast: () => ({ success: vi.fn(), erro
 vi.mock("@/assets/images/projects_default.webp", () => ({ default: "default.webp" }));
 vi.mock("@/features/projects/data/projectData.js", () => ({ default: [] }));
 
-import { mockFrom, mockSelect, mockEq } from "./__mocks__/supabase.js";
 import { useProjectsStore } from "@/features/projects/stores/projects";
 
 beforeEach(() => {
