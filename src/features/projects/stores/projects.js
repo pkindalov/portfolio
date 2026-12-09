@@ -317,7 +317,8 @@ export const useProjectsStore = defineStore("projects", {
                     let last = parts.pop();
                     try {
                         last = decodeURIComponent(last);
-                    } catch { /* ignore */
+                    } catch (e) {
+                        console.warn("uploadFileToStorage: filename is not URI-encoded, using as is", e);
                     }
                     const needsSanitize = /[^\p{ASCII}]/u.test(last) || /[^A-Za-z0-9._-]/.test(last);
                     if (needsSanitize) last = sanitizeFileName(last);
@@ -527,7 +528,8 @@ export const useProjectsStore = defineStore("projects", {
                                 try {
                                     const encoded = encodeURI(oldUrl);
                                     updatedDescription = updatedDescription.split(encoded).join(newUrl);
-                                } catch { /* ignore */
+                                } catch (e) {
+                                    console.warn("createProject: could not encode old image URL", oldUrl, e);
                                 }
                                 // also handle path-only occurrences:
                                 const oldPathOnly = oldUrl.split("/").slice(-2).join("/"); // naive fallback
@@ -845,7 +847,8 @@ export const useProjectsStore = defineStore("projects", {
                     try {
                         await this.cleanupProjectFolder(`projects/${this._sessionUploadSlug}`);
                         this._clearSessionUploadSlug();
-                    } catch { /* ignore */
+                    } catch (e) {
+                        console.warn("deleteProject: session folder cleanup failed", e);
                     }
                 }
 

@@ -66,7 +66,6 @@ function safeSetContent(maybeEditor, content) {
 const editor = useEditor({
   extensions: [
     StarterKit,
-    // Link.configure({ openOnClick: true }),
     Image,
     Placeholder.configure({ placeholder: "Write a short description..." }),
   ],
