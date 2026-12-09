@@ -93,6 +93,14 @@ export const useCvFilesStore = defineStore("cvFiles", {
       }
     },
 
+    getDownloadUrl(cvFile) {
+      return buildDownloadUrl(cvFile);
+    },
+
+    getPreviewUrl(cvFile) {
+      return supabase.storage.from(BUCKET).getPublicUrl(cvFile.storage_path).data?.publicUrl ?? null;
+    },
+
     getThumbnailUrl(cvFile) {
       if (!cvFile.thumbnail_path) return null;
       return supabase.storage.from(BUCKET).getPublicUrl(cvFile.thumbnail_path).data?.publicUrl ?? null;

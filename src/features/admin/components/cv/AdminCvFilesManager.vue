@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useCvFilesStore } from "@/features/cv/stores/cvFiles.js";
 
@@ -13,8 +13,18 @@ const autoLabel = ref("");
 const selectedFile = ref(null);
 const fileInput = ref(null);
 const fileToDelete = ref(null);
+const previewFile = ref(null);
 
-onMounted(() => store.fetchAll(1));
+const closePreviewOnEscape = function (event) {
+  if (event.key === "Escape") previewFile.value = null;
+};
+
+onMounted(() => {
+  store.fetchAll(1);
+  window.addEventListener("keydown", closePreviewOnEscape);
+});
+
+onUnmounted(() => window.removeEventListener("keydown", closePreviewOnEscape));
 
 const stripExtension = function (fileName) {
   return fileName.replace(/\.[^.]+$/, "");
@@ -42,9 +52,12 @@ const confirmDelete = async function () {
   if (result.ok) fileToDelete.value = null;
 };
 
+const isPdf = function (fileName) {
+  return fileName.toLowerCase().endsWith(".pdf");
+};
+
 const getFallbackIconClass = function (fileName) {
-  const isPdf = fileName.toLowerCase().endsWith(".pdf");
-  return isPdf ? "fa-solid fa-file-pdf" : "fa-solid fa-file-word";
+  return isPdf(fileName) ? "fa-solid fa-file-pdf" : "fa-solid fa-file-word";
 };
 
 const formatDate = function (isoDate) {
@@ -118,6 +131,25 @@ const formatDate = function (isoDate) {
             </div>
           </div>
           <div class="file-actions">
+            <button
+              v-if="isPdf(cvFile.file_name)"
+              class="icon-action"
+              type="button"
+              :aria-label="`Preview ${cvFile.label}`"
+              title="Preview"
+              @click="previewFile = cvFile"
+            >
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            </button>
+            <a
+              class="icon-action"
+              :href="store.getDownloadUrl(cvFile)"
+              download
+              :aria-label="`Download ${cvFile.label}`"
+              title="Download"
+            >
+              <i class="fa-solid fa-download" aria-hidden="true"></i>
+            </a>
             <span v-if="cvFile.is_active" class="status-pill">Active</span>
             <template v-else>
               <button class="row-button" type="button" :disabled="store.busyId === cvFile.id" @click="store.setActive(cvFile)">
@@ -140,6 +172,19 @@ const formatDate = function (isoDate) {
           Next
         </button>
       </nav>
+    </div>
+
+    <div v-if="previewFile" class="modal-backdrop" @click.self="previewFile = null">
+      <div class="modal preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-cv-title">
+        <div class="preview-header">
+          <h4 id="preview-cv-title" class="preview-title">{{ previewFile.label }}</h4>
+          <div class="preview-actions">
+            <a class="row-button" :href="store.getDownloadUrl(previewFile)" download>Download</a>
+            <button class="row-button" type="button" aria-label="Close preview" @click="previewFile = null">Close</button>
+          </div>
+        </div>
+        <iframe class="preview-frame" :src="store.getPreviewUrl(previewFile)" :title="`Preview of ${previewFile.label}`"></iframe>
+      </div>
     </div>
 
     <div v-if="fileToDelete" class="modal-backdrop">
@@ -454,6 +499,63 @@ const formatDate = function (isoDate) {
   border: 1px solid var(--border-color);
   border-radius: 0.75rem;
   box-shadow: var(--shadow-lg);
+}
+
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-light);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color var(--ease), background-color var(--ease), border-color var(--ease), box-shadow var(--ease);
+}
+
+.icon-action:hover { color: var(--primary-dark); background-color: var(--bg-color); }
+.icon-action:focus-visible { outline: none; border-color: var(--primary-color); box-shadow: var(--focus-ring); }
+
+a.row-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.preview-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 60rem;
+  height: 85vh;
+  padding: 1rem;
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.preview-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
+}
+
+.preview-actions { display: flex; flex-shrink: 0; gap: 0.5rem; }
+
+.preview-frame {
+  flex: 1;
+  width: 100%;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  background: var(--bg-color);
 }
 
 .modal-title { margin: 0 0 0.5rem; font-weight: 600; color: var(--text-dark); }
