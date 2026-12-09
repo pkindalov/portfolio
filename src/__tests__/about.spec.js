@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
-import About from "@/features/about/components/About.vue";
+import AboutSection from "@/features/about/components/AboutSection.vue";
 import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js";
 
 vi.mock("@/supabase.js", () => ({
@@ -14,7 +14,7 @@ vi.mock("@/supabase.js", () => ({
 
 describe("About — years of experience", () => {
   it("uses the shared value in the intro text", () => {
-    const wrapper = mount(About, { global: { plugins: [createPinia()] } });
+    const wrapper = mount(AboutSection, { global: { plugins: [createPinia()] } });
     expect(wrapper.text()).toContain(`${yearsExperience} years of`);
   });
 

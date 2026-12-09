@@ -1,11 +1,11 @@
 <script setup>
-import Navigation from "@/shared/components/layout/Navigation.vue";
+import TheNavigation from "@/shared/components/layout/TheNavigation.vue";
 import Footer from "@/shared/components/layout/Footer.vue";
 </script>
 
 <template>
   <a href="#main-content" class="skip-link">Skip to main content</a>
-  <Navigation />
+  <TheNavigation />
   <main id="main-content">
     <router-view />
   </main>
