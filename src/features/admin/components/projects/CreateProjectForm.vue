@@ -19,7 +19,6 @@ const router = useRouter();
 
 const coverInputRef = ref(null);
 const imagesInputRef = ref(null);
-const editorUploading = ref(false);
 const showRawEditor = ref(false);
 
 const computedSlug = computed(() => projects.computedSlug);
@@ -190,10 +189,6 @@ onBeforeUnmount(() => {
       <div class="field-helper">
         <small v-if="projects.errors.description" class="error">{{ projects.errors.description }}</small>
         <small v-else class="muted">You can insert images via the toolbar.</small>
-      </div>
-
-      <div v-if="editorUploading" class="upload-status">
-        <small class="muted">Uploading image…</small>
       </div>
     </div>
 
@@ -504,10 +499,6 @@ onBeforeUnmount(() => {
 
 .field-helper {
   margin-top: 0.375rem;
-}
-
-.upload-status {
-  margin-top: 0.5rem;
 }
 
 .progress-sub {
