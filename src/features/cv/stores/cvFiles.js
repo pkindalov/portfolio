@@ -196,13 +196,14 @@ export const useCvFilesStore = defineStore("cvFiles", {
           .eq("id", cvFile.id)
           .select("id");
         if (error) throw error;
-        if (deletedRows.length === 0) throw new Error("This CV can no longer be deleted. Refresh the list.");
+        if (deletedRows.length === 0) throw new Error("This CV can no longer be deleted. The list was refreshed.");
         await this._removeStoredFiles([cvFile.storage_path, cvFile.thumbnail_path]);
         toast.success(`"${cvFile.label}" deleted`);
         await this.fetchAll();
         return { ok: true };
       } catch (err) {
         toast.error("Failed to delete CV: " + (err?.message ?? ""));
+        await this.fetchAll();
         return { ok: false };
       } finally {
         this.busyId = null;

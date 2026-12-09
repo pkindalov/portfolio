@@ -48,8 +48,8 @@ const submitUpload = async function () {
 };
 
 const confirmDelete = async function () {
-  const result = await store.remove(fileToDelete.value);
-  if (result.ok) fileToDelete.value = null;
+  await store.remove(fileToDelete.value);
+  fileToDelete.value = null;
 };
 
 const isPdf = function (fileName) {
