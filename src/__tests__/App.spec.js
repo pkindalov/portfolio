@@ -3,7 +3,7 @@ import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import App from "@/App.vue";
 
-vi.mock("@/shared/components/layout/Navigation.vue", () => ({
+vi.mock("@/shared/components/layout/TheNavigation.vue", () => ({
   default: { template: "<nav data-testid='navigation' />" },
 }));
 

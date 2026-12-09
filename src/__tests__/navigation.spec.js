@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { nextTick } from "vue";
-import Navigation from "@/shared/components/layout/Navigation.vue";
+import TheNavigation from "@/shared/components/layout/TheNavigation.vue";
 
 // ─── Auth mock ───────────────────────────────────────────────────────────────
 
@@ -39,7 +39,7 @@ const router = createRouter({
 
 let wrapper;
 const mountNav = () =>
-  (wrapper = mount(Navigation, { attachTo: document.body, global: { plugins: [router] } }));
+  (wrapper = mount(TheNavigation, { attachTo: document.body, global: { plugins: [router] } }));
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 

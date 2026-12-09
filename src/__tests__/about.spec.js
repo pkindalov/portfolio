@@ -1,11 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import About from "@/features/about/components/About.vue";
+import { createPinia } from "pinia";
+import AboutSection from "@/features/about/components/AboutSection.vue";
 import aboutStats, { yearsExperience } from "@/features/about/data/aboutStats.js";
+
+vi.mock("@/supabase.js", () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+    }),
+  },
+}));
 
 describe("About — years of experience", () => {
   it("uses the shared value in the intro text", () => {
-    const wrapper = mount(About);
+    const wrapper = mount(AboutSection, { global: { plugins: [createPinia()] } });
     expect(wrapper.text()).toContain(`${yearsExperience} years of`);
   });
 

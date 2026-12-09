@@ -29,6 +29,7 @@ const routes = [
   { path: "/admin/cv", name: "AdminCv", meta: { requiresAdmin: true, title: "CV | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvListView.vue") },
   { path: "/admin/cv/create", name: "AdminCvCreate", meta: { requiresAdmin: true, title: "Add CV Entry | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvCreateView.vue") },
   { path: "/admin/cv/:id/edit", name: "AdminCvEdit", props: true, meta: { requiresAdmin: true, title: "Edit CV Entry | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvEditView.vue") },
+  { path: "/admin/cv-files", name: "AdminCvFiles", meta: { requiresAdmin: true, title: "CV Files | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvFilesView.vue") },
   { path: "/admin/cv/skills", name: "AdminCvSkills", meta: { requiresAdmin: true, title: "CV Skills | Admin" }, component: () => import("@/features/admin/views/cv/AdminCvSkillsView.vue") },
   { path: "/:pathMatch(.*)*", name: "NotFound", meta: { title: "404 | Panayot Kindalov" }, component: () => import("@/shared/views/NotFoundView.vue") },
 ];

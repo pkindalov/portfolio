@@ -1,10 +1,10 @@
 <script setup>
-import About from "@/features/about/components/About.vue";
+import AboutSection from "@/features/about/components/AboutSection.vue";
 </script>
 
 <template>
   <div class="page-offset">
-    <About />
+    <AboutSection />
   </div>
 </template>
 

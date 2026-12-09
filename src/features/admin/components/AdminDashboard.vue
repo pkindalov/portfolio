@@ -1,12 +1,11 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import { useRouter } from "vue-router";
 import { useToast } from "vue-toastification";
 import { supabase } from "@/supabase";
 import { useAuthStore } from "@/features/admin/stores/auth";
 
 const router = useRouter();
-const route = useRoute();
 const toast = useToast();
 const auth = useAuthStore();
 
@@ -17,6 +16,8 @@ const focusCount = ref(null);
 const loadingFocusCount = ref(false);
 const cvCount = ref(null);
 const loadingCvCount = ref(false);
+const cvFilesCount = ref(null);
+const loadingCvFilesCount = ref(false);
 
 const fetchProjectsCount = async function () {
   lastError.value = null;
@@ -83,6 +84,25 @@ const fetchCvCount = async function () {
   }
 };
 
+const fetchCvFilesCount = async function () {
+  if (!auth.user) { cvFilesCount.value = null; return; }
+  loadingCvFilesCount.value = true;
+  try {
+    const { count, error } = await supabase
+      .from("cv_files")
+      .select("id", { count: "exact", head: true })
+      .limit(0);
+    if (error) throw error;
+    cvFilesCount.value = typeof count === "number" ? count : 0;
+  } catch (err) {
+    console.error("[dashboard] Failed to fetch CV files count:", err);
+    toast.warning("Could not load CV files count (see console).");
+    cvFilesCount.value = null;
+  } finally {
+    loadingCvFilesCount.value = false;
+  }
+};
+
 const VISIBILITY_DEBOUNCE_MS = 300;
 let visibilityDebounceTimer = null;
 const handleVisibility = function () {
@@ -92,6 +112,7 @@ const handleVisibility = function () {
     fetchProjectsCount();
     fetchFocusCount();
     fetchCvCount();
+    fetchCvFilesCount();
   }, VISIBILITY_DEBOUNCE_MS);
 };
 
@@ -103,12 +124,15 @@ const setupRouteRefresh = function () {
       fetchFocusCount();
       fetchCvCount();
     }
+    if (to.path === "/admin/dashboard" || to.path === "/admin/cv-files") {
+      fetchCvFilesCount();
+    }
   });
 };
 
 onMounted(async () => {
   if (!auth.initialized) await auth.init();
-  await Promise.all([fetchProjectsCount(), fetchFocusCount(), fetchCvCount()]);
+  await Promise.all([fetchProjectsCount(), fetchFocusCount(), fetchCvCount(), fetchCvFilesCount()]);
   setupRouteRefresh();
   document.addEventListener("visibilitychange", handleVisibility);
 });
@@ -128,6 +152,7 @@ watch(
       fetchProjectsCount();
       fetchFocusCount();
       fetchCvCount();
+      fetchCvFilesCount();
     }
 );
 </script>
@@ -208,6 +233,30 @@ watch(
           <div class="area-footer">
             <div class="footer-left muted">Manage CV →</div>
             <button class="quick-create" @click.stop="$router.push('/admin/cv/create')">+ Add entry</button>
+          </div>
+        </div>
+
+        <div class="area-card" role="button" @click="$router.push('/admin/cv-files')">
+          <div class="area-card-body">
+            <div class="area-icon">🗂️</div>
+            <div class="area-main">
+              <div class="area-row">
+                <h4 class="area-title">CV Files</h4>
+                <div class="projects-meta">
+                  <div class="projects-count" aria-live="polite">
+                    <small v-if="loadingCvFilesCount" class="muted">Loading…</small>
+                    <small v-else-if="cvFilesCount === null" class="muted">—</small>
+                    <small v-else class="muted">{{ cvFilesCount }} version{{ cvFilesCount === 1 ? "" : "s" }}</small>
+                  </div>
+                  <button class="icon-button" @click.stop="fetchCvFilesCount" :disabled="loadingCvFilesCount" aria-label="Refresh CV files count">🔄</button>
+                </div>
+              </div>
+              <p class="area-desc muted">Upload CV versions and pick the one visitors download.</p>
+            </div>
+          </div>
+          <div class="area-footer">
+            <div class="footer-left muted">Manage CV files →</div>
+            <button class="quick-create" @click.stop="$router.push('/admin/cv-files')">+ Upload</button>
           </div>
         </div>
       </div>

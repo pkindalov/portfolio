@@ -171,43 +171,50 @@ const exitAdmin = async function () {
             tabindex="0"
         >
           {{ displayName }} ▼
-          <div
-              v-show="adminDropdownOpen"
-              class="dropdown-menu dropdown-menu__window"
-              @click.stop
-          >
-            <router-link
-                to="/admin/dashboard"
-                class="dropdown-item dropdown-menu__btn-link--default"
-                @click="closeMobileMenu(); closeAdminDropdown();"
-            >Dashboard</router-link>
-            <router-link
-                to="/admin/create-category"
-                class="dropdown-item dropdown-menu__btn-link--default"
-                @click="closeMobileMenu(); closeAdminDropdown();"
-            >Project Categories</router-link>
-            <router-link
-                to="/admin/projects"
-                class="dropdown-item dropdown-menu__btn-link--default"
-                @click="closeMobileMenu(); closeAdminDropdown();"
-            >Projects</router-link>
-            <router-link
-                to="/admin/current-focus"
-                class="dropdown-item dropdown-menu__btn-link--default"
-                @click="closeMobileMenu(); closeAdminDropdown();"
-            >Focus</router-link>
-            <router-link
-                to="/admin/cv"
-                class="dropdown-item dropdown-menu__btn-link--default"
-                @click="closeMobileMenu(); closeAdminDropdown();"
-            >CV</router-link>
-            <button
-                class="dropdown-item dropdown-menu__btn-link--admin"
-                @click="exitAdmin"
+          <Transition name="dropdown">
+            <div
+                v-show="adminDropdownOpen"
+                class="dropdown-menu dropdown-menu__window"
+                @click.stop
             >
-              Exit Admin
-            </button>
-          </div>
+              <router-link
+                  to="/admin/dashboard"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Dashboard</router-link>
+              <router-link
+                  to="/admin/create-category"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-tags" aria-hidden="true"></i>Project Categories</router-link>
+              <router-link
+                  to="/admin/projects"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Projects</router-link>
+              <router-link
+                  to="/admin/current-focus"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-bullseye" aria-hidden="true"></i>Focus</router-link>
+              <router-link
+                  to="/admin/cv"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-file-lines" aria-hidden="true"></i>CV</router-link>
+              <router-link
+                  to="/admin/cv-files"
+                  class="dropdown-item dropdown-menu__btn-link--default"
+                  @click="closeMobileMenu(); closeAdminDropdown();"
+              ><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>CV Files</router-link>
+              <button
+                  class="dropdown-item dropdown-menu__btn-link--admin"
+                  @click="exitAdmin"
+              >
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Exit Admin
+              </button>
+            </div>
+          </Transition>
         </div>
       </nav>
 
@@ -294,33 +301,39 @@ const exitAdmin = async function () {
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/dashboard') }"
                 @click="closeMobileMenu"
-            >Admin Dashboard</router-link>
+            ><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Admin Dashboard</router-link>
             <router-link
                 to="/admin/create-category"
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/create-category') }"
                 @click="closeMobileMenu"
-            >Project Categories</router-link>
+            ><i class="fa-solid fa-tags" aria-hidden="true"></i>Project Categories</router-link>
             <router-link
                 to="/admin/projects"
                 class="mobile-nav-sublink"
                 :class="{ active: isActiveRoute('/admin/projects') }"
                 @click="closeMobileMenu"
-            >Projects</router-link>
+            ><i class="fa-solid fa-folder-open" aria-hidden="true"></i>Projects</router-link>
             <router-link
                 to="/admin/current-focus"
                 class="mobile-nav-sublink"
                 :class="{ active: route.path.startsWith('/admin/current-focus') }"
                 @click="closeMobileMenu"
-            >Focus</router-link>
+            ><i class="fa-solid fa-bullseye" aria-hidden="true"></i>Focus</router-link>
             <router-link
                 to="/admin/cv"
                 class="mobile-nav-sublink"
-                :class="{ active: route.path.startsWith('/admin/cv') }"
+                :class="{ active: route.path === '/admin/cv' || route.path.startsWith('/admin/cv/') }"
                 @click="closeMobileMenu"
-            >CV</router-link>
+            ><i class="fa-solid fa-file-lines" aria-hidden="true"></i>CV</router-link>
+            <router-link
+                to="/admin/cv-files"
+                class="mobile-nav-sublink"
+                :class="{ active: route.path.startsWith('/admin/cv-files') }"
+                @click="closeMobileMenu"
+            ><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>CV Files</router-link>
             <button class="mobile-nav-sublink mobile-exit-btn" @click="exitAdmin">
-              Exit Admin
+              <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Exit Admin
             </button>
           </div>
         </div>
@@ -338,6 +351,10 @@ const exitAdmin = async function () {
 
 <style scoped>
 .navbar {
+  --admin-menu-tint: rgba(14, 165, 233, 0.08);
+  --admin-menu-tint-pressed: rgba(14, 165, 233, 0.16);
+  --admin-danger: #b91c1c;
+  --admin-danger-tint: rgba(185, 28, 28, 0.08);
   position: fixed;
   top: 0;
   left: 0;
@@ -563,36 +580,68 @@ const exitAdmin = async function () {
 }
 
 .mobile-nav-sublink {
-  padding: 0.6rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.5rem;
   font-size: 0.98rem;
-  font-weight: 600;
+  font-weight: 500;
   background: transparent;
   border: none;
+  border-radius: 0.5rem;
   text-align: left;
   text-decoration: none;
   color: var(--text-dark);
   width: 100%;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 
-.mobile-nav-sublink:hover {
-  color: var(--primary-color);
-  transform: translateX(6px);
+.mobile-nav-sublink i {
+  flex: none;
+  width: 1.25rem;
+  text-align: center;
+  color: var(--text-light);
+  transition: color 0.2s ease-in-out;
 }
 
+.mobile-nav-sublink:hover,
 .mobile-nav-sublink.active {
-  color: var(--primary-color);
+  background-color: var(--admin-menu-tint);
+  color: var(--primary-dark);
+}
+
+.mobile-nav-sublink:hover i,
+.mobile-nav-sublink.active i {
+  color: var(--primary-dark);
+}
+
+.mobile-nav-sublink:active {
+  background-color: var(--admin-menu-tint-pressed);
+}
+
+.mobile-nav-sublink:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
 }
 
 .mobile-exit-btn {
-  text-align: left;
-  background: var(--primary-color);
-  color: white;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
   margin-top: 0.5rem;
-  cursor: pointer;
-  border: none;
-  font-weight: 700;
+  border-top: 1px solid var(--border-color);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 0.75rem;
+  min-height: 3rem;
+}
+
+.mobile-exit-btn:hover {
+  background-color: var(--admin-danger-tint);
+  color: var(--admin-danger);
+}
+
+.mobile-exit-btn:hover i {
+  color: var(--admin-danger);
 }
 
 /* CTA at bottom of mobile menu */
@@ -665,37 +714,110 @@ const exitAdmin = async function () {
   color: var(--primary-color);
 }
 
-.dropdown-menu .dropdown-item:hover {
-  background-color: var(--primary-color);
-  color: white !important;
-}
-
-.dropdown-menu__btn-link--default {
-  display: block;
-  padding: 0.5rem 1rem;
-  color: var(--text-dark);
-  text-decoration: none;
-}
-
+.dropdown-menu__btn-link--default,
 .dropdown-menu__btn-link--admin {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
-  padding: 0.5rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.5rem;
   border: none;
-  background: var(--primary-color);
-  color: #fff;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  font-weight: 600;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+.dropdown-menu__btn-link--default i,
+.dropdown-menu__btn-link--admin i {
+  flex: none;
+  width: 1.25rem;
+  text-align: center;
+  color: var(--text-light);
+  transition: color 0.2s ease-in-out;
+}
+
+.dropdown-menu__btn-link--default:hover,
+.dropdown-menu__btn-link--default.router-link-active {
+  background-color: var(--admin-menu-tint);
+  color: var(--primary-dark);
+}
+
+.dropdown-menu__btn-link--default:hover i,
+.dropdown-menu__btn-link--default.router-link-active i {
+  color: var(--primary-dark);
+}
+
+.dropdown-menu__btn-link--default:active,
+.dropdown-menu__btn-link--admin:active {
+  background-color: var(--admin-menu-tint-pressed);
+}
+
+.dropdown-menu__btn-link--default:focus-visible,
+.dropdown-menu__btn-link--admin:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+/* Divider sits inside the padded window, so it is inset like the items */
+.dropdown-menu__btn-link--admin {
+  margin-top: 0.375rem;
+  border-top: 1px solid var(--border-color);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 0.625rem;
+  min-height: 2.75rem;
+}
+
+.dropdown-menu__btn-link--admin:hover {
+  background-color: var(--admin-danger-tint);
+  color: var(--admin-danger);
+}
+
+.dropdown-menu__btn-link--admin:hover i {
+  color: var(--admin-danger);
 }
 
 .dropdown-menu__window {
   position: absolute;
   top: 100%;
   left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 13rem;
+  padding: 0.375rem;
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  min-width: 9.375rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
   z-index: 2000;
+}
+
+.dropdown-enter-active,
+.dropdown-leave-active {
+  transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+
+.dropdown-enter-from,
+.dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(-0.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-enter-active,
+  .dropdown-leave-active {
+    transition: none;
+  }
 }
 
 @media (min-width: 768px) {
