@@ -31,6 +31,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
     page: 1,
     totalItems: 0,
     activeDownloadUrl: FALLBACK_CV_URL,
+    isActiveLoaded: false,
     isLoading: false,
     isBusy: false,
     busyId: null,
@@ -50,6 +51,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
     },
 
     async fetchActive() {
+      if (this.isActiveLoaded) return;
       try {
         const { data, error } = await supabase
           .from("cv_files")
@@ -58,6 +60,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
           .maybeSingle();
         if (error) throw error;
         this.activeDownloadUrl = data ? buildDownloadUrl(data) : FALLBACK_CV_URL;
+        this.isActiveLoaded = true;
       } catch (err) {
         console.error("[cvFiles] Failed to load active CV:", err);
         this.activeDownloadUrl = FALLBACK_CV_URL;
@@ -166,6 +169,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
       try {
         const { error } = await supabase.rpc("set_active_cv", { p_id: cvFile.id });
         if (error) throw error;
+        this.isActiveLoaded = false;
         toast.success(`"${cvFile.label}" is now the active CV`);
         await this.fetchAll();
         return { ok: true };

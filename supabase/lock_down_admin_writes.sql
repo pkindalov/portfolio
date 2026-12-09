@@ -1,5 +1,5 @@
 -- profiles: nobody can grant themselves admin from the client
-drop policy profiles_insert_own on public.profiles;
+drop policy if exists profiles_insert_own on public.profiles;
 create policy profiles_insert_own on public.profiles
   for insert to public
   with check (auth.uid() = id and is_admin = false);
@@ -9,25 +9,25 @@ grant insert (id, full_name) on public.profiles to authenticated;
 grant update (full_name) on public.profiles to authenticated;
 
 -- cv_entries / cv_skills: admin-only writes
-drop policy cv_entries_admin_write on public.cv_entries;
+drop policy if exists cv_entries_admin_write on public.cv_entries;
 create policy cv_entries_admin_write on public.cv_entries
   for all to authenticated
   using (public.is_current_user_admin())
   with check (public.is_current_user_admin());
 
-drop policy cv_skills_admin_write on public.cv_skills;
+drop policy if exists cv_skills_admin_write on public.cv_skills;
 create policy cv_skills_admin_write on public.cv_skills
   for all to authenticated
   using (public.is_current_user_admin())
   with check (public.is_current_user_admin());
 
 -- storage: admin-only writes for cv-certificates and project-images
-drop policy cv_certificates_admin_insert on storage.objects;
-drop policy cv_certificates_admin_update on storage.objects;
-drop policy cv_certificates_admin_delete on storage.objects;
-drop policy "Allow uploads to project-images" on storage.objects;
-drop policy "Allow updates to project-images" on storage.objects;
-drop policy "allow_delete_project_images. 1mnl3fw_0" on storage.objects;
+drop policy if exists cv_certificates_admin_insert on storage.objects;
+drop policy if exists cv_certificates_admin_update on storage.objects;
+drop policy if exists cv_certificates_admin_delete on storage.objects;
+drop policy if exists "Allow uploads to project-images" on storage.objects;
+drop policy if exists "Allow updates to project-images" on storage.objects;
+drop policy if exists "allow_delete_project_images. 1mnl3fw_0" on storage.objects;
 
 create policy "Admins can upload cv-certificates" on storage.objects
   for insert to authenticated
