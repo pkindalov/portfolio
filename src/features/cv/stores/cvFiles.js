@@ -2,8 +2,11 @@ import { defineStore } from "pinia";
 import { supabase } from "@/supabase.js";
 import { useToast } from "vue-toastification";
 import { sanitizeFileName, hasMinLength } from "@/shared/utils/common.js";
+import { createPdfThumbnail } from "@/features/cv/utils/pdfThumbnail.js";
 
 const BUCKET = "cv-files";
+const PDF_MIME_TYPE = "application/pdf";
+const THUMBNAIL_FOLDER = "thumbs";
 const FALLBACK_CV_URL = "/resources/PanayotKindalovResumeActual2025.pdf";
 const PAGE_SIZE = 10;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -13,7 +16,7 @@ const ACCEPTED_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
-const CV_COLUMNS = "id, label, file_name, storage_path, is_active, created_at";
+const CV_COLUMNS = "id, label, file_name, storage_path, thumbnail_path, is_active, created_at";
 
 const buildDownloadUrl = function (cvFile) {
   const { data } = supabase.storage
@@ -90,6 +93,25 @@ export const useCvFilesStore = defineStore("cvFiles", {
       }
     },
 
+    getThumbnailUrl(cvFile) {
+      if (!cvFile.thumbnail_path) return null;
+      return supabase.storage.from(BUCKET).getPublicUrl(cvFile.thumbnail_path).data?.publicUrl ?? null;
+    },
+
+    async _uploadThumbnail(file, storagePath) {
+      if (file.type !== PDF_MIME_TYPE) return null;
+      try {
+        const thumbnailBlob = await createPdfThumbnail(file);
+        const thumbnailPath = `${THUMBNAIL_FOLDER}/${storagePath}.png`;
+        const { error } = await supabase.storage.from(BUCKET).upload(thumbnailPath, thumbnailBlob, { contentType: thumbnailBlob.type });
+        if (error) throw error;
+        return thumbnailPath;
+      } catch (err) {
+        console.error("[cvFiles] Thumbnail skipped:", err);
+        return null;
+      }
+    },
+
     async upload(label, file) {
       const toast = useToast();
       const fileError = this.validateFile(file);
@@ -105,21 +127,24 @@ export const useCvFilesStore = defineStore("cvFiles", {
       this.isBusy = true;
       const storagePath = sanitizeFileName(file.name);
       let isFileUploaded = false;
+      let thumbnailPath = null;
       try {
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, file);
         if (uploadError) throw uploadError;
         isFileUploaded = true;
 
+        thumbnailPath = await this._uploadThumbnail(file, storagePath);
+
         const { error: insertError } = await supabase
           .from("cv_files")
-          .insert({ label: label.trim(), file_name: file.name, storage_path: storagePath });
+          .insert({ label: label.trim(), file_name: file.name, storage_path: storagePath, thumbnail_path: thumbnailPath });
         if (insertError) throw insertError;
 
         toast.success("CV uploaded");
         await this.fetchAll(1);
         return { ok: true };
       } catch (err) {
-        if (isFileUploaded) await this._removeStoredFile(storagePath);
+        if (isFileUploaded) await this._removeStoredFiles([storagePath, thumbnailPath]);
         toast.error("Failed to upload CV: " + (err?.message ?? ""));
         return { ok: false };
       } finally {
@@ -155,7 +180,7 @@ export const useCvFilesStore = defineStore("cvFiles", {
       try {
         const { error } = await supabase.from("cv_files").delete().eq("id", cvFile.id);
         if (error) throw error;
-        await this._removeStoredFile(cvFile.storage_path);
+        await this._removeStoredFiles([cvFile.storage_path, cvFile.thumbnail_path]);
         toast.success(`"${cvFile.label}" deleted`);
         await this.fetchAll();
         return { ok: true };
@@ -167,12 +192,13 @@ export const useCvFilesStore = defineStore("cvFiles", {
       }
     },
 
-    async _removeStoredFile(storagePath) {
+    async _removeStoredFiles(storagePaths) {
+      const existingPaths = storagePaths.filter((path) => path !== null);
       try {
-        const { error } = await supabase.storage.from(BUCKET).remove([storagePath]);
+        const { error } = await supabase.storage.from(BUCKET).remove(existingPaths);
         if (error) throw error;
       } catch (err) {
-        console.error("[cvFiles] Failed to remove stored file:", err);
+        console.error("[cvFiles] Failed to remove stored files:", err);
       }
     },
   },

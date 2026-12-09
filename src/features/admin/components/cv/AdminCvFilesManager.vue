@@ -42,6 +42,11 @@ const confirmDelete = async function () {
   if (result.ok) fileToDelete.value = null;
 };
 
+const getFallbackIconClass = function (fileName) {
+  const isPdf = fileName.toLowerCase().endsWith(".pdf");
+  return isPdf ? "fa-solid fa-file-pdf" : "fa-solid fa-file-word";
+};
+
 const formatDate = function (isoDate) {
   return new Date(isoDate).toLocaleDateString();
 };
@@ -97,9 +102,20 @@ const formatDate = function (isoDate) {
           class="file-row"
           :class="{ 'file-row--active': cvFile.is_active }"
         >
-          <div class="file-info">
-            <span class="file-label">{{ cvFile.label }}</span>
-            <span class="muted file-meta">{{ cvFile.file_name }} · {{ formatDate(cvFile.created_at) }}</span>
+          <div class="file-main">
+            <div class="file-thumbnail">
+              <img
+                v-if="cvFile.thumbnail_path"
+                :src="store.getThumbnailUrl(cvFile)"
+                alt=""
+                loading="lazy"
+              />
+              <i v-else :class="getFallbackIconClass(cvFile.file_name)" aria-hidden="true"></i>
+            </div>
+            <div class="file-info">
+              <span class="file-label">{{ cvFile.label }}</span>
+              <span class="muted file-meta">{{ cvFile.file_name }} · {{ formatDate(cvFile.created_at) }}</span>
+            </div>
           </div>
           <div class="file-actions">
             <span v-if="cvFile.is_active" class="status-pill">Active</span>
@@ -299,6 +315,35 @@ const formatDate = function (isoDate) {
 .file-row + .file-row { border-top: 1px solid var(--border-color); }
 .file-row:hover { background-color: var(--bg-color); }
 .file-row--active { background-color: var(--bg-color); }
+
+.file-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.file-thumbnail {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 4rem;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+  background: var(--bg-color);
+  color: var(--text-light);
+  font-size: 1.25rem;
+}
+
+.file-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
 
 .file-info {
   display: flex;
