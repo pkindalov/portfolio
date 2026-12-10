@@ -86,6 +86,7 @@ export const useProjectsStore = defineStore("projects", {
             title: "",
             slug: "",
             description: "",
+            categoryId: "",
             tagsInput: "",
             coverFile: "",
             imageFiles: "",
@@ -193,6 +194,9 @@ export const useProjectsStore = defineStore("projects", {
                     break;
                 case "description":
                     this.errors.description = !hasMinLength(this.description, 10) ? "Description must be at least 10 characters." : "";
+                    break;
+                case "categoryId":
+                    this.errors.categoryId = this.categoryId > 0 ? "" : "Please select a category.";
                     break;
                 case "tagsInput":
                     this.errors.tagsInput = parseTags(this.tagsInput).length > 10 ? "Maximum 10 tags allowed." : "";
