@@ -52,6 +52,7 @@ const errors = reactive({
   title: "",
   slug: "",
   description: "",
+  categoryId: "",
   tagsInput: "",
   coverFile: "",
   imageFiles: "",
@@ -76,6 +77,7 @@ const rules = {
     if (v.trim().length < 10) return "Description must be at least 10 characters.";
     return "";
   },
+  categoryId: (v) => (v > 0 ? "" : "Please select a category."),
   tagsInput: (v) => {
     if (!v) return "";
     const tags = v
@@ -112,6 +114,7 @@ const validateField = function (field) {
       title: title.value,
       slug: slug.value,
       description: description.value,
+      categoryId: categoryId.value,
       tagsInput: tagsInput.value,
     }[field];
     errors[field] = rules[field](value);
@@ -132,6 +135,7 @@ const isFormValid = computed(() => {
       rules.title(title.value) === "" &&
       rules.slug(slug.value) === "" &&
       rules.description(description.value) === "" &&
+      rules.categoryId(categoryId.value) === "" &&
       rules.tagsInput(tagsInput.value) === "" &&
       rules.coverFile(coverFile.value) === "" &&
       rules.imageFiles(imageFiles.value) === ""
@@ -508,6 +512,7 @@ const pickYear = function (year) {
 
 const selectCategory = function (category) {
   categoryId.value = Number.isFinite(category) ? +category : null;
+  validateField("categoryId");
 }
 
 const openSavedPreview = function () {
@@ -713,6 +718,7 @@ onMounted(fetchProject);
 
           <div class="form-group form-field full">
             <SelectCategory id="selectCategory" :default-selected="categoryId" name="selectCategory" @emitSelectedCategory="selectCategory" />
+            <small v-if="errors.categoryId" class="error">{{ errors.categoryId }}</small>
           </div>
 
           <div class="form-field full">

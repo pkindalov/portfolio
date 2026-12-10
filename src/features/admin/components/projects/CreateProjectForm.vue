@@ -133,6 +133,7 @@ const pickYear = function (year) {
 
 const selectCategory = function (category) {
   projects.categoryId = Number.isFinite(category) ? +category : null;
+  projects.validateField("categoryId");
 }
 
 onBeforeUnmount(() => {
@@ -197,6 +198,7 @@ onBeforeUnmount(() => {
 
     <div class="form-group">
       <SelectCategory id="selectCategory" :default-selected="0" name="selectCategory" @emitSelectedCategory="selectCategory" />
+      <small v-if="projects.errors.categoryId" class="error">{{ projects.errors.categoryId }}</small>
     </div>
 
     <div class="form-group">

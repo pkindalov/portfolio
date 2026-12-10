@@ -332,9 +332,19 @@ describe("validateAll", () => {
     store.title = "Valid Title";
     store.description = "This is a valid description with enough text.";
     store.slug = "";
+    store.categoryId = 1;
     store.tagsInput = "vue,js";
     store.coverFile = null;
     store.imageFiles = [];
     expect(store.validateAll()).toBe(true);
+  });
+
+  it("returns false with an inline error when no category is selected", () => {
+    const store = useProjectsStore();
+    store.title = "Valid Title";
+    store.description = "This is a valid description with enough text.";
+    store.categoryId = null;
+    expect(store.validateAll()).toBe(false);
+    expect(store.errors.categoryId).toBe("Please select a category.");
   });
 });
