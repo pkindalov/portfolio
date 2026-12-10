@@ -43,7 +43,7 @@ const sampleProject = {
   tags: ["Vue", "Node"],
   isDraft: false,
   year: 2023,
-  category_id: 0,
+  category_id: 1,
   cover_image: "https://example.com/cover.jpg",
   images: ["https://example.com/img1.jpg"],
 };
@@ -158,6 +158,13 @@ describe("EditProjectForm — form structure", () => {
     const wrapper = await mountForm();
     await flushPromises();
     expect(wrapper.find("button.primary-button").element.disabled).toBe(false);
+  });
+
+  it("Update Project button is disabled when the project has no category", async () => {
+    mockSingle.mockResolvedValueOnce({ data: { ...sampleProject, category_id: null }, error: null });
+    const wrapper = await mountForm();
+    await flushPromises();
+    expect(wrapper.find("button.primary-button").element.disabled).toBe(true);
   });
 });
 
