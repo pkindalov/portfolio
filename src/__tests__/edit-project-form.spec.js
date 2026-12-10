@@ -61,7 +61,10 @@ const mountForm = async (id = "99") => {
           props: ["modelValue"],
         },
         PickNumberByRange: { template: "<div class='pick-number-stub' />" },
-        SelectCategory: { template: "<div class='select-category-stub' />" },
+        SelectCategory: {
+          template: "<div class='select-category-stub' :data-selected='defaultSelected' />",
+          props: ["defaultSelected"],
+        },
         EditorImagesManager: { template: "<div class='editor-images-stub' />" },
       },
     },
@@ -158,6 +161,13 @@ describe("EditProjectForm — form structure", () => {
     const wrapper = await mountForm();
     await flushPromises();
     expect(wrapper.find("button.primary-button").element.disabled).toBe(false);
+  });
+
+  it("preselects the category stored on the project", async () => {
+    mockSingle.mockResolvedValueOnce({ data: { ...sampleProject, category_id: 7 }, error: null });
+    const wrapper = await mountForm();
+    await flushPromises();
+    expect(wrapper.find(".select-category-stub").attributes("data-selected")).toBe("7");
   });
 
   it("Update Project button is disabled when the project has no category", async () => {
