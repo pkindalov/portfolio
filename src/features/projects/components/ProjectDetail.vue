@@ -203,12 +203,13 @@ const donationLinks = {
   </section>
 
   <section v-if="loading || loadError || !project" class="project-status">
-    <div v-if="loading" class="loading-state">
+    <div v-if="loading" class="loading-state" role="status" aria-live="polite">
       <span class="loading-spinner"></span>
       <span>Loading project…</span>
     </div>
-    <p v-if="loadError" class="load-error">{{ loadError }}</p>
-    <div v-if="!loading && !project">
+    <div v-else class="status-card">
+      <h1 class="load-error">{{ loadError || "Project not found" }}</h1>
+      <p class="status-hint">It may have been moved or isn't published yet.</p>
       <router-link class="back-button" to="/projects">Check other project</router-link>
     </div>
   </section>
@@ -283,13 +284,27 @@ const donationLinks = {
   color: var(--text-dark);
   text-decoration: none;
   font-weight: 500;
-  transition: all 0.25s ease;
+  transition: all 0.2s ease-in-out;
   border: 1px solid var(--border-color);
 }
-.back-button:hover { transform: translateY(-1px); }
+.back-button:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-color);
+}
 .back-button:focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
+}
+.back-button:active { transform: translateY(0); }
+
+.status-card .back-button {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: var(--card-bg);
+}
+.status-card .back-button:hover {
+  background-color: var(--text-dark);
+  border-color: var(--text-dark);
 }
 
 .image-container {
@@ -316,7 +331,32 @@ const donationLinks = {
 .project-status {
   padding: 2rem;
   max-width: 50rem;
+  min-height: 60vh;
   margin: 7rem auto 5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 32rem;
+  padding: clamp(2rem, 6vw, 3rem) 2rem;
+  text-align: center;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.status-hint {
+  margin: 0 0 0.5rem;
+  color: var(--text-light);
+  line-height: 1.5;
 }
 
 .loading-state {
@@ -342,7 +382,9 @@ const donationLinks = {
 }
 
 .load-error {
-  color: var(--color-error, #c0392b);
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  color: var(--text-dark);
 }
 
 @media (max-width: 640px) {
